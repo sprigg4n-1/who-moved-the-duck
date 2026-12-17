@@ -1,24 +1,48 @@
+import type { RoomState, RoundState } from '@duck/shared'
 import { Button } from '../components/Button'
 import { Flash } from '../components/Flash'
 import { ItemTray } from '../components/ItemTray'
+import { PlayersBar } from '../components/PlayersBar'
 import { Timer } from '../components/Timer'
 import { texts } from '../i18n'
 import { BuildScene } from '../room/BuildScene'
 import { RoomCanvas } from '../room/RoomCanvas'
-import type { Side } from '../room/sides'
-import { useRound } from '../stores/round'
+import { useKeepHold } from '../stores/keepHold'
+import { useMyItem, useRound } from '../stores/round'
 
-export function RebuildScreen({ side, endsAt }: { side: Side; endsAt: number }) {
-  const finishRebuild = useRound((state) => state.finishRebuild)
+type Props = {
+  room: RoomState
+  myId: string
+  round: Extract<RoundState, { phase: 'rebuild' }>
+  endsAt: number
+}
+
+export function RebuildScreen({ room, myId, round, endsAt }: Props) {
+  const setDone = useRound((state) => state.setDone)
+  useKeepHold(useMyItem())
+
+  const amDone = round.done.includes(myId)
+  const active = room.players.filter((player) => player.isOnline && round.sides[player.id])
+  const doneCount = active.filter((player) => round.done.includes(player.id)).length
+
   return (
     <main className="flex h-dvh flex-col">
       <Flash kind="out" />
-      <header className="flex items-center justify-between px-3 pt-3">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3">
         <Timer endsAt={endsAt} />
-        <Button onClick={finishRebuild}>{texts.rebuild.done}</Button>
+        <div className="max-sm:order-last max-sm:w-full">
+          <PlayersBar room={room} sides={round.sides} done={round.done} />
+        </div>
+        <Button
+          look={amDone ? 'plain' : 'main'}
+          aria-pressed={amDone}
+          onClick={() => setDone(!amDone)}
+        >
+          {texts.rebuild.done(doneCount, active.length)}
+        </Button>
       </header>
       <div className="min-h-0 flex-1">
-        <RoomCanvas side={side}>
+        <RoomCanvas side={round.side}>
           <BuildScene />
         </RoomCanvas>
       </div>

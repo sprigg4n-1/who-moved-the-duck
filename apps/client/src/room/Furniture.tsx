@@ -1,8 +1,4 @@
-import type { Cell } from '@duck/shared'
-import { cellToWorld } from './grid'
-import { SOFA, TABLE, WARDROBE } from './surfaces'
-
-type Vec3 = [x: number, y: number, z: number]
+import { type Cell, cellToWorld, SOFA, TABLE, type Vec3, WARDROBE } from '@duck/shared'
 
 function Box({ size, position, color }: { size: Vec3; position: Vec3; color: string }) {
   return (

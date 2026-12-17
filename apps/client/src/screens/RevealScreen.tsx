@@ -1,11 +1,18 @@
-import { getCorrectItems, getWinner, ITEM_IDS, type ItemId, type Placement } from '@duck/shared'
+import {
+  getCorrectItems,
+  getWinner,
+  ITEM_IDS,
+  type ItemId,
+  type RoomState,
+  type RoundState,
+} from '@duck/shared'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Button } from '../components/Button'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
-import type { Side } from '../room/sides'
 import { StillScene, type Verdict } from '../room/StillScene'
-import { useRound } from '../stores/round'
+import { useRoom } from '../stores/room'
+import { useRoute } from '../stores/route'
 
 const STEP_TIME = 1300
 
@@ -20,14 +27,46 @@ function Picture({ label, isShown, children }: { label: string; isShown: boolean
   )
 }
 
-type Props = { placed: Placement; actual: Placement; side: Side }
+function Actions({ room, myId }: { room: RoomState; myId: string }) {
+  const { start, returnToLobby } = useRoom()
+  const goHome = useRoute((state) => state.goHome)
+  const onlineCount = room.players.filter((player) => player.isOnline).length
+  const isHost = room.hostId === myId
+
+  return (
+    <>
+      {!isHost && <p>{texts.reveal.waitingForHost}</p>}
+      <div className="flex flex-wrap justify-center gap-2">
+        {isHost && (
+          <>
+            <Button disabled={onlineCount < room.minPlayers} onClick={start}>
+              {texts.reveal.again}
+            </Button>
+            <Button look="plain" onClick={returnToLobby}>
+              {texts.reveal.toLobby}
+            </Button>
+          </>
+        )}
+        <Button look="plain" onClick={goHome}>
+          {texts.leave}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+type Props = {
+  room: RoomState
+  myId: string
+  round: Extract<RoundState, { phase: 'reveal' }>
+}
 
 /**
  * Кроки розв'язки: 0 - видно лише кімнату команди, 1 - з'являється справжня,
  * далі предмети перевіряються по одному, а останній крок показує підсумок.
  */
-export function RevealScreen({ placed, actual, side }: Props) {
-  const startRound = useRound((state) => state.startRound)
+export function RevealScreen({ room, myId, round }: Props) {
+  const { placed, actual, movedBy, side } = round
   const [step, setStep] = useState(0)
 
   const items = ITEM_IDS.filter((id) => placed[id])
@@ -53,7 +92,7 @@ export function RevealScreen({ placed, actual, side }: Props) {
       <div className="flex min-h-0 flex-1 landscape:flex-row portrait:flex-col">
         <Picture label={texts.reveal.yours} isShown>
           <RoomCanvas side={side}>
-            <StillScene placement={placed} verdicts={verdicts} />
+            <StillScene placement={placed} verdicts={verdicts} movedBy={movedBy} />
           </RoomCanvas>
         </Picture>
         <Picture label={texts.reveal.actual} isShown={step > 0}>
@@ -74,7 +113,7 @@ export function RevealScreen({ placed, actual, side }: Props) {
         <p className="text-xl tabular-nums">
           {texts.reveal.correct(count, Object.keys(actual).length)}
         </p>
-        {isOver && <Button onClick={startRound}>{texts.reveal.again}</Button>}
+        {isOver && <Actions room={room} myId={myId} />}
       </footer>
     </main>
   )

@@ -10,7 +10,11 @@ const MAX_MESSAGE = 10_000
 const http = createServer((_request, response) => response.end('ok'))
 const io: GameServer = new Server(http, { maxHttpBufferSize: MAX_MESSAGE })
 
-registerRooms(io, { minPlayers: config.MIN_PLAYERS, seatHoldMs: SEAT_HOLD_MS })
+registerRooms(io, {
+  minPlayers: config.MIN_PLAYERS,
+  seatHoldMs: SEAT_HOLD_MS,
+  timing: { lookMs: 15_000, rebuildMs: 180_000, holdMs: 5_000 },
+})
 
 http.listen(config.PORT, () => {
   console.log(`Сервер гри: порт ${config.PORT}, гравців щонайменше ${config.MIN_PLAYERS}`)

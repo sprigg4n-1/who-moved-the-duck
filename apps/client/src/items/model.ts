@@ -1,9 +1,11 @@
 import {
+  BackSide,
   BoxGeometry,
   type BufferGeometry,
   CylinderGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   SphereGeometry,
   TorusGeometry,
@@ -58,4 +60,28 @@ export function getGhostModel(id: ItemId): Group {
   })
   ghosts.set(id, ghost)
   return ghost
+}
+
+const OUTLINE_WIDTH = 0.05
+
+/** Обводка: та сама модель, трохи роздута й вивернута, тож видно лише край. */
+export function createOutline(id: ItemId, color: string): Group {
+  const outline = createItemModel(id)
+  const material = new MeshBasicMaterial({ color, side: BackSide })
+  outline.traverse((part) => {
+    if (!(part instanceof Mesh)) return
+    const { position, normal } = part.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      position.setXYZ(
+        i,
+        position.getX(i) + normal.getX(i) * OUTLINE_WIDTH,
+        position.getY(i) + normal.getY(i) * OUTLINE_WIDTH,
+        position.getZ(i) + normal.getZ(i) * OUTLINE_WIDTH,
+      )
+    }
+    part.material = material
+    part.castShadow = false
+    part.receiveShadow = false
+  })
+  return outline
 }

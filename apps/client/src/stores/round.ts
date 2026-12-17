@@ -1,53 +1,53 @@
-import type { Placement } from '@duck/shared'
+import type { Cell, ItemId, ItemPlayers, Placement, RoundState } from '@duck/shared'
 import { create } from 'zustand'
-import { pickSide, type Side } from '../room/sides'
-import { pickArrangement } from '../scenes/arrangements'
-import { usePlacement } from './placement'
-
-// ТИМЧАСОВО: фази, час, бік і розстановку визначає клієнт.
-// На задачі 6 усе це надсилатиме сервер, а клієнт лише показуватиме.
-const LOOK_TIME = 15_000
-const REBUILD_TIME = 180_000
-
-type Phase = 'start' | 'look' | 'rebuild' | 'reveal'
+import { socket } from '../net/socket'
+import { useMyId, useRoom } from './room'
 
 type RoundStore = {
-  phase: Phase
-  /** Коли закінчиться фаза. null, якщо вона без таймера. */
-  endsAt: number | null
-  side: Side
-  actual: Placement | null
-  startRound: () => void
-  finishRebuild: () => void
-  /** Зупиняє раунд, коли гравець виходить із кімнати. */
-  stop: () => void
+  /** Останнє, що прислав сервер. Клієнт нічого тут не вигадує, лише показує. */
+  round: RoundState | null
+  /** Коли закінчиться фаза за годинником цього комп'ютера. */
+  endsAt: number
+  hold: (item: ItemId | null) => void
+  place: (cell: Cell) => void
+  remove: () => void
+  setDone: (isDone: boolean) => void
 }
 
-let timer: ReturnType<typeof setTimeout> | undefined
-
-export const useRound = create<RoundStore>()((set, get) => {
-  const enter = (phase: Phase, duration?: number, next?: () => void) => {
-    clearTimeout(timer)
-    set({ phase, endsAt: duration ? Date.now() + duration : null })
-    if (duration && next) timer = setTimeout(next, duration)
-  }
-
-  const startRebuild = () => enter('rebuild', REBUILD_TIME, get().finishRebuild)
+export const useRound = create<RoundStore>()((set) => {
+  socket.on('round:state', (round) =>
+    set({ round, endsAt: 'endsIn' in round ? Date.now() + round.endsIn : 0 }),
+  )
+  socket.on('room:state', ({ phase }) => {
+    if (phase === 'lobby') set({ round: null })
+  })
+  useRoom.subscribe(({ view }, previous) => {
+    if (previous.view.kind === 'inside' && view.kind !== 'inside') set({ round: null })
+  })
 
   return {
-    phase: 'start',
-    endsAt: null,
-    side: 'south',
-    actual: null,
-
-    startRound: () => {
-      usePlacement.getState().reset()
-      set({ side: pickSide(), actual: pickArrangement(get().actual) })
-      enter('look', LOOK_TIME, startRebuild)
-    },
-
-    finishRebuild: () => enter('reveal'),
-
-    stop: () => enter('start'),
+    round: null,
+    endsAt: 0,
+    hold: (item) => socket.emit('round:hold', { item }),
+    place: (cell) => socket.emit('round:place', { cell }),
+    remove: () => socket.emit('round:remove'),
+    setDone: (isDone) => socket.emit('round:done', { isDone }),
   }
 })
+
+const NOTHING_PLACED: Placement = {}
+const NOBODY: ItemPlayers = {}
+
+const getRebuild = ({ round }: RoundStore) => (round?.phase === 'rebuild' ? round : null)
+
+export const usePlaced = () => useRound((state) => getRebuild(state)?.placed ?? NOTHING_PLACED)
+export const useHeldBy = () => useRound((state) => getRebuild(state)?.heldBy ?? NOBODY)
+export const useMovedBy = () => useRound((state) => getRebuild(state)?.movedBy ?? NOBODY)
+
+/** Предмет, який зараз тримаю я. */
+export function useMyItem(): ItemId | null {
+  const heldBy = useHeldBy()
+  const myId = useMyId()
+  const entry = Object.entries(heldBy).find(([, holder]) => holder === myId)
+  return (entry?.[0] as ItemId | undefined) ?? null
+}

@@ -1,4 +1,4 @@
-import { COLS, ROWS } from './grid'
+import { COLS, ROWS } from '@duck/shared'
 
 const HEIGHT = 2.4
 

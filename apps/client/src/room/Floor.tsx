@@ -1,4 +1,4 @@
-import { CELLS, COLS, ROWS, cellToWorld } from './grid'
+import { CELLS, COLS, ROWS, cellToWorld } from '@duck/shared'
 
 const THICKNESS = 0.2
 

@@ -6,12 +6,16 @@ import type {
   ServerToClientEvents,
 } from '@duck/shared'
 import type { Server, Socket } from 'socket.io'
+import { RoundRunner, type RoundTiming } from '../game/RoundRunner.ts'
 import { createCode } from './code.ts'
 import { type Member, Room } from './Room.ts'
 import {
+  DoneSchema,
+  HoldSchema,
   JoinSchema,
   KickSchema,
   PeekSchema,
+  PlaceSchema,
   ProfileSchema,
   ReadySchema,
   ResumeSchema,
@@ -27,7 +31,11 @@ type Options = {
   minPlayers: number
   /** Скільки тримати місце гравця, у якого зник зв'язок. */
   seatHoldMs: number
+  timing: RoundTiming
 }
+
+/** Якщо в раунді лишилося менше гравців, грати вже нема з ким. */
+const MIN_TO_CONTINUE = 3
 
 const fail = (error: RoomError): { ok: false; error: RoomError } => ({ ok: false, error })
 
@@ -36,12 +44,41 @@ function safe<T>(reply: (result: Result<T>) => void): (result: Result<T>) => voi
   return typeof reply === 'function' ? reply : () => {}
 }
 
-export function registerRooms(io: GameServer, { minPlayers, seatHoldMs }: Options): void {
+export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }: Options): void {
   const rooms = new Map<string, Room>()
+  const rounds = new Map<Room, RoundRunner>()
   const connections = new Map<string, GameSocket>()
   const seatTimers = new Map<string, NodeJS.Timeout>()
 
   const broadcast = (room: Room) => io.to(room.code).emit('room:state', room.toState())
+
+  /** Кожному гравцеві - лише його погляд на раунд. */
+  const sendRound = (room: Room, playerId: string) => {
+    const round = rounds.get(room)
+    if (round) connections.get(playerId)?.emit('round:state', round.viewFor(playerId))
+  }
+
+  const broadcastRound = (room: Room) => {
+    for (const playerId of room.onlineIds) sendRound(room, playerId)
+  }
+
+  const startRound = (room: Room) => {
+    rounds.get(room)?.stop()
+    rounds.set(room, new RoundRunner(room.onlineIds, timing, () => broadcastRound(room)))
+    broadcast(room)
+    broadcastRound(room)
+  }
+
+  const endRound = (room: Room) => {
+    rounds.get(room)?.stop()
+    rounds.delete(room)
+  }
+
+  const returnToLobby = (room: Room) => {
+    endRound(room)
+    room.returnToLobby()
+    broadcast(room)
+  }
 
   const stopSeatTimer = (playerId: string) => {
     clearTimeout(seatTimers.get(playerId))
@@ -60,8 +97,18 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs }: Option
     if (socket) detach(socket, room)
 
     room.remove(playerId)
-    if (room.isEmpty) rooms.delete(room.code)
-    else broadcast(room)
+    if (room.isEmpty) {
+      endRound(room)
+      rooms.delete(room.code)
+      return
+    }
+    broadcast(room)
+
+    const round = rounds.get(room)
+    if (!round) return
+    round.removePlayer(playerId, room.onlineIds)
+    const needed = Math.min(MIN_TO_CONTINUE, minPlayers)
+    if (!round.isOver && round.playerCount < needed) returnToLobby(room)
   }
 
   const leaveCurrentRoom = (socket: GameSocket) => {
@@ -81,6 +128,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs }: Option
     room.setOnline(member.id, true)
     void socket.join(room.code)
     broadcast(room)
+    sendRound(room, member.id)
     return { ok: true, value: { playerId: member.id, token: member.token, room: room.toState() } }
   }
 
@@ -148,7 +196,41 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs }: Option
 
     socket.on('room:start', () => {
       const { seat } = socket.data
-      if (seat?.room.start(seat.playerId)) broadcast(seat.room)
+      if (!seat) return
+      const { room, playerId } = seat
+      const isNextRound = rounds.get(room)?.isOver && room.canPlayAgain(playerId)
+      if (isNextRound || room.start(playerId)) startRound(room)
+    })
+
+    socket.on('room:lobby', () => {
+      const { seat } = socket.data
+      if (!seat?.room.isHost(seat.playerId) || !rounds.get(seat.room)?.isOver) return
+      returnToLobby(seat.room)
+    })
+
+    socket.on('round:hold', (data) => {
+      const { seat } = socket.data
+      const request = HoldSchema.safeParse(data)
+      if (seat && request.success) rounds.get(seat.room)?.hold(seat.playerId, request.data.item)
+    })
+
+    socket.on('round:place', (data) => {
+      const { seat } = socket.data
+      const request = PlaceSchema.safeParse(data)
+      if (seat && request.success) rounds.get(seat.room)?.place(seat.playerId, request.data.cell)
+    })
+
+    socket.on('round:remove', () => {
+      const { seat } = socket.data
+      if (seat) rounds.get(seat.room)?.remove(seat.playerId)
+    })
+
+    socket.on('round:done', (data) => {
+      const { seat } = socket.data
+      const request = DoneSchema.safeParse(data)
+      if (!seat || !request.success) return
+      const { room, playerId } = seat
+      rounds.get(room)?.setDone(playerId, request.data.isDone, room.onlineIds)
     })
 
     socket.on('room:leave', () => leaveCurrentRoom(socket))

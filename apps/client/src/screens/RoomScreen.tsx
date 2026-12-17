@@ -14,7 +14,7 @@ export function RoomScreen() {
 
   if (view.kind === 'inside') {
     return view.room.phase === 'playing' ? (
-      <GameScreen />
+      <GameScreen room={view.room} myId={view.myId} />
     ) : (
       <LobbyScreen room={view.room} myId={view.myId} />
     )

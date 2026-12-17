@@ -1,6 +1,5 @@
-import { type AvatarId, type ItemId, MAX_PLAYERS } from '@duck/shared'
+import { type AvatarId, type ItemId, MAX_PLAYERS, type Side } from '@duck/shared'
 import type { RoomProblem } from '../stores/room'
-import type { Side } from '../room/sides'
 
 export type Texts = {
   title: string
@@ -38,14 +37,20 @@ export type Texts = {
     iAmReady: string
     iAmNotReady: string
     start: string
-    leave: string
     needPlayers: (count: number) => string
     waitingFor: (names: string[]) => string
     waitingForHost: string
     everyoneReady: string
   }
   look: { side: (side: Side) => string }
-  rebuild: { done: string }
+  waiting: string
+  leave: string
+  rebuild: {
+    done: (count: number, total: number) => string
+    players: string
+    sides: Record<Side, string>
+    isDone: string
+  }
   reveal: {
     yours: string
     actual: string
@@ -53,6 +58,8 @@ export type Texts = {
     teamWins: string
     thiefWins: string
     again: string
+    toLobby: string
+    waitingForHost: string
   }
   tray: {
     label: string
@@ -118,7 +125,6 @@ export const uk: Texts = {
   problems: {
     'not-found': 'Такої кімнати немає. Перевір код',
     full: `Тут уже ${MAX_PLAYERS} гравців`,
-    playing: 'Раунд триває. Зайдеш у наступному',
     'avatar-taken': 'Цей аватар щойно зайняли. Обери інший',
     invalid: 'Не вийшло увійти. Перевір ім’я та спробуй ще раз',
     kicked: 'Ведучий прибрав тебе з кімнати',
@@ -141,7 +147,6 @@ export const uk: Texts = {
     iAmReady: 'Я на місці',
     iAmNotReady: 'Ще хвилинку',
     start: 'Почати гру',
-    leave: 'Вийти',
     needPlayers: (count) =>
       count === 1
         ? 'Потрібен ще 1 гравець'
@@ -153,7 +158,14 @@ export const uk: Texts = {
     everyoneReady: 'Усі на місці',
   },
   look: { side: (side) => `Твій бік: ${sides[side]}` },
-  rebuild: { done: 'Готово' },
+  waiting: 'Раунд триває. Зайдеш у наступному',
+  leave: 'Вийти',
+  rebuild: {
+    done: (count, total) => `Готово ${count}/${total}`,
+    players: 'Гравці',
+    sides: { north: 'Пн', east: 'Сх', south: 'Пд', west: 'Зх' },
+    isDone: 'готово',
+  },
   reveal: {
     yours: 'Як вийшло',
     actual: 'Як було',
@@ -161,6 +173,8 @@ export const uk: Texts = {
     teamWins: 'Справу розкрито',
     thiefWins: 'Злодій утік',
     again: 'Ще раунд',
+    toLobby: 'У лобі',
+    waitingForHost: 'Чекаємо на ведучого',
   },
   tray: {
     label: 'Набір предметів',

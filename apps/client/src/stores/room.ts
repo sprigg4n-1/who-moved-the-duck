@@ -1,13 +1,16 @@
 import type {
   AvatarId,
   ClosedReason,
+  Player,
   Profile,
   Result,
   RoomError,
   RoomState,
   Seat,
 } from '@duck/shared'
+import { useMemo } from 'react'
 import { create } from 'zustand'
+import { AVATAR_COLOR } from '../avatars/colors'
 import { forgetToken, loadToken, saveProfile, saveToken } from '../net/memory'
 import { socket } from '../net/socket'
 import { useRoute } from './route'
@@ -38,6 +41,7 @@ type RoomStore = {
   setReady: (isReady: boolean) => void
   kick: (playerId: string) => void
   start: () => void
+  returnToLobby: () => void
 }
 
 type Answer<T> = { ok: true; value: T } | { ok: false; error: RoomProblem }
@@ -167,5 +171,19 @@ export const useRoom = create<RoomStore>()((set, get) => {
     setReady: (isReady) => socket.emit('room:ready', { isReady }),
     kick: (playerId) => socket.emit('room:kick', { playerId }),
     start: () => socket.emit('room:start'),
+    returnToLobby: () => socket.emit('room:lobby'),
   }
 })
+
+const NO_PLAYERS: Player[] = []
+
+export const useMyId = () => useRoom(({ view }) => (view.kind === 'inside' ? view.myId : null))
+
+/** Колір кожного гравця кімнати за його id. */
+export function usePlayerColors(): Record<string, string> {
+  const players = useRoom(({ view }) => (view.kind === 'inside' ? view.room.players : NO_PLAYERS))
+  return useMemo(
+    () => Object.fromEntries(players.map(({ id, avatar }) => [id, AVATAR_COLOR[avatar]])),
+    [players],
+  )
+}

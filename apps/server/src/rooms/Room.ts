@@ -29,15 +29,17 @@ export class Room {
     return this.#members.length === 0
   }
 
+  get onlineIds(): string[] {
+    return this.#members.filter((member) => member.isOnline).map((member) => member.id)
+  }
+
   get takenAvatars(): AvatarId[] {
     return this.#members.map((member) => member.avatar)
   }
 
   /** Чому новий гравець не може зайти, або null, якщо може. */
   get closedFor(): RoomError | null {
-    if (this.#phase === 'playing') return 'playing'
-    if (this.#members.length >= MAX_PLAYERS) return 'full'
-    return null
+    return this.#members.length >= MAX_PLAYERS ? 'full' : null
   }
 
   join(profile: Profile): Member | RoomError {
@@ -87,6 +89,24 @@ export class Room {
     if (byId !== this.#hostId || !canStart(this.toState())) return false
     this.#phase = 'playing'
     return true
+  }
+
+  /** Наступний раунд одразу після попереднього. Готовність уже не питаємо. */
+  canPlayAgain(byId: string): boolean {
+    return (
+      byId === this.#hostId &&
+      this.#phase === 'playing' &&
+      this.onlineIds.length >= this.#minPlayers
+    )
+  }
+
+  isHost(playerId: string): boolean {
+    return playerId === this.#hostId
+  }
+
+  returnToLobby(): void {
+    this.#phase = 'lobby'
+    for (const member of this.#members) member.isReady = false
   }
 
   toState(): RoomState {

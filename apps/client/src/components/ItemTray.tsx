@@ -1,17 +1,24 @@
+import { isFull, ITEM_IDS, MAX_PLACED } from '@duck/shared'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
-import { ITEM_IDS, MAX_PLACED } from '@duck/shared'
-import { isFull, usePlacement } from '../stores/placement'
+import { usePlayerColors } from '../stores/room'
+import { useHeldBy, useMyItem, usePlaced, useRound } from '../stores/round'
 
 export function ItemTray() {
-  const { placed, selected, select, remove } = usePlacement()
+  const placed = usePlaced()
+  const heldBy = useHeldBy()
+  const myItem = useMyItem()
+  const colors = usePlayerColors()
+  const hold = useRound((state) => state.hold)
+  const remove = useRound((state) => state.remove)
+
   const icons = getItemIcons()
   const full = isFull(placed)
-  const canRemove = selected !== null && placed[selected] !== undefined
+  const canRemove = myItem !== null && placed[myItem] !== undefined
 
   let hint = texts.tray.pickItem
   if (canRemove) hint = texts.tray.moveOrRemove
-  else if (selected) hint = texts.tray.pickCell
+  else if (myItem) hint = texts.tray.pickCell
   else if (full) hint = texts.tray.full
 
   return (
@@ -36,14 +43,18 @@ export function ItemTray() {
       <ul className="flex gap-1.5 overflow-x-auto px-3 pb-3">
         {ITEM_IDS.map((id) => {
           const isPlaced = placed[id] !== undefined
+          const isMine = myItem === id
+          const holder = heldBy[id]
+          const isTaken = holder !== undefined && !isMine
           return (
             <li key={id} className="min-w-20 flex-1">
               <button
                 type="button"
-                aria-pressed={selected === id}
-                disabled={full && !isPlaced}
-                onClick={() => select(id)}
-                className="flex w-full cursor-pointer flex-col items-center rounded-lg border-2 border-ink/15 bg-white pb-1 disabled:cursor-default disabled:opacity-40 aria-pressed:border-ink aria-pressed:bg-sticker"
+                aria-pressed={isMine}
+                disabled={isTaken || (full && !isPlaced)}
+                onClick={() => hold(isMine ? null : id)}
+                style={{ borderColor: holder && colors[holder] }}
+                className={`flex w-full cursor-pointer flex-col items-center rounded-lg border-3 border-ink/15 bg-white pb-1 disabled:cursor-default aria-pressed:bg-sticker ${isTaken ? '' : 'disabled:opacity-40'}`}
               >
                 <img
                   src={icons[id]}

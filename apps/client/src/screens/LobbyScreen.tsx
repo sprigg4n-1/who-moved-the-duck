@@ -103,7 +103,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         </p>
         <div className="flex flex-wrap gap-2">
           <Button look="plain" onClick={goHome}>
-            {t.leave}
+            {texts.leave}
           </Button>
           <Button
             look={amReady || needsPeople ? 'plain' : 'main'}

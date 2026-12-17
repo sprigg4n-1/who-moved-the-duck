@@ -1,6 +1,8 @@
 import type { AvatarId, Profile, RoomState } from './room.ts'
+import type { RoundState } from './round.ts'
+import type { Cell, ItemId } from './types.ts'
 
-export type RoomError = 'not-found' | 'full' | 'playing' | 'avatar-taken' | 'invalid'
+export type RoomError = 'not-found' | 'full' | 'avatar-taken' | 'invalid'
 
 /** Чому сервер закрив гравцеві кімнату: прибрав ведучий або місце зайняла інша вкладка. */
 export type ClosedReason = 'kicked' | 'replaced'
@@ -21,10 +23,20 @@ export type ClientToServerEvents = {
   'room:ready': (data: { isReady: boolean }) => void
   'room:kick': (data: { playerId: string }) => void
   'room:start': () => void
+  /** Ведучий повертає всіх у лобі після розв'язки. */
+  'room:lobby': () => void
   'room:leave': () => void
+  /** Взяти предмет або відпустити (null). Повтор продовжує тримання. */
+  'round:hold': (data: { item: ItemId | null }) => void
+  /** Поставити предмет, який тримаю. */
+  'round:place': (data: { cell: Cell }) => void
+  /** Прибрати з кімнати предмет, який тримаю. */
+  'round:remove': () => void
+  'round:done': (data: { isDone: boolean }) => void
 }
 
 export type ServerToClientEvents = {
   'room:state': (room: RoomState) => void
+  'round:state': (round: RoundState) => void
   'room:closed': (reason: ClosedReason) => void
 }

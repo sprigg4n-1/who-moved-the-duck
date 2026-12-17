@@ -1,12 +1,12 @@
-import { type Cell, ITEM_IDS, type ItemId } from '@duck/shared'
+import { type Cell, ITEM_IDS, type ItemId, spotAt } from '@duck/shared'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
-import { createItemModel } from '../items/model'
-import { usePlacement } from '../stores/placement'
+import { createItemModel, createOutline } from '../items/model'
+import { usePlayerColors } from '../stores/room'
+import { useHeldBy, useMyItem, usePlaced, useRound } from '../stores/round'
 import { resetCursor, showPointer } from './cursor'
 import { prefersLessMotion } from './motion'
-import { spotAt } from './surfaces'
 import { isTap } from './tap'
 
 const DROP_HEIGHT = 1.2
@@ -16,11 +16,24 @@ const BOUNCE = 0.35
 const MIN_SPEED = 0.6
 const MAX_STEP = 1 / 30
 
-function PlacedItem({ id, cell }: { id: ItemId; cell: Cell }) {
-  const isSelected = usePlacement((state) => state.selected === id)
-  const select = usePlacement((state) => state.select)
+type Props = {
+  id: ItemId
+  cell: Cell
+  /** Колір гравця, який зараз тримає предмет. */
+  holderColor?: string
+  /** Торкатися не можна: предмет тримає інший. */
+  isTaken: boolean
+  onSelect: () => void
+}
+
+function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
+  const isHeld = holderColor !== undefined
   const invalidate = useThree((state) => state.invalidate)
   const model = useMemo(() => createItemModel(id), [id])
+  const outline = useMemo(
+    () => (holderColor ? createOutline(id, holderColor) : null),
+    [id, holderColor],
+  )
   const body = useRef<Group>(null)
   const speed = useRef(0)
 
@@ -37,7 +50,7 @@ function PlacedItem({ id, cell }: { id: ItemId; cell: Cell }) {
     const { position } = body.current
     const step = Math.min(delta, MAX_STEP)
 
-    if (isSelected) {
+    if (isHeld) {
       speed.current = 0
       const gap = LIFT_HEIGHT - position.y
       if (Math.abs(gap) < 0.002) return
@@ -60,12 +73,13 @@ function PlacedItem({ id, cell }: { id: ItemId; cell: Cell }) {
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
-    if (isTap(event)) select(id)
+    if (isTap(event) && !isTaken) onSelect()
   }
 
   const handleMove = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation()
-    if (event.buttons === 0) showPointer()
+    if (event.buttons === 0 && !isTaken) showPointer()
+    else resetCursor()
   }
 
   return (
@@ -77,15 +91,33 @@ function PlacedItem({ id, cell }: { id: ItemId; cell: Cell }) {
     >
       <group ref={body}>
         <primitive object={model} />
+        {outline && <primitive object={outline} />}
       </group>
     </group>
   )
 }
 
 export function PlacedItems() {
-  const placed = usePlacement((state) => state.placed)
+  const placed = usePlaced()
+  const heldBy = useHeldBy()
+  const myItem = useMyItem()
+  const hold = useRound((state) => state.hold)
+  const colors = usePlayerColors()
+
   return ITEM_IDS.map((id) => {
     const cell = placed[id]
-    return cell && <PlacedItem key={id} id={id} cell={cell} />
+    const holder = heldBy[id]
+    return (
+      cell && (
+        <PlacedItem
+          key={id}
+          id={id}
+          cell={cell}
+          holderColor={holder && colors[holder]}
+          isTaken={holder !== undefined && myItem !== id}
+          onSelect={() => hold(myItem === id ? null : id)}
+        />
+      )
+    )
   })
 }

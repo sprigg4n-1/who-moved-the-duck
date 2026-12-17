@@ -1,12 +1,19 @@
-import { type Cell, ITEM_IDS, type ItemId, type Placement } from '@duck/shared'
+import {
+  type Cell,
+  ITEM_IDS,
+  type ItemId,
+  type ItemPlayers,
+  type Placement,
+  spotAt,
+} from '@duck/shared'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import { createItemModel } from '../items/model'
 import { Floor } from './Floor'
 import { Furniture } from './Furniture'
+import { Marks } from './Marks'
 import { prefersLessMotion } from './motion'
-import { spotAt } from './surfaces'
 
 export type Verdict = 'correct' | 'wrong'
 
@@ -70,14 +77,16 @@ function StillItem({ id, cell, verdict }: ItemProps) {
 type Props = {
   placement: Placement
   verdicts?: Partial<Record<ItemId, Verdict>>
+  movedBy?: ItemPlayers
 }
 
 /** Кімната, яку можна лише роздивлятися. */
-export function StillScene({ placement, verdicts = {} }: Props) {
+export function StillScene({ placement, verdicts = {}, movedBy = {} }: Props) {
   return (
     <>
       <Floor />
       <Furniture />
+      <Marks placement={placement} movedBy={movedBy} />
       {ITEM_IDS.map((id) => {
         const cell = placement[id]
         return cell && <StillItem key={id} id={id} cell={cell} verdict={verdicts[id]} />

@@ -1,26 +1,33 @@
-import { useEffect } from 'react'
-import { usePlacement } from '../stores/placement'
+import type { RoomState } from '@duck/shared'
+import { Button } from '../components/Button'
+import { texts } from '../i18n'
+import { useRoute } from '../stores/route'
 import { useRound } from '../stores/round'
 import { LookScreen } from './LookScreen'
 import { RebuildScreen } from './RebuildScreen'
 import { RevealScreen } from './RevealScreen'
 
-/** ТИМЧАСОВО: поки раунд не на сервері, кожен гравець грає свій окремий. */
-export function GameScreen() {
-  const { phase, side, actual, endsAt, startRound, stop } = useRound()
-  const placed = usePlacement((state) => state.placed)
+export function GameScreen({ room, myId }: { room: RoomState; myId: string }) {
+  const { round, endsAt } = useRound()
+  const goHome = useRoute((state) => state.goHome)
 
-  useEffect(() => {
-    startRound()
-    return stop
-  }, [startRound, stop])
-
-  if (phase === 'look' && actual && endsAt) {
-    return <LookScreen actual={actual} side={side} endsAt={endsAt} />
+  switch (round?.phase) {
+    case 'look':
+      return <LookScreen visible={round.visible} side={round.side} endsAt={endsAt} />
+    case 'rebuild':
+      return <RebuildScreen room={room} myId={myId} round={round} endsAt={endsAt} />
+    case 'reveal':
+      return <RevealScreen room={room} myId={myId} round={round} />
+    case 'waiting':
+      return (
+        <main className="flex h-dvh flex-col items-center justify-center gap-4 p-4 text-center">
+          <p className="text-2xl font-bold text-balance">{texts.waiting}</p>
+          <Button look="plain" onClick={goHome}>
+            {texts.leave}
+          </Button>
+        </main>
+      )
+    default:
+      return null
   }
-  if (phase === 'rebuild' && endsAt) return <RebuildScreen side={side} endsAt={endsAt} />
-  if (phase === 'reveal' && actual) {
-    return <RevealScreen placed={placed} actual={actual} side={side} />
-  }
-  return null
 }

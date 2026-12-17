@@ -1,13 +1,11 @@
+import { cameraPosition, LOOK, SIDE_ANGLE, type Side } from '@duck/shared'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { type ComponentProps, type ReactNode, useMemo } from 'react'
-import { SIDE_ANGLE, type Side } from './sides'
 import { Walls } from './Walls'
 
-type Vec3 = [x: number, y: number, z: number]
 type ControlsEvent = Parameters<NonNullable<ComponentProps<typeof OrbitControls>['onChange']>>[0]
 
-const TARGET: Vec3 = [0, 0.6, 0]
 const SHADOW_MAP: [number, number] = [1024, 1024]
 const FOV = 42
 const DISTANCE = 11.6
@@ -15,14 +13,6 @@ const START_TILT = 1.04
 
 /** Під час вільного огляду починаємо трохи збоку: так кімната виглядає об'ємнішою. */
 const FREE_SHIFT = 0.6
-
-/**
- * Наскільки гравець може відхилитися від свого боку: 20 градусів у кожен бік, разом 40.
- * Якщо дати більше, з краю видно майже все, і свій бік втрачає сенс.
- */
-const LOOK_HALF_ANGLE = Math.PI / 9
-const LOOK_MIN_TILT = 1
-const LOOK_MAX_TILT = 1.3
 
 /** За скільки до краю камера починає сповільнюватися. */
 const SOFT_EDGE = 0.15
@@ -35,15 +25,6 @@ function fovFor(aspect: number): number {
   return (Math.atan(half / aspect) * 360) / Math.PI
 }
 
-function positionFor(angle: number): Vec3 {
-  const flat = DISTANCE * Math.sin(START_TILT)
-  return [
-    flat * Math.sin(angle),
-    TARGET[1] + DISTANCE * Math.cos(START_TILT),
-    flat * Math.cos(angle),
-  ]
-}
-
 /** Кут у межах від -PI до PI. */
 function normalize(angle: number): number {
   return Math.atan2(Math.sin(angle), Math.cos(angle))
@@ -53,7 +34,7 @@ function Camera({ side, onlyOwnSide }: { side: Side; onlyOwnSide: boolean }) {
   const aspect = useThree(({ size }) => size.width / size.height)
   const center = SIDE_ANGLE[side]
   const start = useMemo(
-    () => positionFor(onlyOwnSide ? center : center + FREE_SHIFT),
+    () => cameraPosition(onlyOwnSide ? center : center + FREE_SHIFT, START_TILT, DISTANCE),
     [center, onlyOwnSide],
   )
 
@@ -61,16 +42,16 @@ function Camera({ side, onlyOwnSide }: { side: Side; onlyOwnSide: boolean }) {
   const slowDownAtEdge = (event: ControlsEvent) => {
     if (!event) return
     const shift = Math.abs(normalize(event.target.getAzimuthalAngle() - center))
-    const left = (LOOK_HALF_ANGLE - shift) / SOFT_EDGE
+    const left = (LOOK.halfAngle - shift) / SOFT_EDGE
     event.target.rotateSpeed = Math.min(1, Math.max(EDGE_SPEED, left))
   }
 
   const limits = onlyOwnSide
     ? {
-        minAzimuthAngle: normalize(center - LOOK_HALF_ANGLE),
-        maxAzimuthAngle: normalize(center + LOOK_HALF_ANGLE),
-        minPolarAngle: LOOK_MIN_TILT,
-        maxPolarAngle: LOOK_MAX_TILT,
+        minAzimuthAngle: normalize(center - LOOK.halfAngle),
+        maxAzimuthAngle: normalize(center + LOOK.halfAngle),
+        minPolarAngle: LOOK.minTilt,
+        maxPolarAngle: LOOK.maxTilt,
         onChange: slowDownAtEdge,
       }
     : { minPolarAngle: 0.2, maxPolarAngle: 1.45 }
@@ -79,10 +60,10 @@ function Camera({ side, onlyOwnSide }: { side: Side; onlyOwnSide: boolean }) {
     <>
       <PerspectiveCamera makeDefault position={start} fov={fovFor(aspect)} />
       <OrbitControls
-        target={TARGET}
+        target={LOOK.target}
         enablePan={false}
-        minDistance={6}
-        maxDistance={14}
+        minDistance={LOOK.minDistance}
+        maxDistance={LOOK.maxDistance}
         {...limits}
       />
     </>

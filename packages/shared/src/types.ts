@@ -30,3 +30,12 @@ export function isSameCell(a: Cell, b: Cell): boolean {
 
 /** Розстановка: який предмет у якій клітинці. Чого немає в кімнаті, того немає і тут. */
 export type Placement = Partial<Record<ItemId, Cell>>
+
+/** Чи вільна клітинка. Чи є там на чому стояти, каже spotAt. */
+export function isFree(placed: Placement, cell: Cell): boolean {
+  return !Object.values(placed).some((taken) => isSameCell(taken, cell))
+}
+
+export function isFull(placed: Placement): boolean {
+  return Object.keys(placed).length >= MAX_PLACED
+}

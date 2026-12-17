@@ -1,0 +1,20 @@
+import { type ItemId, type ItemPlayers, type Placement, spotAt } from '@duck/shared'
+import { usePlayerColors } from '../stores/room'
+
+/** Кольорова мітка під предметом: хто рухав його останнім. Це доказ для голосування. */
+export function Marks({ placement, movedBy }: { placement: Placement; movedBy: ItemPlayers }) {
+  const colors = usePlayerColors()
+  return Object.entries(movedBy).map(([item, playerId]) => {
+    const cell = placement[item as ItemId]
+    const spot = cell && spotAt(cell)
+    const color = colors[playerId]
+    if (!spot || !color) return null
+    const [x, y, z] = spot
+    return (
+      <mesh key={item} position={[x, y + 0.01, z]} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[0.46, 40]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+    )
+  })
+}
