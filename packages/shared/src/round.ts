@@ -20,14 +20,12 @@ export type Votes = Record<string, string>
  */
 export type Trick = { item: ItemId; from: Cell | null; to: Cell | null }
 
-/** Чи може злодій ще щось зробити. planned - задумав, чекає на темряву, missed - не встиг. */
-export type TrickStatus = 'open' | 'planned' | 'done' | 'missed'
-
 type SharedRoom = { players: RoundPlayer[]; side: Side; placed: Placement; movedBy: ItemPlayers }
 
 /**
  * Раунд очима одного гравця. Сервер надсилає кожному своє: роль - лише власну,
- * під час погляду - лише предмети, видимі з його боку, а справжня розстановка,
+ * під час погляду - лише предмети, видимі з його боку. Усю кімнату бачить тільки
+ * злодій, коли він у ній сам. Решті справжня розстановка,
  * голоси та злодій з'являються тільки в розв'язці.
  * endsIn - скільки мілісекунд лишилося: годинники гравців можуть відрізнятися.
  */
@@ -36,21 +34,33 @@ export type RoundState =
   | { phase: 'role'; endsIn: number; role: Role }
   | {
       phase: 'look'
-      /** У темряві час стоїть, а після неї лишається рівно стільки, щоб побачити зміну. */
       endsIn: number
       side: Side
       visible: Placement
-      light: 'before' | 'dark' | 'after'
-      /** Лише для злодія, у свідка null. */
-      trick: TrickStatus | null
+      /** Другий погляд: злодій щось змінив. */
+      isAgain: boolean
     }
-  | (SharedRoom & { phase: 'rebuild'; endsIn: number; heldBy: ItemPlayers; done: string[] })
+  | {
+      /** Світло згасло, злодій сам у кімнаті. Скільки це триває, гравцям не кажемо. */
+      phase: 'dark'
+      side: Side
+      /** Лише для злодія, у свідка null. room - уся кімната разом із його зміною. */
+      thiefTurn: { room: Placement; hasChanged: boolean } | null
+    }
+  | (SharedRoom & {
+      phase: 'rebuild'
+      endsIn: number
+      heldBy: ItemPlayers
+      done: string[]
+      /** Злодій щось змінив: відновлювати треба те, що було до темряви. */
+      wasChanged: boolean
+    })
   | (SharedRoom & { phase: 'vote'; endsIn: number; voted: string[]; myVote: string | null })
   | (SharedRoom & {
       phase: 'reveal'
       /** Як було до темряви. */
       actual: Placement
-      /** null - злодій нічого не змінив, і темряви не було. */
+      /** null - злодій нічого не змінив. */
       trick: Trick | null
       votes: Votes
       thiefId: string

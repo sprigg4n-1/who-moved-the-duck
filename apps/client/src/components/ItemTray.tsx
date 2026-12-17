@@ -12,12 +12,13 @@ export function ItemTray() {
   const notes = useNotes((state) => state.notes)
   const hold = useRound((state) => state.hold)
   const remove = useRound((state) => state.remove)
+  const wasChanged = useRound(({ round }) => round?.phase === 'rebuild' && round.wasChanged)
 
   const icons = getItemIcons()
   const full = isFull(placed)
   const canRemove = myItem !== null && placed[myItem] !== undefined
 
-  let hint = texts.tray.pickItem
+  let hint = wasChanged ? texts.tray.pickItemAfterDark : texts.tray.pickItem
   if (canRemove) hint = texts.tray.moveOrRemove
   else if (myItem) hint = texts.tray.pickCell
   else if (full) hint = texts.tray.full

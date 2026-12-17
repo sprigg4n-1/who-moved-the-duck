@@ -31,12 +31,14 @@ function normalize(angle: number): number {
   return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
-function Camera({ side, onlyOwnSide }: { side: Side; onlyOwnSide: boolean }) {
+type CameraProps = { side: Side; onlyOwnSide: boolean; isFacingSide: boolean }
+
+function Camera({ side, onlyOwnSide, isFacingSide }: CameraProps) {
   const aspect = useThree(({ size }) => size.width / size.height)
   const center = SIDE_ANGLE[side]
   const start = useMemo(
-    () => cameraPosition(onlyOwnSide ? center : center + FREE_SHIFT, START_TILT, DISTANCE),
-    [center, onlyOwnSide],
+    () => cameraPosition(isFacingSide ? center : center + FREE_SHIFT, START_TILT, DISTANCE),
+    [center, isFacingSide],
   )
 
   // М'який край: що ближче до межі свого боку, то повільніше крутиться камера.
@@ -97,6 +99,8 @@ type Props = { children: ReactNode } & (
       side: Side
       /** Камера не виходить за межі свого боку. */
       onlyOwnSide?: boolean
+      /** Спершу дивитися просто зі свого боку, а не трохи збоку. */
+      isFacingSide?: boolean
     }
   | { isSpinning: true }
 )
@@ -108,7 +112,11 @@ export function RoomCanvas({ children, ...view }: Props) {
       {'isSpinning' in view ? (
         <SpinningCamera />
       ) : (
-        <Camera side={view.side} onlyOwnSide={view.onlyOwnSide ?? false} />
+        <Camera
+          side={view.side}
+          onlyOwnSide={view.onlyOwnSide ?? false}
+          isFacingSide={view.isFacingSide ?? false}
+        />
       )}
       <ambientLight intensity={1.4} />
       <directionalLight

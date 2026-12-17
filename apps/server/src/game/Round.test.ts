@@ -1,4 +1,4 @@
-import type { Cell, ItemId, Placement } from '@duck/shared'
+import type { Cell, ItemId, Placement, RoundState } from '@duck/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { type Participant, Round } from './Round.ts'
 
@@ -20,8 +20,8 @@ const put = (player: string, item: ItemId, cell: Cell) =>
 
 beforeEach(() => {
   round = new Round(PLAYERS, actual, (list) => list)
-  round.nextPhase()
-  round.nextPhase()
+  // Роль, погляд, темрява. Злодій нічого не змінив, тож другого погляду немає.
+  for (let i = 0; i < 3; i++) round.nextPhase()
 })
 
 describe('Round', () => {
@@ -161,7 +161,7 @@ describe('ролі та голосування', () => {
 
   it('наодинці голосування пропускає', () => {
     const solo = new Round(PLAYERS.slice(0, 1), actual, (list) => list)
-    for (let i = 0; i < 3; i++) solo.nextPhase()
+    for (let i = 0; i < 4; i++) solo.nextPhase()
     expect(solo.phase).toBe('reveal')
   })
 })
@@ -171,28 +171,31 @@ describe('темрява', () => {
   const room: Placement = { ball: { col: 1, row: 1 }, cake: { col: 1, row: 3 } }
   const near: Cell = { col: 4, row: 1 }
   let dark: Round
-  const look = (player: string) => {
+
+  const startDark = (placement: Placement) => {
+    const fresh = new Round(PLAYERS, placement, (list) => list)
+    fresh.nextPhase()
+    fresh.nextPhase()
+    return fresh
+  }
+  const view = <P extends RoundState['phase']>(player: string, phase: P) => {
     const state = dark.viewFor(player, 0)
-    if (state.phase !== 'look') throw new Error(state.phase)
-    return state
+    if (state.phase !== phase) throw new Error(state.phase)
+    return state as Extract<RoundState, { phase: P }>
   }
   const finish = () => {
-    for (let i = 0; i < 3; i++) dark.nextPhase()
-    const state = dark.viewFor('b', 0)
-    if (state.phase !== 'reveal') throw new Error(state.phase)
-    return state
+    while (dark.phase !== 'reveal') dark.nextPhase()
+    return view('b', 'reveal')
   }
 
   beforeEach(() => {
-    dark = new Round(PLAYERS, room, (list) => list)
-    dark.nextPhase()
+    dark = startDark(room)
   })
 
   it('злодій переставляє предмет, але правильною лишається кімната до темряви', () => {
     expect(dark.planTrick('a', 'ball', near)).toBe(true)
-    expect(look('b').visible.ball).toEqual(room.ball)
-    dark.turnLightOff()
-    expect(look('b').visible.ball).toEqual(near)
+    dark.nextPhase()
+    expect(view('b', 'look')).toMatchObject({ isAgain: true, visible: { ball: near } })
     expect(finish()).toMatchObject({
       actual: room,
       trick: { item: 'ball', from: room.ball, to: near },
@@ -201,10 +204,45 @@ describe('темрява', () => {
 
   it('злодій забирає предмет або підкидає зайвий', () => {
     expect(dark.planTrick('a', 'ball', null)).toBe(true)
+    expect(view('a', 'dark').thiefTurn?.room).toEqual({ cake: room.cake })
+    dark.cancelTrick('a')
     expect(dark.planTrick('a', null, near)).toBe(true)
-    dark.turnLightOff()
-    expect(Object.keys(look('b').visible)).toHaveLength(3)
+    expect(Object.keys(view('a', 'dark').thiefTurn!.room)).toHaveLength(3)
     expect(finish().trick).toMatchObject({ from: null, to: near })
+  })
+
+  it('усю кімнату бачить лише злодій і лише в темряві', () => {
+    // М'яч у шафі з півночі не видно. Злодій a та свідок e стоять там обоє.
+    const hidden: Placement = { ball: { col: 2, row: 0 } }
+    const look = new Round(PLAYERS, hidden, (list) => list)
+    look.nextPhase()
+    expect(look.viewFor('a', 0)).toEqual({
+      phase: 'look',
+      endsIn: 0,
+      side: 'north',
+      visible: {},
+      isAgain: false,
+    })
+    dark = startDark(hidden)
+    expect(view('a', 'dark').thiefTurn?.room).toEqual(hidden)
+    expect(view('e', 'dark')).toEqual({ phase: 'dark', side: 'north', thiefTurn: null })
+  })
+
+  it('під час першого погляду злодій нічого не змінює', () => {
+    const look = new Round(PLAYERS, room, (list) => list)
+    look.nextPhase()
+    expect(look.planTrick('a', 'ball', null)).toBe(false)
+  })
+
+  it('зміна лише одна, але її можна скасувати', () => {
+    dark.planTrick('a', 'ball', near)
+    expect(dark.planTrick('a', 'ball', null)).toBe(false)
+    expect(dark.cancelTrick('b')).toBe(false)
+    expect(dark.cancelTrick('a')).toBe(true)
+    expect(view('a', 'dark').thiefTurn).toEqual({ room, hasChanged: false })
+    dark.planTrick('a', 'ball', near)
+    dark.nextPhase()
+    expect(dark.cancelTrick('a')).toBe(false)
   })
 
   it('не дістає до чужої половини, зайнятої клітинки й шафи', () => {
@@ -215,26 +253,22 @@ describe('темрява', () => {
     expect(dark.planTrick('a', null, null)).toBe(false)
   })
 
-  it('свідок нічого не може й не дізнається, хто злодій', () => {
+  it('свідок нічого не може змінити', () => {
     expect(dark.planTrick('b', 'ball', null)).toBe(false)
-    dark.planTrick('a', 'ball', null)
-    expect(look('b').trick).toBeNull()
-    expect(look('a').trick).toBe('planned')
+    expect(dark.isThiefTurn('b')).toBe(false)
   })
 
-  it('після темряви більше нічого змінити не можна', () => {
-    dark.planTrick('a', 'ball', null)
-    dark.turnLightOff()
-    expect(dark.planTrick('a', 'ball', null)).toBe(false)
-    dark.turnLightOn()
-    expect(dark.planTrick('a', 'ball', null)).toBe(false)
+  it('під час відновлення всі знають лише те, що зміна була', () => {
+    dark.planTrick('a', 'ball', near)
+    dark.nextPhase()
+    dark.nextPhase()
+    expect(view('b', 'rebuild').wasChanged).toBe(true)
+    expect(view('b', 'rebuild')).not.toHaveProperty('trick')
   })
 
-  it('якщо злодій не встиг, нічого не змінюється', () => {
-    dark.missTrick()
-    expect(dark.planTrick('a', 'ball', null)).toBe(false)
-    expect(look('a')).toMatchObject({ light: 'before', trick: 'missed' })
-    expect(look('b').trick).toBeNull()
+  it('без зміни відновлення починається одразу', () => {
+    dark.nextPhase()
+    expect(view('b', 'rebuild').wasChanged).toBe(false)
     expect(finish().trick).toBeNull()
   })
 })

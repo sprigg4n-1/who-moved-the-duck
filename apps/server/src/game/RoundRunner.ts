@@ -6,13 +6,10 @@ import { type Participant, Round } from './Round.ts'
 export type RoundTiming = {
   roleMs: number
   lookMs: number
-  /** Раніше світло не згасне, навіть якщо злодій уже все вирішив. */
-  trickFromMs: number
-  /** Якщо злодій досі не вирішив, темряви цього раунду не буде. */
-  trickToMs: number
+  /** Запобіжник: злодій відволікся, і гра йде далі без нього. */
   darkMs: number
-  /** Скільки триває погляд після темряви. */
-  afterDarkMs: number
+  /** Скільки триває другий погляд, якщо злодій щось змінив. */
+  againMs: number
   rebuildMs: number
   voteMs: number
   /** Скільки ще можна передумати, коли проголосували всі. */
@@ -37,8 +34,6 @@ export class RoundRunner {
   readonly #onChange: () => void
   #endsAt = 0
   #phaseTimer: NodeJS.Timeout | undefined
-  #lightTimer: NodeJS.Timeout | undefined
-  #isDark = false
   readonly #holdTimers = new Map<string, NodeJS.Timeout>()
 
   constructor(players: Participant[], timing: RoundTiming, onChange: () => void) {
@@ -57,16 +52,19 @@ export class RoundRunner {
   }
 
   viewFor(playerId: string): RoundState {
-    return this.#round.viewFor(playerId, this.#isDark ? this.#timing.afterDarkMs : this.#getLeft())
+    return this.#round.viewFor(playerId, this.#getLeft())
   }
 
   planTrick(playerId: string, item: ItemId | null, cell: Cell | null): void {
-    if (!this.#round.planTrick(playerId, item, cell)) return
-    const { lookMs, trickFromMs } = this.#timing
-    const elapsed = lookMs - this.#getLeft()
-    const delay = Math.max(0, trickFromMs - elapsed)
-    this.#setLightTimer(() => this.#turnLightOff(), delay)
-    this.#onChange()
+    if (this.#round.planTrick(playerId, item, cell)) this.#onChange()
+  }
+
+  cancelTrick(playerId: string): void {
+    if (this.#round.cancelTrick(playerId)) this.#onChange()
+  }
+
+  finishTrick(playerId: string): void {
+    if (this.#round.isThiefTurn(playerId)) this.#nextPhase()
   }
 
   hold(playerId: string, item: ItemId | null): void {
@@ -118,33 +116,12 @@ export class RoundRunner {
 
   stop(): void {
     clearTimeout(this.#phaseTimer)
-    clearTimeout(this.#lightTimer)
     for (const timer of this.#holdTimers.values()) clearTimeout(timer)
     this.#holdTimers.clear()
   }
 
   #getLeft(): number {
     return Math.max(0, this.#endsAt - Date.now())
-  }
-
-  #setLightTimer(action: () => void, delay: number): void {
-    clearTimeout(this.#lightTimer)
-    this.#lightTimer = setTimeout(() => {
-      action()
-      this.#onChange()
-    }, delay)
-  }
-
-  #turnLightOff(): void {
-    const { darkMs, afterDarkMs } = this.#timing
-    clearTimeout(this.#phaseTimer)
-    this.#isDark = true
-    this.#round.turnLightOff()
-    this.#setLightTimer(() => {
-      this.#isDark = false
-      this.#round.turnLightOn()
-      this.#endIn(afterDarkMs)
-    }, darkMs)
   }
 
   #endIn(duration: number): void {
@@ -154,11 +131,18 @@ export class RoundRunner {
   }
 
   #schedule(): void {
-    const { roleMs, lookMs, trickToMs, rebuildMs, voteMs } = this.#timing
+    const { roleMs, lookMs, darkMs, againMs, rebuildMs, voteMs } = this.#timing
     const { phase } = this.#round
     if (phase === 'reveal') return
-    this.#endIn({ role: roleMs, look: lookMs, rebuild: rebuildMs, vote: voteMs }[phase])
-    if (phase === 'look') this.#setLightTimer(() => this.#round.missTrick(), trickToMs)
+    const durations = {
+      role: roleMs,
+      look: lookMs,
+      dark: darkMs,
+      again: againMs,
+      rebuild: rebuildMs,
+      vote: voteMs,
+    }
+    this.#endIn(durations[phase])
   }
 
   #nextPhase(): void {

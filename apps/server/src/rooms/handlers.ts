@@ -220,6 +220,16 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       rounds.get(seat.room)?.planTrick(seat.playerId, item, cell)
     })
 
+    socket.on('round:untrick', () => {
+      const { seat } = socket.data
+      if (seat) rounds.get(seat.room)?.cancelTrick(seat.playerId)
+    })
+
+    socket.on('round:trick-done', () => {
+      const { seat } = socket.data
+      if (seat) rounds.get(seat.room)?.finishTrick(seat.playerId)
+    })
+
     socket.on('round:hold', (data) => {
       const { seat } = socket.data
       const request = HoldSchema.safeParse(data)

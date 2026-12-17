@@ -29,7 +29,7 @@ export const en: Texts = {
   rules: {
     title: 'How to play',
     look: 'Memorise the room in 15 seconds. You only see it from your side.',
-    thief: 'One of you is the thief. If the lights go out, the thief has changed something.',
+    thief: 'One of you is the thief. When the lights go out, the thief can change something.',
     rebuild: 'Together, put everything back as it was at first. The colour under an item shows who moved it.',
     vote: 'Vote for the thief. To win, catch them or get 4 items out of 6 right.',
     close: 'Got it',
@@ -87,8 +87,8 @@ export const en: Texts = {
     stamp: 'Top secret',
     folder: 'The duck case',
     hold: 'Hold to see your role. Do not show it to anyone',
-    witness: { title: 'You are a witness', task: 'Remember the room. If the lights go out, the thief has changed something' },
-    thief: { title: 'You are the thief', task: 'You have 7 seconds to change something. Then spoil the rebuild and do not get caught' },
+    witness: { title: 'You are a witness', task: 'Remember the room. When the lights go out, the thief can change something' },
+    thief: { title: 'You are the thief', task: 'When the lights go out, you can change something in the room. Then spoil the rebuild and do not get caught' },
   },
   vote: {
     title: 'Who is the thief?',
@@ -99,14 +99,18 @@ export const en: Texts = {
   },
   look: {
     side: (side) => `Your side: ${side}`,
-    note: (max) => `Tap an item to mark it for yourself, up to ${max}`,
-    dark: 'The lights went out...',
     changed: 'Something changed! Remember how it was before the dark',
-    pickTrick: 'You have 7 seconds: tap an item in your half, or an empty cell to plant an extra one',
-    pickCell: 'Take the item, or tap a cell to move it',
+  },
+  dark: {
+    title: 'Lights out',
+    note: 'The thief is in the room. Mark the toys you remember: the marks will help you rebuild',
+    pickTrick: 'Tap an item near the yellow dots to change it, or a dot to plant an extra one',
+    pickCell: 'Take the item, or tap a dot to move it',
     take: (item) => `Take: ${item}`,
-    planned: 'All set. Wait for the dark',
-    missed: 'Too late: the lights stay on this time',
+    changed: 'This is what everyone will see. Tap Done or put it back',
+    cancel: 'Put it back',
+    finish: 'Done',
+    changeNothing: 'Change nothing',
   },
   sound: { volume: 'Volume', close: 'Done' },
   menu: {
@@ -147,6 +151,7 @@ export const en: Texts = {
   tray: {
     label: 'Items',
     pickItem: 'Rebuild it as it was at first',
+    pickItemAfterDark: 'Rebuild it as before the dark',
     noted: 'marked',
     pickCell: 'Tap a cell',
     moveOrRemove: 'Move or remove it',

@@ -15,18 +15,20 @@ import {
   SIDES,
   spotAt,
   type Trick,
-  type TrickStatus,
   type Votes,
 } from '@duck/shared'
 import { applyTrick, getTricks } from '../scenes/tricks.ts'
 import { getVisibleItems } from '../scenes/visibility.ts'
 
-type Phase = 'role' | 'look' | 'rebuild' | 'vote' | 'reveal'
+/** again - другий погляд, він буває лише тоді, коли злодій щось змінив. */
+type Phase = 'role' | 'look' | 'dark' | 'again' | 'rebuild' | 'vote' | 'reveal'
 type Shuffle = <T>(list: T[]) => T[]
 
 const NEXT: Record<Phase, Phase> = {
   role: 'look',
-  look: 'rebuild',
+  look: 'dark',
+  dark: 'again',
+  again: 'rebuild',
   rebuild: 'vote',
   vote: 'reveal',
   reveal: 'reveal',
@@ -41,9 +43,7 @@ export class Round {
   readonly #players: RoundPlayer[]
   readonly #thiefId: string
   readonly #shuffle: Shuffle
-  #light: 'before' | 'dark' | 'after' = 'before'
   #trick: Trick | null = null
-  #isTrickMissed = false
   #placed: Placement = {}
   #heldBy: ItemPlayers = {}
   #movedBy: ItemPlayers = {}
@@ -76,15 +76,15 @@ export class Round {
 
   nextPhase(): void {
     this.#phase = NEXT[this.#phase]
+    if (this.#phase === 'again' && !this.#trick) this.#phase = 'rebuild'
     // Сам себе гравець підозрювати не може, тож голосувати нема за кого.
     if (this.#phase === 'vote' && this.playerCount < 2) this.#phase = 'reveal'
     this.#heldBy = {}
   }
 
-  /** Злодій задумує, що зробити в темряві. Поки світло, може передумати. */
+  /** Злодій робить одну зміну. Щоб зробити іншу, цю треба скасувати. */
   planTrick(playerId: string, item: ItemId | null, cell: Cell | null): boolean {
-    if (playerId !== this.#thiefId || !this.#canAct(playerId, 'look')) return false
-    if (this.#light !== 'before' || this.#isTrickMissed) return false
+    if (!this.isThiefTurn(playerId) || this.#trick) return false
     const thief = this.#players.find(({ id }) => id === playerId)!
     const { take, move, add } = getTricks(this.#actual, thief.side)
     const isHere = ({ to }: Trick) => cell !== null && to !== null && isSameCell(to, cell)
@@ -96,18 +96,15 @@ export class Round {
     return true
   }
 
-  /** Злодій не встиг: цього раунду темряви не буде. */
-  missTrick(): void {
-    this.#isTrickMissed = true
+  cancelTrick(playerId: string): boolean {
+    if (!this.isThiefTurn(playerId) || !this.#trick) return false
+    this.#trick = null
+    return true
   }
 
-  /** Світло гасне лише тоді, коли злодій щось задумав. */
-  turnLightOff(): void {
-    if (this.#trick) this.#light = 'dark'
-  }
-
-  turnLightOn(): void {
-    this.#light = 'after'
+  /** Чи цей гравець - злодій, який зараз сам у кімнаті. */
+  isThiefTurn(playerId: string): boolean {
+    return playerId === this.#thiefId && this.#canAct(playerId, 'dark')
   }
 
   getHeldItem(playerId: string): ItemId | null {
@@ -213,13 +210,18 @@ export class Round {
       case 'role':
         return { phase: 'role', endsIn, role: playerId === this.#thiefId ? 'thief' : 'witness' }
       case 'look':
+      case 'again': {
+        const isAgain = this.#phase === 'again'
+        const room = isAgain ? this.#getChangedRoom() : this.#actual
+        return { phase: 'look', endsIn, side, visible: getVisibleItems(room, side), isAgain }
+      }
+      case 'dark':
         return {
-          phase: 'look',
-          endsIn,
+          phase: 'dark',
           side,
-          visible: getVisibleItems(this.#getRoom(), side),
-          light: this.#light,
-          trick: playerId === this.#thiefId ? this.#getTrickStatus() : null,
+          thiefTurn: this.isThiefTurn(playerId)
+            ? { room: this.#getChangedRoom(), hasChanged: this.#trick !== null }
+            : null,
         }
       case 'rebuild':
         return {
@@ -228,6 +230,7 @@ export class Round {
           endsIn,
           heldBy: this.#heldBy,
           done: [...this.#done],
+          wasChanged: this.#trick !== null,
         }
       case 'vote':
         return {
@@ -242,7 +245,7 @@ export class Round {
           ...shared,
           phase: 'reveal',
           actual: this.#actual,
-          trick: this.#light === 'before' ? null : this.#trick,
+          trick: this.#trick,
           votes: this.#votes,
           thiefId: this.#thiefId,
           winner: this.#getWinner(),
@@ -251,16 +254,9 @@ export class Round {
     }
   }
 
-  #getTrickStatus(): TrickStatus {
-    if (this.#light !== 'before') return 'done'
-    if (this.#isTrickMissed) return 'missed'
-    return this.#trick ? 'planned' : 'open'
-  }
-
-  /** Що стоїть у кімнаті зараз: до темряви або вже після неї. */
-  #getRoom(): Placement {
-    if (this.#light === 'before' || !this.#trick) return this.#actual
-    return applyTrick(this.#actual, this.#trick)
+  /** Кімната разом зі зміною злодія, якщо вона є. */
+  #getChangedRoom(): Placement {
+    return this.#trick ? applyTrick(this.#actual, this.#trick) : this.#actual
   }
 
   #getWinner() {

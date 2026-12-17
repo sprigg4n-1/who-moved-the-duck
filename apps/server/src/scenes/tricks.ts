@@ -10,17 +10,16 @@ import {
   spotAt,
   type Trick,
 } from '@duck/shared'
-import { getVisibleItems } from './visibility.ts'
 
 export type TricksByKind = { take: Trick[]; move: Trick[]; add: Trick[] }
 
 /**
- * Усе, що злодій може зробити в темряві. Він дістає лише до своєї половини
- * кімнати й чіпає лише те, що бачить.
+ * Усе, що злодій може зробити. Бачить він усю кімнату, а дістає лише до своєї
+ * половини.
  */
 export function getTricks(placement: Placement, side: Side): TricksByKind {
-  const visible = Object.entries(getVisibleItems(placement, side)) as [ItemId, Cell][]
-  const near = visible.filter(([, cell]) => isInReach(side, cell))
+  const items = Object.entries(placement) as [ItemId, Cell][]
+  const near = items.filter(([, cell]) => isInReach(side, cell))
   const spots = CELLS.filter(
     (cell) => isInReach(side, cell) && spotAt(cell) && isFree(placement, cell),
   )

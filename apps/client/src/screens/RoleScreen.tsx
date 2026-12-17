@@ -31,7 +31,7 @@ export function RoleScreen({ role, endsAt }: { role: Role; endsAt: number }) {
         onContextMenu={(event) => event.preventDefault()}
         className="relative h-64 w-full max-w-sm cursor-pointer touch-none rounded-2xl rounded-tl-none bg-folder p-3 shadow-lg select-none"
       >
-        <span className="absolute -top-6 left-0 h-6 w-32 rounded-t-xl bg-folder" />
+        <span className="absolute -top-6 left-0 h-6.5 w-32 rounded-t-xl bg-folder" />
         {isOpen ? (
           <span className="flex h-full flex-col items-center justify-center gap-3 rounded-lg bg-paper p-3 shadow-md">
             <strong className="text-3xl">{title}</strong>

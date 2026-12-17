@@ -58,16 +58,17 @@ export type Texts = {
   }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
-  look: {
-    side: (side: Side) => string
-    note: (max: number) => string
-    dark: string
-    changed: string
+  look: { side: (side: Side) => string; changed: string }
+  dark: {
+    title: string
+    note: string
     pickTrick: string
     pickCell: string
     take: (item: string) => string
-    planned: string
-    missed: string
+    changed: string
+    cancel: string
+    finish: string
+    changeNothing: string
   }
   vote: {
     title: string
@@ -114,6 +115,7 @@ export type Texts = {
   tray: {
     label: string
     pickItem: string
+    pickItemAfterDark: string
     noted: string
     pickCell: string
     moveOrRemove: string
@@ -158,7 +160,7 @@ export const uk: Texts = {
   rules: {
     title: 'Як грати',
     look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку.',
-    thief: 'Один із вас злодій. Якщо гасне світло, він щось змінив.',
+    thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити.',
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
     vote: 'Проголосуйте, хто злодій. Щоб виграти, викрийте його або поставте правильно 4 предмети з 6.',
     close: 'Зрозуміло',
@@ -223,9 +225,9 @@ export const uk: Texts = {
     hold: 'Утримуй, щоб побачити свою роль. Нікому не показуй',
     witness: {
       title: 'Ти свідок',
-      task: 'Запам’ятай кімнату. Якщо згасне світло, злодій щось змінив',
+      task: 'Запам’ятай кімнату. Коли згасне світло, злодій може щось змінити',
     },
-    thief: { title: 'Ти злодій', task: 'Маєш 7 секунд, щоб щось змінити. Потім зіпсуй відновлення й не видай себе' },
+    thief: { title: 'Ти злодій', task: 'Коли згасне світло, зможеш щось змінити в кімнаті. Потім зіпсуй відновлення й не видай себе' },
   },
   vote: {
     title: 'Хто злодій?',
@@ -236,14 +238,18 @@ export const uk: Texts = {
   },
   look: {
     side: (side) => `Твій бік: ${sides[side]}`,
-    note: (max) => `Натисни предмет, щоб позначити його для себе, найбільше ${max}`,
-    dark: 'Світло згасло...',
     changed: 'Щось змінилося! Запам’ятай, як було до темряви',
-    pickTrick: 'Маєш 7 секунд: натисни предмет у своїй половині або порожню клітинку, щоб підкинути зайвий',
-    pickCell: 'Забери предмет або натисни клітинку, щоб переставити',
+  },
+  dark: {
+    title: 'Світло згасло',
+    note: 'Злодій у кімнаті. Познач іграшки, які пам’ятаєш: позначки знадобляться під час відновлення',
+    pickTrick: 'Натисни предмет біля жовтих міток, щоб його змінити, або саму мітку, щоб підкинути зайвий',
+    pickCell: 'Забери предмет або натисни мітку, щоб переставити',
     take: (item) => `Забрати: ${item}`,
-    planned: 'Задумано. Чекай на темряву',
-    missed: 'Не встиг: цього разу світло не згасне',
+    changed: 'Ось що побачать усі. Натисни «Готово» або поверни, як було',
+    cancel: 'Повернути, як було',
+    finish: 'Готово',
+    changeNothing: 'Нічого не чіпати',
   },
   sound: { volume: 'Гучність', close: 'Готово' },
   menu: {
@@ -285,6 +291,7 @@ export const uk: Texts = {
   tray: {
     label: 'Набір предметів',
     pickItem: 'Віднови, як було спочатку',
+    pickItemAfterDark: 'Віднови, як було до темряви',
     noted: 'позначено',
     pickCell: 'Натисни клітинку',
     moveOrRemove: 'Пересунь або прибери',

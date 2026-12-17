@@ -1,10 +1,8 @@
-import type { ItemId } from '@duck/shared'
+import { type ItemId, MAX_PLACED } from '@duck/shared'
 import { create } from 'zustand'
 
-export const MAX_NOTES = 2
-
 type NotesStore = {
-  /** Предмети, які гравець позначив для себе під час погляду. Їх бачить лише він. */
+  /** Предмети, які гравець позначив для себе, поки в кімнаті злодій. Їх бачить лише він. */
   notes: ItemId[]
   /** Позначає або знімає позначку. Зайва витісняє найстарішу. */
   toggle: (item: ItemId) => void
@@ -17,7 +15,7 @@ export const useNotes = create<NotesStore>()((set) => ({
     set(({ notes }) => ({
       notes: notes.includes(item)
         ? notes.filter((note) => note !== item)
-        : [...notes, item].slice(-MAX_NOTES),
+        : [...notes, item].slice(-MAX_PLACED),
     })),
   clear: () => set({ notes: [] }),
 }))

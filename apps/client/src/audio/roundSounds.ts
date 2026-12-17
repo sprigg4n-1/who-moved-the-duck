@@ -11,7 +11,7 @@ let tickTimers: number[] = []
 function scheduleTicks(round: RoundState | null, endsAt: number) {
   tickTimers.forEach(clearTimeout)
   tickTimers = []
-  if (round?.phase !== 'look' || round.light === 'dark') return
+  if (round?.phase !== 'look') return
   tickTimers = TICKS.map((seconds) => endsAt - seconds * 1000 - Date.now())
     .filter((delay) => delay > MIN_DELAY)
     .map((delay) => window.setTimeout(() => play('tick'), delay))
@@ -25,15 +25,16 @@ const isSomethingPlaced = (before: Placement, after: Placement) =>
 
 /**
  * Звуки подій, які прислав сервер. Їх чують усі однаково. Про вибір злодія
- * під час погляду звуку немає: він би його видав.
+ * в темряві звуку немає: він би його видав.
  */
 function playChange(before: RoundState, after: RoundState) {
-  if (after.phase === 'look') {
-    if (before.phase !== 'look') play('camera')
-    else if (before.light !== after.light) play(after.light === 'dark' ? 'lightOff' : 'lightOn')
+  if (after.phase === 'dark' && before.phase !== 'dark') play('lightOff')
+  if (after.phase === 'look' && before.phase !== 'look') {
+    play(after.isAgain ? 'lightOn' : 'camera')
   }
   if (after.phase === 'rebuild') {
     if (before.phase === 'look') play('camera')
+    else if (before.phase === 'dark') play('lightOn')
     else if (before.phase === 'rebuild' && isSomethingPlaced(before.placed, after.placed)) {
       play('place')
     }

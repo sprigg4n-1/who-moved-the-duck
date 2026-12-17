@@ -4,6 +4,7 @@ import { GameMenu } from '../components/GameMenu'
 import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { useRound } from '../stores/round'
+import { DarkScreen } from './DarkScreen'
 import { LookScreen } from './LookScreen'
 import { RebuildScreen } from './RebuildScreen'
 import { RevealScreen } from './RevealScreen'
@@ -13,8 +14,9 @@ import { VoteScreen } from './VoteScreen'
 /** На ролі меню немає: вона триває 6 секунд. Хто чекає на раунд, має кнопку «Вийти» на екрані. */
 function getMenu(round: RoundState | null, endsAt: number) {
   switch (round?.phase) {
+    case 'dark':
+      return <GameMenu endsAt={null} />
     case 'look':
-      return <GameMenu endsAt={round.light === 'dark' ? null : endsAt} />
     case 'rebuild':
     case 'vote':
       return <GameMenu endsAt={endsAt} />
@@ -46,6 +48,8 @@ function Phase({ room, myId }: Props) {
       return <RoleScreen role={round.role} endsAt={endsAt} />
     case 'look':
       return <LookScreen round={round} endsAt={endsAt} />
+    case 'dark':
+      return <DarkScreen round={round} />
     case 'rebuild':
       return <RebuildScreen room={room} myId={myId} round={round} endsAt={endsAt} />
     case 'vote':

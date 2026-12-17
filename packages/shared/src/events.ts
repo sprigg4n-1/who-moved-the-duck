@@ -27,10 +27,14 @@ export type ClientToServerEvents = {
   'room:lobby': () => void
   'room:leave': () => void
   /**
-   * Злодій обирає, що зробити в темряві. item без cell - забрати, item і cell -
+   * Злодій щось змінює. Сам бачить це одразу, решта - коли він закінчить. item без cell - забрати, item і cell -
    * переставити, лише cell - підкинути туди випадковий зайвий предмет.
    */
   'round:trick': (data: { item: ItemId | null; cell: Cell | null }) => void
+  /** Злодій скасовує свою зміну. */
+  'round:untrick': () => void
+  /** Злодій закінчив, навіть якщо нічого не змінив. */
+  'round:trick-done': () => void
   /** Взяти предмет або відпустити (null). Повтор продовжує тримання. */
   'round:hold': (data: { item: ItemId | null }) => void
   /** Поставити предмет, який тримаю. */

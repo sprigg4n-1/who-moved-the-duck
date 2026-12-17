@@ -17,16 +17,16 @@ import { isTap } from './tap'
 type Props = {
   placement: Placement
   side: Side
-  /** Обведені предмети: позначки свідка або вибір злодія. */
+  /** Предмет, який обрав злодій. */
   outlined: ItemId[]
-  /** Показати клітинки, куди злодій може переставити предмет. */
+  /** Показати клітинки, до яких злодій дістає. */
   showCells: boolean
   onItemTap: (item: ItemId) => void
   onCellTap: (cell: Cell) => void
 }
 
-/** Кімната під час погляду. Натиски однакові для всіх, різний лише їхній наслідок. */
-export function LookScene({ placement, side, outlined, showCells, onItemTap, onCellTap }: Props) {
+/** Кімната, коли в ній сам злодій. */
+export function ThiefScene({ placement, side, outlined, showCells, onItemTap, onCellTap }: Props) {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
     const cell = cellAt(event.point)
