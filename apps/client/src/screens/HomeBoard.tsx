@@ -37,7 +37,7 @@ export function HomeBoard({ className = '' }: { className?: string }) {
         />
       </svg>
       <div className="absolute inset-0">
-        <RoomCanvas isSpinning>
+        <RoomCanvas placeId="apartment" isSpinning>
           <StillScene placement={SHOWCASE} />
         </RoomCanvas>
       </div>

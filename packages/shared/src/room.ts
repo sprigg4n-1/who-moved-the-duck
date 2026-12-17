@@ -1,3 +1,5 @@
+import type { PlaceId } from './places.ts'
+
 export const MAX_PLAYERS = 6
 export const NAME_MIN = 2
 export const NAME_MAX = 12
@@ -33,6 +35,8 @@ export type RoomState = {
   code: string
   phase: 'lobby' | 'playing'
   hostId: string
+  /** Де буде гра. Обирає ведучий. */
+  placeId: PlaceId
   players: Player[]
   minPlayers: number
 }

@@ -15,6 +15,7 @@ import {
   JoinSchema,
   KickSchema,
   PeekSchema,
+  PlaceChoiceSchema,
   PlaceSchema,
   ProfileSchema,
   ReadySchema,
@@ -66,7 +67,8 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
 
   const startRound = (room: Room) => {
     games.get(room)?.stop()
-    games.set(room, new GameRunner(room.onlinePlayers, timing, () => broadcastRound(room)))
+    const onChange = () => broadcastRound(room)
+    games.set(room, new GameRunner(room.onlinePlayers, room.placeId, timing, onChange))
     broadcast(room)
     broadcastRound(room)
   }
@@ -186,6 +188,13 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       if (!seat || !request.success) return
       seat.room.setReady(seat.playerId, request.data.isReady)
       broadcast(seat.room)
+    })
+
+    socket.on('room:place', (data) => {
+      const { seat } = socket.data
+      const request = PlaceChoiceSchema.safeParse(data)
+      if (!seat || !request.success) return
+      if (seat.room.setPlace(seat.playerId, request.data.placeId)) broadcast(seat.room)
     })
 
     socket.on('room:kick', (data) => {

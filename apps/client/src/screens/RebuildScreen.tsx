@@ -1,4 +1,4 @@
-import type { RoomState, RoundState } from '@duck/shared'
+import { PLACES, type RoomState, type RoundState } from '@duck/shared'
 import { Button } from '../components/Button'
 import { Flash } from '../components/Flash'
 import { MenuGap } from '../components/GameMenu'
@@ -47,11 +47,11 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
         </div>
       </header>
       <div className="min-h-0 flex-1">
-        <RoomCanvas side={round.side}>
+        <RoomCanvas placeId={round.placeId} side={round.side}>
           <BuildScene />
         </RoomCanvas>
       </div>
-      <ItemTray />
+      <ItemTray place={PLACES[round.placeId]} />
     </main>
   )
 }

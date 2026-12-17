@@ -1,4 +1,5 @@
 import type { Side } from './look.ts'
+import type { PlaceId } from './places.ts'
 import type { Profile } from './room.ts'
 import type { Winner } from './scoring.ts'
 import type { Cell, ItemId, Placement } from './types.ts'
@@ -54,6 +55,7 @@ export type ThiefTurn = {
 
 /** Закінчений раунд. До розв'язки його не бачить ніхто. */
 export type PastRound = {
+  placeId: PlaceId
   placed: Placement
   movedBy: ItemPlayers
   /** Як було до темряви. */
@@ -64,7 +66,13 @@ export type PastRound = {
   votes: Votes
 }
 
-type SharedRoom = { players: RoundPlayer[]; side: Side; placed: Placement; movedBy: ItemPlayers }
+type SharedRoom = {
+  placeId: PlaceId
+  players: RoundPlayer[]
+  side: Side
+  placed: Placement
+  movedBy: ItemPlayers
+}
 
 /**
  * Гра очима одного гравця. Сервер надсилає кожному своє: роль - лише власну,
@@ -78,6 +86,7 @@ export type RoundState =
   | { phase: 'role'; endsIn: number; role: Role }
   | {
       phase: 'look'
+      placeId: PlaceId
       endsIn: number
       side: Side
       /** Предмети в шафі є тут лише тоді, коли гравець її відчинив. */
@@ -90,6 +99,7 @@ export type RoundState =
   | {
       /** Світло згасло, злодій сам у кімнаті. Скільки це триває, гравцям не кажемо. */
       phase: 'dark'
+      placeId: PlaceId
       side: Side
       /** Лише для злодія, у свідка null. */
       thiefTurn: ThiefTurn | null

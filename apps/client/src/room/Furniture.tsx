@@ -1,48 +1,53 @@
-import { type Cell, cellToWorld, SOFA, TABLE, type Vec3 } from '@duck/shared'
+import type { PlaceId, Vec3 } from '@duck/shared'
 import { Box } from './Box'
+import { SOLID_COLOR } from './looks'
+import { usePlace } from './place'
 
-/** Середина меблів, що займають дві сусідні клітинки. */
-function between([a, b]: [Cell, Cell]): Vec3 {
-  const from = cellToWorld(a)
-  const to = cellToWorld(b)
-  return [(from.x + to.x) / 2, 0, (from.z + to.z) / 2]
-}
+type Detail = { size: Vec3; at: Vec3; color: string }
 
-const TABLE_LEGS: [x: number, z: number][] = [
-  [-0.35, -0.85],
-  [0.35, -0.85],
-  [-0.35, 0.85],
-  [0.35, 0.85],
+const tableLeg = (x: number, z: number): Detail => ({
+  size: [0.1, 0.65, 0.1],
+  at: [x, 0.325, z],
+  color: '#c97f3d',
+})
+
+/** Столик на одній ніжці. */
+const bistroLeg = (x: number, z: number): Detail[] => [
+  { size: [0.1, 0.67, 0.1], at: [x, 0.335, z], color: '#4a4f57' },
+  { size: [0.46, 0.05, 0.46], at: [x, 0.025, z], color: '#4a4f57' },
 ]
 
-function Table() {
-  return (
-    <group position={between(TABLE)}>
-      <Box size={[0.9, 0.1, 1.9]} position={[0, 0.7, 0]} color="#f2a65a" />
-      {TABLE_LEGS.map(([x, z]) => (
-        <Box key={`${x},${z}`} size={[0.1, 0.65, 0.1]} position={[x, 0.325, z]} color="#c97f3d" />
-      ))}
-    </group>
-  )
+/** Тонкі деталі для краси. Огляду вони не затуляють, тому сервер про них не знає. */
+const DETAILS: Record<PlaceId, Detail[]> = {
+  apartment: [
+    tableLeg(-2.85, -0.85),
+    tableLeg(-2.15, -0.85),
+    tableLeg(-2.85, 0.85),
+    tableLeg(-2.15, 0.85),
+  ],
+  cafe: [
+    ...bistroLeg(-1.5, -1.5),
+    ...bistroLeg(-2.5, 1.5),
+    ...[-1.44, -0.48, 0.48, 1.44].map(
+      (x): Detail => ({ size: [0.72, 0.6, 0.02], at: [x, 0.5, 0.885], color: '#d97b5f' }),
+    ),
+  ],
 }
 
-function Sofa() {
-  return (
-    <group position={between(SOFA)}>
-      <Box size={[1.9, 0.4, 0.85]} position={[0, 0.2, 0]} color="#6c63c7" />
-      <Box size={[1.9, 0.5, 0.2]} position={[0, 0.65, 0.325]} color="#5a52b0" />
-      <Box size={[0.18, 0.25, 0.65]} position={[-0.86, 0.525, -0.1]} color="#5a52b0" />
-      <Box size={[0.18, 0.25, 0.65]} position={[0.86, 0.525, -0.1]} color="#5a52b0" />
-    </group>
-  )
-}
-
-/** Стіл і диван. Шафа окремо: вона відчиняється. */
+/** Усі меблі, крім шафи: вона окремо, бо може відчинятися. */
 export function Furniture() {
+  const place = usePlace()
   return (
     <>
-      <Table />
-      <Sofa />
+      {place.solids.map(
+        ({ kind, size, at }) =>
+          kind !== 'cabinet' && (
+            <Box key={at.join()} size={size} position={at} color={SOLID_COLOR[kind]} />
+          ),
+      )}
+      {DETAILS[place.id].map(({ size, at, color }) => (
+        <Box key={at.join()} size={size} position={at} color={color} />
+      ))}
     </>
   )
 }

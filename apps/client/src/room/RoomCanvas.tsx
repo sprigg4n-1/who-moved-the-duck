@@ -1,8 +1,9 @@
-import { cameraPosition, LOOK, SIDE_ANGLE, type Side } from '@duck/shared'
+import { cameraPosition, LOOK, type PlaceId, PLACES, SIDE_ANGLE, type Side } from '@duck/shared'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { type ComponentProps, type ReactNode, useMemo, useRef } from 'react'
 import { prefersLessMotion } from './motion'
+import { PlaceContext } from './place'
 import { Walls } from './Walls'
 
 type ControlsEvent = Parameters<NonNullable<ComponentProps<typeof OrbitControls>['onChange']>>[0]
@@ -94,7 +95,7 @@ function SpinningCamera() {
   return <PerspectiveCamera makeDefault fov={fovFor(aspect)} />
 }
 
-type Props = { children: ReactNode } & (
+type Props = { placeId: PlaceId; children: ReactNode } & (
   | {
       side: Side
       /** Камера не виходить за межі свого боку. */
@@ -106,7 +107,7 @@ type Props = { children: ReactNode } & (
 )
 
 /** Порожня кімната з камерою і світлом. Що в ній стоїть, вирішує фаза гри. */
-export function RoomCanvas({ children, ...view }: Props) {
+export function RoomCanvas({ placeId, children, ...view }: Props) {
   return (
     <Canvas shadows="percentage" frameloop="demand">
       {'isSpinning' in view ? (
@@ -126,8 +127,10 @@ export function RoomCanvas({ children, ...view }: Props) {
         shadow-mapSize={SHADOW_MAP}
         shadow-normalBias={0.03}
       />
-      <Walls />
-      {children}
+      <PlaceContext value={PLACES[placeId]}>
+        <Walls />
+        {children}
+      </PlaceContext>
     </Canvas>
   )
 }

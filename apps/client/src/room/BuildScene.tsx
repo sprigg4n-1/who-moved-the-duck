@@ -8,6 +8,7 @@ import { Floor } from './Floor'
 import { FreeCells } from './FreeCells'
 import { Furniture } from './Furniture'
 import { Marks } from './Marks'
+import { usePlace } from './place'
 import { PlacedItems } from './PlacedItems'
 import { isTap } from './tap'
 import { Wardrobe } from './Wardrobe'
@@ -15,12 +16,13 @@ import { isWardrobeHit } from './wardrobeHit'
 
 /** Кімната, у якій можна ставити, пересувати й прибирати предмети. */
 export function BuildScene() {
+  const room = usePlace()
   const place = useRound((state) => state.place)
   const placed = usePlaced()
   const movedBy = useMovedBy()
   const myItem = useMyItem()
   const [hovered, setHovered] = useState<Cell | null>(null)
-  const [isWardrobeOpen, setIsWardrobeOpen] = useState(false)
+  const [isWardrobeOpen, setIsWardrobeOpen] = useState(!room.cabinet.hasDoors)
 
   useEffect(() => resetCursor, [])
 
@@ -28,9 +30,9 @@ export function BuildScene() {
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
     if (!isTap(event)) return
-    const cell = cellAt(event.point)
+    const cell = cellAt(room, event.point)
     if (cell && myItem) place(cell)
-    else if (isWardrobeHit(event)) setIsWardrobeOpen(!isWardrobeOpen)
+    else if (isWardrobeHit(room, event)) setIsWardrobeOpen(!isWardrobeOpen)
   }
 
   const clearHover = () => {
@@ -40,11 +42,11 @@ export function BuildScene() {
 
   const handleMove = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation()
-    const cell = cellAt(event.point)
+    const cell = cellAt(room, event.point)
     const isRotating = event.buttons !== 0
     if (!cell || !myItem || isRotating || !isFree(placed, cell)) {
       clearHover()
-      if (!isRotating && !(cell && myItem) && isWardrobeHit(event)) showPointer()
+      if (!isRotating && !(cell && myItem) && isWardrobeHit(room, event)) showPointer()
       return
     }
     showPointer()

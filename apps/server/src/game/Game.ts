@@ -10,7 +10,9 @@ import {
   type ItemId,
   type ItemPlayers,
   type PastRound,
+  type Place,
   type Placement,
+  PLACES,
   type Print,
   type Profile,
   type RoundPlayer,
@@ -24,6 +26,7 @@ import {
   type Votes,
   type Winner,
 } from '@duck/shared'
+import type { Scene } from '../scenes/arrange.ts'
 import { canLeavePrint, findPrintCell, getPrints } from '../scenes/footprints.ts'
 import { applyTrick, getTouchedCells, resolveTrick } from '../scenes/tricks.ts'
 import { getVisibleItems, isCellVisible } from '../scenes/visibility.ts'
@@ -50,8 +53,9 @@ export type Participant = Profile & { id: string }
 export class Game {
   #phase: Phase = 'role'
   #number = 1
-  #actual: Placement
-  readonly #arrange: () => Placement
+  #place!: Place
+  #actual!: Placement
+  readonly #arrange: () => Scene
   readonly #players: RoundPlayer[]
   readonly #thief: RoundPlayer
   readonly #shuffle: Shuffle
@@ -70,9 +74,9 @@ export class Game {
   #winner: Winner | null = null
   #isSkipped = false
 
-  constructor(participants: Participant[], arrange: () => Placement, shuffle: Shuffle) {
+  constructor(participants: Participant[], arrange: () => Scene, shuffle: Shuffle) {
     this.#arrange = arrange
-    this.#actual = arrange()
+    this.#setScene()
     this.#shuffle = shuffle
     const prints = getPrints(participants.map(({ avatar }) => avatar))
     this.#players = participants.map(({ id, name, avatar }, index) => ({
@@ -125,18 +129,19 @@ export class Game {
     if (request.kind === 'print') {
       const isPossible =
         this.#getFakePrints().includes(request.print) &&
-        canLeavePrint(this.#actual, side, request.cell)
+        canLeavePrint(this.#place, this.#actual, side, request.cell)
       if (!isPossible) return false
       this.#trick = { kind: 'print' }
       this.#footprint = { print: request.print, cell: request.cell }
       return true
     }
 
-    const trick = resolveTrick(this.#actual, side, request, this.#shuffle)
+    const trick = resolveTrick(this.#place, this.#actual, side, request, this.#shuffle)
     if (!trick) return false
     this.#trick = trick
     const touched = getTouchedCells(this.#actual, trick)
-    const cell = findPrintCell(this.#getChangedRoom(), side, touched, this.#shuffle)
+    const room = this.#getChangedRoom()
+    const cell = findPrintCell(this.#place, room, side, touched, this.#shuffle)
     this.#footprint = cell && { print, cell }
     return true
   }
@@ -161,6 +166,7 @@ export class Game {
   /** Гравець тримає щонайбільше один предмет, а чужий взяти не може. */
   hold(playerId: string, item: ItemId): boolean {
     if (!this.#canAct(playerId, 'rebuild')) return false
+    if (!this.#place.items.includes(item)) return false
     const holder = this.#heldBy[item]
     if (holder && holder !== playerId) return false
     if (!this.#placed[item] && isFull(this.#placed)) return false
@@ -177,7 +183,7 @@ export class Game {
   place(playerId: string, cell: Cell): boolean {
     const item = this.getHeldItem(playerId)
     if (!this.#canAct(playerId, 'rebuild') || !item) return false
-    if (!spotAt(cell) || !isFree(this.#placed, cell)) return false
+    if (!spotAt(this.#place, cell) || !isFree(this.#placed, cell)) return false
     // Поки предмет тримали, інші могли зайняти останнє місце.
     if (!this.#placed[item] && isFull(this.#placed)) return false
     this.#placed[item] = cell
@@ -247,7 +253,9 @@ export class Game {
     const me = this.#players.find(({ id }) => id === playerId)
     if (!me) return { phase: 'waiting' }
     const { side } = me
+    const placeId = this.#place.id
     const shared = {
+      placeId,
       players: this.#players,
       side,
       placed: this.#placed,
@@ -263,16 +271,18 @@ export class Game {
         const print = isAgain ? this.#footprint : null
         return {
           phase: 'look',
+          placeId,
           endsIn,
           side,
-          visible: getVisibleItems(room, side, this.#openedWardrobe.has(playerId)),
+          visible: getVisibleItems(this.#place, room, side, this.#openedWardrobe.has(playerId)),
           isAgain,
-          footprint: print && isCellVisible(print.cell, side) ? print : null,
+          footprint: print && isCellVisible(this.#place, print.cell, side) ? print : null,
         }
       }
       case 'dark':
         return {
           phase: 'dark',
+          placeId,
           side,
           thiefTurn: this.isThiefTurn(playerId) ? this.#getThiefTurn() : null,
         }
@@ -341,6 +351,12 @@ export class Game {
     }
   }
 
+  #setScene(): void {
+    const { placeId, placement } = this.#arrange()
+    this.#place = PLACES[placeId]
+    this.#actual = placement
+  }
+
   /** Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось. */
   #dealSides(): void {
     const sides = this.#shuffle([...SIDES])
@@ -350,6 +366,7 @@ export class Game {
 
   #recordRound(): void {
     this.#past.push({
+      placeId: this.#place.id,
       placed: this.#placed,
       movedBy: this.#movedBy,
       actual: this.#actual,
@@ -374,7 +391,7 @@ export class Game {
   /** Нова кімната й нові боки, а злодій і сліди ті самі. */
   #startRound(): void {
     this.#number += 1
-    this.#actual = this.#arrange()
+    this.#setScene()
     this.#trick = null
     this.#footprint = null
     this.#placed = {}

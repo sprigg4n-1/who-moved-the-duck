@@ -2,8 +2,8 @@ import {
   type Cell,
   isFree,
   isInReach,
-  ITEM_IDS,
   type ItemId,
+  type Place,
   type Placement,
   type Side,
   spotAt,
@@ -19,6 +19,7 @@ type ItemTrick = Extract<Trick, { kind: 'change' | 'swap' }>
  * Бачить злодій усю кімнату, а дістає лише до своєї половини.
  */
 export function resolveTrick(
+  place: Place,
   placement: Placement,
   side: Side,
   request: ItemRequest,
@@ -34,10 +35,10 @@ export function resolveTrick(
   }
 
   const { item, cell: to } = request
-  if (to && !(isInReach(side, to) && spotAt(to) && isFree(placement, to))) return null
+  if (to && !(isInReach(side, to) && spotAt(place, to) && isFree(placement, to))) return null
   if (item) return isNear(item) ? { kind: 'change', item, from: placement[item]!, to } : null
   if (!to) return null
-  const extra = shuffle(ITEM_IDS.filter((id) => !placement[id]))[0]
+  const extra = shuffle(place.items.filter((id) => !placement[id]))[0]
   return { kind: 'change', item: extra, from: null, to }
 }
 

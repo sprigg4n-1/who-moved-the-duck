@@ -6,6 +6,7 @@ import {
   ITEM_IDS,
   NAME_MAX,
   NAME_MIN,
+  PLACE_IDS,
   ROWS,
 } from '@duck/shared'
 import { z } from 'zod'
@@ -25,6 +26,7 @@ export const PeekSchema = z.object({ code: CodeSchema })
 export const JoinSchema = z.object({ code: CodeSchema, profile: ProfileSchema })
 export const ResumeSchema = z.object({ code: CodeSchema, token: z.uuid() })
 export const ReadySchema = z.object({ isReady: z.boolean() })
+export const PlaceChoiceSchema = z.object({ placeId: z.enum(PLACE_IDS) })
 export const KickSchema = z.object({ playerId: z.uuid() })
 
 const index = (count: number) => z.number().int().min(0).max(count - 1)

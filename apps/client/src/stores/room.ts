@@ -1,6 +1,7 @@
 import type {
   AvatarId,
   ClosedReason,
+  PlaceId,
   Profile,
   Result,
   RoomError,
@@ -36,6 +37,8 @@ type RoomStore = {
   joinRoom: (code: string, profile: Profile) => Promise<RoomProblem | null>
   checkCode: (code: string) => Promise<RoomProblem | null>
   setReady: (isReady: boolean) => void
+  /** Ведучий обирає, де буде гра. */
+  setPlace: (placeId: PlaceId) => void
   kick: (playerId: string) => void
   start: () => void
   returnToLobby: () => void
@@ -166,6 +169,7 @@ export const useRoom = create<RoomStore>()((set, get) => {
     },
 
     setReady: (isReady) => socket.emit('room:ready', { isReady }),
+    setPlace: (placeId) => socket.emit('room:place', { placeId }),
     kick: (playerId) => socket.emit('room:kick', { playerId }),
     start: () => socket.emit('room:start'),
     returnToLobby: () => socket.emit('room:lobby'),

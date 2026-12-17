@@ -14,6 +14,7 @@ const room = (players: Player[], change: Partial<RoomState> = {}): RoomState => 
   code: 'K7RM',
   phase: 'lobby',
   hostId: 'a',
+  placeId: 'apartment',
   minPlayers: 4,
   players,
   ...change,

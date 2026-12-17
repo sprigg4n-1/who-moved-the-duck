@@ -9,6 +9,8 @@ const PLAYERS = ['a', 'b', 'c', 'd', 'e', 'f'].map(
 const FREE: Cell[] = [0, 1, 2, 3, 4, 5].map((col) => ({ col, row: 3 }))
 const actual: Placement = { ball: { col: 0, row: 0 } }
 
+const inApartment = (placement: Placement) => () => ({ placeId: 'apartment', placement }) as const
+
 let round: Game
 const view = () => {
   const state = round.viewFor('a', 0)
@@ -20,7 +22,7 @@ const put = (player: string, item: ItemId, cell: Cell) =>
   round.hold(player, item) && round.place(player, cell)
 
 beforeEach(() => {
-  round = new Game(PLAYERS, () => actual, (list) => list)
+  round = new Game(PLAYERS, inApartment(actual), (list) => list)
   // Роль, погляд, темрява. Злодій нічого не змінив, тож другого погляду немає.
   for (let i = 0; i < 3; i++) round.nextPhase()
 })
@@ -38,7 +40,7 @@ describe('Game', () => {
   })
 
   it('не дає рухати предмети під час погляду', () => {
-    const early = new Game(PLAYERS, () => actual, (list) => list)
+    const early = new Game(PLAYERS, inApartment(actual), (list) => list)
     expect(early.hold('a', 'duck')).toBe(false)
   })
 
@@ -65,6 +67,11 @@ describe('Game', () => {
     expect(put('c', 'ball', { col: 1, row: 1 })).toBe(true)
   })
 
+  it('предмет з іншого місця взяти не можна', () => {
+    expect(round.hold('a', 'crab')).toBe(false)
+    expect(round.hold('a', 'duck')).toBe(true)
+  })
+
   it('прибраний предмет втрачає мітку', () => {
     put('a', 'duck', FREE[0])
     round.hold('b', 'duck')
@@ -89,7 +96,7 @@ describe('шафа', () => {
   }
 
   beforeEach(() => {
-    round = new Game(PLAYERS, () => room, (list) => list)
+    round = new Game(PLAYERS, inApartment(room), (list) => list)
     round.nextPhase()
   })
 
@@ -133,7 +140,7 @@ describe('ролі та голосування', () => {
   }
 
   it('злодій один, і свою роль бачить лише він сам', () => {
-    const fresh = new Game(PLAYERS, () => actual, (list) => list)
+    const fresh = new Game(PLAYERS, inApartment(actual), (list) => list)
     const roles = PLAYERS.map(({ id }) => fresh.viewFor(id, 0))
     expect(roles[0]).toEqual({ phase: 'role', endsIn: 0, role: 'thief' })
     for (const state of roles.slice(1)) {
@@ -193,7 +200,7 @@ describe('ролі та голосування', () => {
     const items: ItemId[] = ['ball', 'basket', 'bucket', 'cactus']
     const four: Placement = Object.fromEntries(items.map((item, i) => [item, cells[i]]))
     const play = (correct: number[]) => {
-      round = new Game(PLAYERS, () => four, (list) => list)
+      round = new Game(PLAYERS, inApartment(four), (list) => list)
       for (const count of correct) {
         while (round.phase !== 'rebuild') round.nextPhase()
         items.slice(0, count).forEach((item, i) => put('b', item, cells[i]))
@@ -264,7 +271,7 @@ describe('ролі та голосування', () => {
   })
 
   it('наодинці голосування пропускає', () => {
-    const solo = new Game(PLAYERS.slice(0, 1), () => actual, (list) => list)
+    const solo = new Game(PLAYERS.slice(0, 1), inApartment(actual), (list) => list)
     for (let i = 0; i < 4; i++) solo.nextPhase()
     expect(solo.phase).toBe('break')
   })
@@ -277,7 +284,7 @@ describe('темрява', () => {
   let dark: Game
 
   const startDark = (placement: Placement) => {
-    const fresh = new Game(PLAYERS, () => placement, (list) => list)
+    const fresh = new Game(PLAYERS, inApartment(placement), (list) => list)
     fresh.nextPhase()
     fresh.nextPhase()
     return fresh
@@ -320,10 +327,11 @@ describe('темрява', () => {
   it('усю кімнату бачить лише злодій і лише в темряві', () => {
     // М'яч у шафі з півночі не видно. Злодій a та свідок e стоять там обоє.
     const hidden: Placement = { ball: { col: 2, row: 0 } }
-    const look = new Game(PLAYERS, () => hidden, (list) => list)
+    const look = new Game(PLAYERS, inApartment(hidden), (list) => list)
     look.nextPhase()
     expect(look.viewFor('a', 0)).toEqual({
       phase: 'look',
+      placeId: 'apartment',
       endsIn: 0,
       side: 'north',
       visible: {},
@@ -332,11 +340,16 @@ describe('темрява', () => {
     })
     dark = startDark(hidden)
     expect(view('a', 'dark').thiefTurn?.room).toEqual(hidden)
-    expect(view('e', 'dark')).toEqual({ phase: 'dark', side: 'north', thiefTurn: null })
+    expect(view('e', 'dark')).toEqual({
+      phase: 'dark',
+      placeId: 'apartment',
+      side: 'north',
+      thiefTurn: null,
+    })
   })
 
   it('під час першого погляду злодій нічого не змінює', () => {
-    const look = new Game(PLAYERS, () => room, (list) => list)
+    const look = new Game(PLAYERS, inApartment(room), (list) => list)
     look.nextPhase()
     expect(look.planTrick('a', change('ball', null))).toBe(false)
   })
@@ -387,7 +400,7 @@ describe('темрява', () => {
     const full: Placement = { ball: { col: 1, row: 1 }, cake: { col: 4, row: 1 } }
 
     beforeEach(() => {
-      dark = new Game(team, () => full, (list) => list)
+      dark = new Game(team, inApartment(full), (list) => list)
       dark.nextPhase()
       dark.nextPhase()
     })
@@ -422,7 +435,7 @@ describe('темрява', () => {
         list[0] === 'north' ? [...list.slice(2), ...list.slice(0, 2)] : list
       const room: Placement = { ball: { col: 1, row: 3 }, cake: { col: 2, row: 0, shelf: 0 } }
       const shelf: Cell = { col: 3, row: 0, shelf: 1 }
-      dark = new Game(team, () => room, fromSouth)
+      dark = new Game(team, inApartment(room), fromSouth)
       dark.nextPhase()
       dark.nextPhase()
       expect(dark.planTrick('a', change('ball', { ...shelf, col: 1 }))).toBe(false)

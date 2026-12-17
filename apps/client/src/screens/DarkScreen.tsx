@@ -3,8 +3,9 @@ import {
   isFloor,
   isFree,
   isInReach,
-  ITEM_IDS,
   type ItemId,
+  type Place,
+  PLACES,
   type Print,
   type RoundState,
   type TrickRequest,
@@ -23,10 +24,10 @@ type Dark = Extract<RoundState, { phase: 'dark' }>
 
 const t = texts.dark
 
-type ThiefProps = { side: Dark['side']; turn: NonNullable<Dark['thiefTurn']> }
+type ThiefProps = { place: Place; side: Dark['side']; turn: NonNullable<Dark['thiefTurn']> }
 
 /** Злодій сам у кімнаті: бачить її всю і може зробити щось одне. */
-function ThiefTurn({ side, turn }: ThiefProps) {
+function ThiefTurn({ place, side, turn }: ThiefProps) {
   const { room, footprint, trick, fakePrints } = turn
   const { playTrick, cancelTrick, finishTrick } = useRound()
   const [picked, setPicked] = useState<ItemId | null>(null)
@@ -49,7 +50,7 @@ function ThiefTurn({ side, turn }: ThiefProps) {
   const tapCell = (cell: Cell) => {
     if (trick || !isInReach(side, cell) || !isFree(room, cell)) return
     if (!fakePrint) act({ kind: 'change', item: picked, cell })
-    else if (isFloor(cell)) act({ kind: 'print', print: fakePrint, cell })
+    else if (isFloor(place, cell)) act({ kind: 'print', print: fakePrint, cell })
   }
 
   let hint = t.pickTrick
@@ -64,7 +65,7 @@ function ThiefTurn({ side, turn }: ThiefProps) {
   return (
     <>
       <div className="min-h-0 flex-1">
-        <RoomCanvas side={side} isFacingSide>
+        <RoomCanvas placeId={place.id} side={side} isFacingSide>
           <ThiefScene
             placement={room}
             side={side}
@@ -132,14 +133,14 @@ function ThiefTurn({ side, turn }: ThiefProps) {
  * Свідки тим часом позначають, що запам'ятали. Позначки допоможуть їм самим, а
  * ще в екран тицяють усі, і злодія не видно збоку.
  */
-function WitnessNotes() {
+function WitnessNotes({ place }: { place: Place }) {
   const { notes, toggle } = useNotes()
   const icons = getItemIcons()
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
       <p className="mx-auto mb-3 max-w-md text-balance">{t.note}</p>
       <ul className="mx-auto grid max-w-2xl grid-cols-4 gap-2 sm:grid-cols-7">
-        {ITEM_IDS.map((id) => (
+        {place.items.map((id) => (
           <li key={id}>
             <button
               type="button"
@@ -159,10 +160,15 @@ function WitnessNotes() {
 
 /** Світло згасло: злодій у кімнаті, решта чекає. Часу на екрані немає. */
 export function DarkScreen({ round }: { round: Dark }) {
+  const place = PLACES[round.placeId]
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
       <h1 className="px-16 pt-5 pb-2 text-2xl font-bold short:pt-4">{t.title}</h1>
-      {round.thiefTurn ? <ThiefTurn side={round.side} turn={round.thiefTurn} /> : <WitnessNotes />}
+      {round.thiefTurn ? (
+        <ThiefTurn place={place} side={round.side} turn={round.thiefTurn} />
+      ) : (
+        <WitnessNotes place={place} />
+      )}
     </main>
   )
 }

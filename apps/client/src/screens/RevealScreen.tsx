@@ -2,6 +2,8 @@ import {
   ITEM_IDS,
   type ItemId,
   type PastRound,
+  type Place,
+  PLACES,
   type RoomState,
   type RoundState,
   type Trick,
@@ -70,7 +72,7 @@ function getTitle({ winner, isCaught }: Reveal): string {
   return winner === 'team' ? texts.reveal.roomsRestored : texts.reveal.thiefWins
 }
 
-function describeTrick(trick: Trick | null): string {
+function describeTrick(trick: Trick | null, { cabinet }: Place): string {
   const t = texts.reveal
   if (!trick) return t.untouched
   switch (trick.kind) {
@@ -85,7 +87,8 @@ function describeTrick(trick: Trick | null): string {
       if (!trick.from) return t.added(name)
       if (!trick.to) return t.taken(name)
       const isHidden = trick.to.shelf !== undefined && trick.from.shelf === undefined
-      return isHidden ? t.hidden(name) : t.moved(name)
+      if (!isHidden) return t.moved(name)
+      return cabinet.hasDoors ? t.hidden(name) : t.shelved(name)
     }
   }
 }
@@ -154,7 +157,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
   const isHost = room.hostId === myId
 
   const shown = isOver ? selected : step.round
-  const { placed, actual, movedBy, correct, trick, votes } = rounds[shown]
+  const { placeId, placed, actual, movedBy, correct, trick, votes } = rounds[shown]
   const checked = getPlacedItems(rounds[shown]).slice(0, step.checked)
 
   useEffect(() => {
@@ -183,7 +186,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
     <main className="flex h-dvh flex-col short:flex-row bg-night text-center text-paper">
       <div className="flex min-h-0 min-w-0 flex-1 tall:flex-col">
         <Picture label={texts.reveal.yours} isShown>
-          <RoomCanvas side={side}>
+          <RoomCanvas placeId={placeId} side={side}>
             <StillScene
               key={shown}
               startsOpen
@@ -194,7 +197,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
           </RoomCanvas>
         </Picture>
         <Picture label={texts.reveal.actual} isShown={index > 0}>
-          <RoomCanvas side={side}>
+          <RoomCanvas placeId={placeId} side={side}>
             <StillScene key={shown} startsOpen placement={actual} />
           </RoomCanvas>
         </Picture>
@@ -223,7 +226,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
           )}
         </div>
         {hasTabs && <RoundTabs rounds={rounds} selected={shown} onSelect={setSelected} />}
-        {isOver && <p className="-mt-2 short:-mt-1 short:text-sm">{describeTrick(trick)}</p>}
+        {isOver && <p className="-mt-2 short:-mt-1 short:text-sm">{describeTrick(trick, PLACES[placeId])}</p>}
         {(kind === 'votes' || kind === 'unmask' || isOver) && (
           <Suspects
             players={players}

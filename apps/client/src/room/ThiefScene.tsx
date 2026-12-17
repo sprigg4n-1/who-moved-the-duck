@@ -1,6 +1,7 @@
 import {
   type Cell,
   type Footprint,
+  getSpotCells,
   isFloor,
   isFree,
   isInReach,
@@ -8,13 +9,13 @@ import {
   type Placement,
   scaleAt,
   type Side,
-  SPOT_CELLS,
   spotAt,
 } from '@duck/shared'
 import type { ThreeEvent } from '@react-three/fiber'
 import { FloorPrint } from '../footprints/FloorPrint'
 import { CellDot } from './CellDot'
 import { cellAt } from './cellAt'
+import { usePlace } from './place'
 import { StillScene } from './StillScene'
 import { isTap } from './tap'
 
@@ -33,10 +34,11 @@ type Props = {
 /** Кімната, коли в ній сам злодій. */
 export function ThiefScene(props: Props) {
   const { placement, side, outlined, footprint, cells, onItemTap, onCellTap } = props
+  const place = usePlace()
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
-    const cell = cellAt(event.point)
+    const cell = cellAt(place, event.point)
     if (cell && isTap(event)) onCellTap(cell)
   }
 
@@ -53,10 +55,10 @@ export function ThiefScene(props: Props) {
       </group>
       {footprint && <FloorPrint footprint={footprint} />}
       {cells !== 'none' &&
-        SPOT_CELLS.map((cell) => {
-          const spot = spotAt(cell)
+        getSpotCells(place).map((cell) => {
+          const spot = spotAt(place, cell)
           if (!spot || !isInReach(side, cell) || !isFree(placement, cell)) return null
-          if (cells === 'floor' && !isFloor(cell)) return null
+          if (cells === 'floor' && !isFloor(place, cell)) return null
           const key = `${cell.col}-${cell.row}-${cell.shelf}`
           return <CellDot key={key} spot={spot} scale={scaleAt(cell)} />
         })}

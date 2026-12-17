@@ -1,19 +1,33 @@
-/** Набір предметів квартири. Які з них справжні, знає лише сервер. */
+/** Предмети всіх місць. Набір кожного місця - у places.ts. */
 export const ITEM_IDS = [
   'ball',
   'basket',
+  'book',
   'bucket',
   'cactus',
   'cake',
+  'cane',
   'chicken',
+  'crab',
+  'cup',
   'duck',
   'guitar',
+  'hat',
+  'helmet',
   'lamp',
+  'lobster',
+  'melon',
   'penguin',
+  'phone',
   'pie',
+  'radio',
   'snowman',
+  'suitcase',
+  'teapot',
+  'umbrella',
   'vase',
   'violin',
+  'watermelon',
 ] as const
 
 export type ItemId = (typeof ITEM_IDS)[number]

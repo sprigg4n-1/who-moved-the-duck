@@ -1,4 +1,4 @@
-import type { RoundState } from '@duck/shared'
+import { PLACES, type RoundState } from '@duck/shared'
 import { Flash } from '../components/Flash'
 import { Timer } from '../components/Timer'
 import { FloorPrint } from '../footprints/FloorPrint'
@@ -10,7 +10,7 @@ import { useRound } from '../stores/round'
 type Props = { round: Extract<RoundState, { phase: 'look' }>; endsAt: number }
 
 export function LookScreen({ round, endsAt }: Props) {
-  const { visible, side, isAgain, footprint } = round
+  const { placeId, visible, side, isAgain, footprint } = round
   const openWardrobe = useRound((state) => state.openWardrobe)
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
@@ -19,7 +19,7 @@ export function LookScreen({ round, endsAt }: Props) {
         <Timer endsAt={endsAt} />
       </header>
       <div className="min-h-0 flex-1">
-        <RoomCanvas side={side} onlyOwnSide isFacingSide>
+        <RoomCanvas placeId={placeId} side={side} onlyOwnSide isFacingSide>
           <StillScene placement={visible} onWardrobeOpen={openWardrobe} />
           {footprint && <FloorPrint footprint={footprint} />}
         </RoomCanvas>
@@ -29,7 +29,7 @@ export function LookScreen({ round, endsAt }: Props) {
           <p className="font-bold text-sticker">{texts.look.footprint(texts.prints[footprint.print])}</p>
         )}
         {isAgain && <p className="text-balance">{texts.look.changed}</p>}
-        {!isAgain && side !== 'north' && <p>{texts.look.wardrobe}</p>}
+        {!isAgain && side !== 'north' && PLACES[placeId].cabinet.hasDoors && <p>{texts.look.wardrobe}</p>}
         <p className="text-lg font-bold">{texts.look.side(side)}</p>
       </footer>
     </main>

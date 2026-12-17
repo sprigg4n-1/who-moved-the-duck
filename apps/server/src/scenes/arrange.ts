@@ -1,12 +1,14 @@
 import { randomInt } from 'node:crypto'
 import {
   CELLS,
+  getShelfCells,
   isOnFurniture,
-  ITEM_IDS,
   type ItemId,
   MAX_PLACED,
+  type Place,
+  type PlaceId,
   type Placement,
-  SHELF_CELLS,
+  PLACES,
   SIDES,
   spotAt,
 } from '@duck/shared'
@@ -26,10 +28,10 @@ function pickRandom<T>(list: readonly T[], count: number): T[] {
 }
 
 /** Правила хорошої кімнати з плану дизайну, розділ 7. */
-export function isGoodRoom(placement: Placement): boolean {
+export function isGoodRoom(place: Place, placement: Placement): boolean {
   const items = Object.keys(placement) as ItemId[]
   const seenFrom = items.map((item) =>
-    SIDES.filter((side) => getVisibleShare(item, placement[item]!, side) >= WELL_SEEN),
+    SIDES.filter((side) => getVisibleShare(place, item, placement[item]!, side) >= WELL_SEEN),
   )
   const hidden = seenFrom.filter((sides) => sides.length < SIDES.length).length
   const isSeenByAll = SIDES.every(
@@ -39,22 +41,26 @@ export function isGoodRoom(placement: Placement): boolean {
     hidden >= MIN_HIDDEN &&
     isSeenByAll &&
     seenFrom.every((sides) => sides.length > 0) &&
-    Object.values(placement).some(isOnFurniture)
+    Object.values(placement).some((cell) => isOnFurniture(place, cell))
   )
 }
 
-/** Справжня розстановка нового раунду: 6 випадкових предметів із набору. */
-export function arrange(): Placement {
-  const cells = CELLS.filter((cell) => spotAt(cell))
+/** Де раунд і що там насправді стоїть. */
+export type Scene = { placeId: PlaceId; placement: Placement }
+
+/** Справжня розстановка нового раунду: 6 випадкових предметів із набору місця. */
+export function arrange(placeId: PlaceId): Scene {
+  const place = PLACES[placeId]
+  const cells = CELLS.filter((cell) => spotAt(place, cell))
   const inWardrobe = randomInt(MAX_IN_WARDROBE + 1)
   let placement: Placement = {}
   for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
     const spots = [
-      ...pickRandom(SHELF_CELLS, inWardrobe),
+      ...pickRandom(getShelfCells(place), inWardrobe),
       ...pickRandom(cells, MAX_PLACED - inWardrobe),
     ]
-    placement = Object.fromEntries(pickRandom(ITEM_IDS, MAX_PLACED).map((id, i) => [id, spots[i]]))
-    if (isGoodRoom(placement)) break
+    placement = Object.fromEntries(pickRandom(place.items, MAX_PLACED).map((id, i) => [id, spots[i]]))
+    if (isGoodRoom(place, placement)) break
   }
-  return placement
+  return { placeId, placement }
 }

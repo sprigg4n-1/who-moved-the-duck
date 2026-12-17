@@ -1,9 +1,10 @@
-import { WARDROBE_FRONT } from '@duck/shared'
+import { CABINET_FRONT, type Place } from '@duck/shared'
 import type { ThreeEvent } from '@react-three/fiber'
 
-/** Шафу відчиняють лише спереду: із задньої стінки її не дістати. */
-export function isWardrobeHit(event: ThreeEvent<MouseEvent>): boolean {
+/** Шафу відчиняють лише спереду: із задньої стінки її не дістати. Стелаж не відчиняється. */
+export function isWardrobeHit({ cabinet }: Place, event: ThreeEvent<MouseEvent>): boolean {
+  if (!cabinet.hasDoors) return false
   const { x, y, z } = event.point
-  const isOnIt = Math.abs(x) <= 1 && y > 0.01 && z < WARDROBE_FRONT + 0.1
-  return isOnIt && event.ray.origin.z > WARDROBE_FRONT
+  const isOnIt = Math.abs(x - cabinet.x) <= 1 && y > 0.01 && z < CABINET_FRONT + 0.1
+  return isOnIt && event.ray.origin.z > CABINET_FRONT
 }

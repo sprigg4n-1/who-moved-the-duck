@@ -5,6 +5,7 @@ import {
   isFloor,
   isFree,
   isInReach,
+  type Place,
   type Placement,
   type Print,
   type Side,
@@ -40,12 +41,13 @@ export function getPrints(avatars: AvatarId[]): Print[] {
 const distance = (a: Cell, b: Cell) => Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row))
 
 /** Чи може слід бути тут: на вільній підлозі в половині злодія. */
-export function canLeavePrint(room: Placement, side: Side, cell: Cell): boolean {
-  return isFloor(cell) && isInReach(side, cell) && isFree(room, cell)
+export function canLeavePrint(place: Place, room: Placement, side: Side, cell: Cell): boolean {
+  return isFloor(place, cell) && isInReach(side, cell) && isFree(room, cell)
 }
 
 /** Клітинка для сліду поруч зі зміною, але не на ній самій: що саме змінилося, слід не каже. */
 export function findPrintCell(
+  place: Place,
   room: Placement,
   side: Side,
   touched: Cell[],
@@ -60,10 +62,10 @@ export function findPrintCell(
           (cell) =>
             cell.row === origin.row + 1 &&
             distance(cell, origin) === 1 &&
-            isFloor(cell) &&
+            isFloor(place, cell) &&
             isFree(room, cell),
         )
-  const near = CELLS.filter((cell) => canLeavePrint(room, side, cell))
+  const near = CELLS.filter((cell) => canLeavePrint(place, room, side, cell))
   const cells = shuffle(front.length > 0 ? front : near)
     .filter((cell) => distance(cell, origin) > 0)
     .sort((a, b) => distance(a, origin) - distance(b, origin))

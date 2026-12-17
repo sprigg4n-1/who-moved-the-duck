@@ -10,6 +10,7 @@ import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
 import { LanguageButton } from '../components/LanguageButton'
 import { Photo, Portrait } from '../components/Photo'
+import { PlacePicker } from '../components/PlacePicker'
 import { RulesButton } from '../components/Rules'
 import { SoundButton } from '../components/SoundButton'
 import { Stamp } from '../components/Stamp'
@@ -71,7 +72,7 @@ function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
 }
 
 export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
-  const { setReady, kick, start } = useRoom()
+  const { setReady, setPlace, kick, start } = useRoom()
   const goHome = useRoute((state) => state.goHome)
   const amHost = room.hostId === myId
   const amReady = room.players.some((player) => player.id === myId && player.isReady)
@@ -91,6 +92,8 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
         <LanguageButton />
       </header>
+
+      <PlacePicker selected={room.placeId} onSelect={amHost ? setPlace : undefined} />
 
       <ul className="grid grid-cols-2 gap-4 pt-2 sm:grid-cols-3">
         {room.players.map((player, index) => (

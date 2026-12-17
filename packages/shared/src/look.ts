@@ -1,4 +1,4 @@
-import { COLS, ROWS, type Vec3 } from './apartment.ts'
+import { COLS, ROWS, type Vec3 } from './grid.ts'
 import type { Cell } from './types.ts'
 
 export const SIDES = ['north', 'east', 'south', 'west'] as const

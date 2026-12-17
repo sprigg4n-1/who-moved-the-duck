@@ -16,6 +16,7 @@ import { Floor } from './Floor'
 import { Furniture } from './Furniture'
 import { Marks } from './Marks'
 import { prefersLessMotion } from './motion'
+import { usePlace } from './place'
 import { isTap } from './tap'
 import { Wardrobe } from './Wardrobe'
 
@@ -52,6 +53,7 @@ type ItemProps = {
 }
 
 function StillItem({ id, cell, verdict, isOutlined, onTap }: ItemProps) {
+  const place = usePlace()
   const model = useMemo(() => createItemModel(id), [id])
   const outline = useMemo(
     () => (isOutlined ? createOutline(id, OUTLINE_COLOR) : null),
@@ -62,7 +64,7 @@ function StillItem({ id, cell, verdict, isOutlined, onTap }: ItemProps) {
   const time = useRef(VERDICT_TIME)
 
   // Падає до середини кімнати, щоб не провалитися крізь стіну.
-  const spot = spotAt(cell)
+  const spot = spotAt(place, cell)
   const direction = spot && spot[0] > 0 ? -1 : 1
   const hop = cell.shelf === undefined ? 1 : SHELF_HOP
 

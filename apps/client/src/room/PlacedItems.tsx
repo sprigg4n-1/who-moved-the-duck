@@ -6,6 +6,7 @@ import { createItemModel, createOutline } from '../items/model'
 import { useHeldBy, useMyItem, usePlaced, usePlayerColors, useRound } from '../stores/round'
 import { resetCursor, showPointer } from './cursor'
 import { prefersLessMotion } from './motion'
+import { usePlace } from './place'
 import { isTap } from './tap'
 
 const DROP_HEIGHT = 1.2
@@ -29,6 +30,7 @@ type Props = {
 }
 
 function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
+  const place = usePlace()
   const isHeld = holderColor !== undefined
   const isOnShelf = cell.shelf !== undefined
   const invalidate = useThree((state) => state.invalidate)
@@ -71,7 +73,7 @@ function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
     invalidate()
   })
 
-  const spot = spotAt(cell)
+  const spot = spotAt(place, cell)
   if (!spot) return null
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {

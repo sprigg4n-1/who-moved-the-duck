@@ -1,3 +1,4 @@
+import type { PlaceId } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { RoundState, TrickRequest } from './round.ts'
 import type { Cell, ItemId } from './types.ts'
@@ -21,6 +22,8 @@ export type ClientToServerEvents = {
   'room:join': (data: { code: string; profile: Profile }, reply: Reply<Seat>) => void
   'room:resume': (data: { code: string; token: string }, reply: Reply<Seat>) => void
   'room:ready': (data: { isReady: boolean }) => void
+  /** Ведучий обирає місце, поки всі в лобі. */
+  'room:place': (data: { placeId: PlaceId }) => void
   'room:kick': (data: { playerId: string }) => void
   'room:start': () => void
   /** Ведучий повертає всіх у лобі після розв'язки. */

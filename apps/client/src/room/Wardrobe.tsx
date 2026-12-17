@@ -1,10 +1,12 @@
-import { type Vec3, WARDROBE_FRONT, WARDROBE_PANELS } from '@duck/shared'
+import { CABINET_FRONT, type Vec3 } from '@duck/shared'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import type { Group } from 'three'
 import { Box } from './Box'
 import { resetCursor, showPointer } from './cursor'
+import { LOOKS } from './looks'
 import { prefersLessMotion } from './motion'
+import { usePlace } from './place'
 import { isTap } from './tap'
 import { isWardrobeHit } from './wardrobeHit'
 
@@ -14,7 +16,7 @@ const SPEED = 12
 const MAX_STEP = 1 / 30
 
 const LEAF: Vec3 = [0.94, 1.92, 0.04]
-const HINGE = { x: 0.97, y: 1, z: WARDROBE_FRONT + 0.02 }
+const HINGE = { x: 0.97, y: 1, z: CABINET_FRONT + 0.02 }
 
 /** Дверцята. hinge: -1 - петлі ліворуч, 1 - праворуч. */
 function Door({ hinge, isOpen }: { hinge: -1 | 1; isOpen: boolean }) {
@@ -55,15 +57,18 @@ type Props = {
   onTap?: () => void
 }
 
+/** Шафа з дверцятами або відкритий стелаж: залежить від місця. */
 export function Wardrobe({ isOpen, onTap }: Props) {
+  const place = usePlace()
+  const { panels, hasDoors, x } = place.cabinet
   const handlers = onTap && {
     onClick: (event: ThreeEvent<MouseEvent>) => {
-      if (!isWardrobeHit(event)) return
+      if (!isWardrobeHit(place, event)) return
       event.stopPropagation()
       if (isTap(event)) onTap()
     },
     onPointerMove: (event: ThreeEvent<PointerEvent>) => {
-      if (event.buttons === 0 && isWardrobeHit(event)) showPointer()
+      if (event.buttons === 0 && isWardrobeHit(place, event)) showPointer()
       else resetCursor()
     },
     onPointerOut: resetCursor,
@@ -71,11 +76,15 @@ export function Wardrobe({ isOpen, onTap }: Props) {
 
   return (
     <group {...handlers}>
-      {WARDROBE_PANELS.map(({ size, at }) => (
-        <Box key={at.join()} size={size} position={at} color="#a8623a" />
+      {panels.map(({ size, at }) => (
+        <Box key={at.join()} size={size} position={at} color={LOOKS[place.id].cabinet} />
       ))}
-      <Door hinge={-1} isOpen={isOpen} />
-      <Door hinge={1} isOpen={isOpen} />
+      {hasDoors && (
+        <group position-x={x}>
+          <Door hinge={-1} isOpen={isOpen} />
+          <Door hinge={1} isOpen={isOpen} />
+        </group>
+      )}
     </group>
   )
 }

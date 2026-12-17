@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import type { Cell, ItemId, RoundState, TrickRequest } from '@duck/shared'
+import type { Cell, ItemId, PlaceId, RoundState, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
 import { Game, type Participant } from './Game.ts'
 
@@ -38,8 +38,13 @@ export class GameRunner {
   #phaseTimer: NodeJS.Timeout | undefined
   readonly #holdTimers = new Map<string, NodeJS.Timeout>()
 
-  constructor(players: Participant[], timing: GameTiming, onChange: () => void) {
-    this.#game = new Game(players, arrange, shuffle)
+  constructor(
+    players: Participant[],
+    placeId: PlaceId,
+    timing: GameTiming,
+    onChange: () => void,
+  ) {
+    this.#game = new Game(players, () => arrange(placeId), shuffle)
     this.#timing = timing
     this.#onChange = onChange
     this.#schedule()

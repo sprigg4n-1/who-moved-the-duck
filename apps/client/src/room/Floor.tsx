@@ -1,8 +1,11 @@
 import { CELLS, COLS, ROWS, cellToWorld } from '@duck/shared'
+import { LOOKS } from './looks'
+import { usePlace } from './place'
 
 const THICKNESS = 0.2
 
 export function Floor() {
+  const [light, dark] = LOOKS[usePlace().id].floor
   return (
     <group>
       <mesh position={[0, -THICKNESS / 2 - 0.01, 0]}>
@@ -20,7 +23,7 @@ export function Floor() {
             receiveShadow
           >
             <planeGeometry args={[1, 1]} />
-            <meshStandardMaterial color={isLight ? '#f3dcb5' : '#e5c08c'} />
+            <meshStandardMaterial color={isLight ? light : dark} />
           </mesh>
         )
       })}

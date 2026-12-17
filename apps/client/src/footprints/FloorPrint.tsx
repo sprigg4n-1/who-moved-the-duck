@@ -1,9 +1,10 @@
 import { type Footprint, spotAt } from '@duck/shared'
+import { usePlace } from '../room/place'
 import { PRINT_COLOR, PRINT_SHAPES } from './shapes'
 
 /** Слід на підлозі кімнати. */
 export function FloorPrint({ footprint: { print, cell } }: { footprint: Footprint }) {
-  const spot = spotAt(cell)
+  const spot = spotAt(usePlace(), cell)
   if (!spot) return null
   const [x, y, z] = spot
   return (

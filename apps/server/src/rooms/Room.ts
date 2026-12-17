@@ -3,6 +3,7 @@ import {
   type AvatarId,
   canStart,
   MAX_PLAYERS,
+  type PlaceId,
   type Player,
   type Profile,
   type RoomError,
@@ -18,6 +19,7 @@ export class Room {
   readonly #minPlayers: number
   #members: Member[] = []
   #hostId = ''
+  #placeId: PlaceId = 'apartment'
   #phase: RoomState['phase'] = 'lobby'
 
   constructor(code: string, minPlayers: number) {
@@ -76,6 +78,16 @@ export class Room {
     if (member && this.#phase === 'lobby') member.isReady = isReady
   }
 
+  get placeId(): PlaceId {
+    return this.#placeId
+  }
+
+  setPlace(byId: string, placeId: PlaceId): boolean {
+    if (byId !== this.#hostId || this.#phase !== 'lobby') return false
+    this.#placeId = placeId
+    return true
+  }
+
   /** Якщо вийшов ведучий, ним стає наступний гравець, найкраще - той, хто на зв'язку. */
   remove(playerId: string): void {
     this.#members = this.#members.filter((member) => member.id !== playerId)
@@ -122,6 +134,7 @@ export class Room {
       code: this.code,
       phase: this.#phase,
       hostId: this.#hostId,
+      placeId: this.#placeId,
       players: this.#members.map(({ token: _secret, ...player }) => player),
       minPlayers: this.#minPlayers,
     }

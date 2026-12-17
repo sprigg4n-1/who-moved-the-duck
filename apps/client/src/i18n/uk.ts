@@ -2,6 +2,7 @@ import {
   type AvatarId,
   type ItemId,
   MAX_PLAYERS,
+  type PlaceId,
   type Print,
   type Role,
   type Side,
@@ -11,6 +12,7 @@ import type { RoomProblem } from '../stores/room'
 export type Texts = {
   title: string
   items: Record<ItemId, string>
+  places: Record<PlaceId, string>
   home: {
     rules: string
     create: string
@@ -48,6 +50,7 @@ export type Texts = {
     notReady: string
     offline: string
     emptySeat: string
+    place: string
     kick: (name: string) => string
     iAmReady: string
     iAmNotReady: string
@@ -123,6 +126,7 @@ export type Texts = {
     taken: (item: string) => string
     moved: (item: string) => string
     hidden: (item: string) => string
+    shelved: (item: string) => string
     added: (item: string) => string
     swapped: (a: string, b: string) => string
     framed: string
@@ -141,6 +145,7 @@ export type Texts = {
     pickItemAfterDark: string
     noted: string
     pickCell: string
+    pickOpenCell: string
     moveOrRemove: string
     full: string
     remove: string
@@ -160,19 +165,34 @@ export const uk: Texts = {
   items: {
     ball: "М'яч",
     basket: 'Кошик',
+    book: 'Книга',
     bucket: 'Відро',
     cactus: 'Кактус',
     cake: 'Торт',
+    cane: 'Тростина',
     chicken: 'Курка',
+    crab: 'Краб',
+    cup: 'Чашка',
     duck: 'Качка',
     guitar: 'Гітара',
+    hat: 'Капелюх',
+    helmet: 'Шолом',
     lamp: 'Лампа',
+    lobster: 'Омар',
+    melon: 'Диня',
     penguin: 'Пінгвін',
+    phone: 'Телефон',
     pie: 'Пиріг',
+    radio: 'Радіо',
     snowman: 'Сніговик',
+    suitcase: 'Валіза',
+    teapot: 'Чайник',
+    umbrella: 'Парасоля',
     vase: 'Ваза',
     violin: 'Скрипка',
+    watermelon: 'Кавун',
   },
+  places: { apartment: 'Квартира', cafe: 'Кафе' },
   home: {
     rules: 'Запам’ятай кімнату за 15 секунд. Потім постав усе, як було.',
     create: 'Створити гру',
@@ -182,7 +202,7 @@ export const uk: Texts = {
   },
   rules: {
     title: 'Як грати',
-    look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку. Зазирни й у шафу: там теж може щось стояти.',
+    look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку. Якщо є шафа, зазирни й у неї: там теж може щось стояти.',
     thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити й лишити слід. Такий самий слід є ще в когось.',
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
     vote: 'Проголосуйте, хто злодій. Є 3 раунди. Щоб виграти, викрийте його або поставте правильно 12 предметів із 18.',
@@ -227,6 +247,7 @@ export const uk: Texts = {
     notReady: 'ще не на місці',
     offline: 'зник зв’язок',
     emptySeat: 'вільно',
+    place: 'Місце',
     kick: (name) => `Прибрати: ${name}`,
     iAmReady: 'Я на місці',
     iAmNotReady: 'Ще хвилинку',
@@ -328,6 +349,7 @@ export const uk: Texts = {
     taken: (item) => `У темряві забрали: ${item}`,
     moved: (item) => `У темряві переставили: ${item}`,
     hidden: (item) => `У темряві сховали в шафу: ${item}`,
+    shelved: (item) => `У темряві поставили на полицю: ${item}`,
     added: (item) => `У темряві підкинули: ${item}`,
     swapped: (a, b) => `Поміняли місцями: ${a} і ${b}`,
     framed: 'У темряві лишили чужий слід',
@@ -346,6 +368,7 @@ export const uk: Texts = {
     pickItemAfterDark: 'Віднови, як було до темряви',
     noted: 'позначено',
     pickCell: 'Натисни мітку або відчини шафу',
+    pickOpenCell: 'Натисни мітку',
     moveOrRemove: 'Пересунь або прибери',
     full: 'Місць більше немає',
     remove: 'Прибрати',

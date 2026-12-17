@@ -161,6 +161,24 @@ describe('лобі', () => {
     await vi.waitFor(() => expect(guest.seen.room?.phase).toBe('playing'))
   })
 
+  it('місце обирає лише ведучий, і гра починається саме там', async () => {
+    const host = await createRoom()
+    const guest = await joinRoom(host.seat.room.code, 1)
+    expect(host.seat.room.placeId).toBe('apartment')
+    guest.socket.emit('room:place', { placeId: 'cafe' })
+    await guest.socket.emitWithAck('room:peek', { code: host.seat.room.code })
+    host.socket.emit('room:ready', { isReady: true })
+    await vi.waitFor(() => expect(guest.seen.room?.players[0].isReady).toBe(true))
+    expect(guest.seen.room?.placeId).toBe('apartment')
+
+    host.socket.emit('room:place', { placeId: 'cafe' })
+    await vi.waitFor(() => expect(guest.seen.room?.placeId).toBe('cafe'))
+    guest.socket.emit('room:ready', { isReady: true })
+    await vi.waitFor(() => expect(host.seen.room?.players.every((p) => p.isReady)).toBe(true))
+    host.socket.emit('room:start')
+    await vi.waitFor(() => expect(guest.seen.round).toMatchObject({ placeId: 'cafe' }))
+  })
+
   it('прибрати гравця може лише ведучий', async () => {
     const host = await createRoom()
     const guest = await joinRoom(host.seat.room.code, 1)
@@ -317,7 +335,7 @@ describe('раунд', () => {
     const dark = seen.filter((round) => round.phase === 'dark')
     expect(dark.length).toBeGreaterThan(0)
     for (const round of dark) {
-      expect(Object.keys(round).sort()).toEqual(['phase', 'side', 'thiefTurn'])
+      expect(Object.keys(round).sort()).toEqual(['phase', 'placeId', 'side', 'thiefTurn'])
       expect(round).toMatchObject({ thiefTurn: null })
     }
   })
