@@ -9,6 +9,7 @@ import {
 import { Avatar } from '../avatars/Avatar'
 import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
+import { LanguageButton } from '../components/LanguageButton'
 import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
@@ -77,6 +78,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         </h1>
         <RulesButton className="sm:ml-auto" />
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
+        <LanguageButton />
       </header>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -111,7 +113,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
           <Button
             look={amReady || needsPeople ? 'plain' : 'main'}
             onClick={() => setReady(!amReady)}
-            className="flex-1"
+            className="flex-1 whitespace-nowrap"
           >
             {amReady ? t.iAmNotReady : t.iAmReady}
           </Button>
@@ -120,7 +122,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
               look={isStartable ? 'main' : 'plain'}
               disabled={!isStartable}
               onClick={start}
-              className="flex-1"
+              className="flex-1 whitespace-nowrap"
             >
               {t.start}
             </Button>

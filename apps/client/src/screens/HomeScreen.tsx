@@ -2,6 +2,7 @@ import { CODE_LENGTH } from '@duck/shared'
 import { type FormEvent, useState } from 'react'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
+import { LanguageButton } from '../components/LanguageButton'
 import { ProfileForm } from '../components/ProfileForm'
 import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
@@ -57,7 +58,8 @@ export function HomeScreen() {
   const [isEnteringCode, setIsEnteringCode] = useState(false)
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+      <LanguageButton className="absolute top-4 right-4" />
       <h1 className="text-4xl font-bold text-balance">{texts.title}</h1>
       <p className="mb-2 max-w-sm text-lg">{texts.home.rules}</p>
       <Button onClick={() => setIsCreating(true)}>{texts.home.create}</Button>
