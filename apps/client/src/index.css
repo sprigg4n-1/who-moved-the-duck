@@ -1,12 +1,14 @@
-:root {
-  --cork: #d9a66b;
+@import 'tailwindcss';
+
+@theme {
+  --color-cork: #d9a66b;
+  --color-paper: #fff8e7;
+  --color-ink: #2b2118;
+  --color-thread: #e5383b;
+  --color-sticker: #ffd166;
 }
 
 body {
-  margin: 0;
-  background: var(--cork);
-}
-
-main {
-  height: 100dvh;
+  background: var(--color-cork);
+  color: var(--color-ink);
 }

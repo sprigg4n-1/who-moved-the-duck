@@ -1,7 +1,15 @@
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, type ThreeEvent, useThree } from '@react-three/fiber'
+import { useState } from 'react'
+import { canPlace, usePlacement } from '../stores/placement'
+import { resetCursor, showPointer } from './cursor'
 import { Floor } from './Floor'
+import { FreeCells } from './FreeCells'
 import { Furniture } from './Furniture'
+import { type Cell, isSameCell } from './grid'
+import { PlacedItems } from './PlacedItems'
+import { cellAt } from './surfaces'
+import { isTap } from './tap'
 import { Walls } from './Walls'
 
 type Vec3 = [x: number, y: number, z: number]
@@ -36,6 +44,34 @@ function Camera() {
 }
 
 export function Room() {
+  const place = usePlacement((state) => state.place)
+  const [hovered, setHovered] = useState<Cell | null>(null)
+
+  // Меблі теж ловлять натиск, щоб він не проходив крізь них на підлогу позаду.
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation()
+    const cell = cellAt(event.point)
+    if (cell && isTap(event)) place(cell)
+  }
+
+  const clearHover = () => {
+    resetCursor()
+    setHovered(null)
+  }
+
+  const handleMove = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation()
+    const { placed, selected } = usePlacement.getState()
+    const cell = cellAt(event.point)
+    const isRotating = event.buttons !== 0
+    if (!cell || !selected || isRotating || !canPlace(placed, cell)) {
+      clearHover()
+      return
+    }
+    showPointer()
+    setHovered((last) => (last && isSameCell(last, cell) ? last : cell))
+  }
+
   return (
     <Canvas shadows="percentage" frameloop="demand">
       <Camera />
@@ -47,9 +83,13 @@ export function Room() {
         shadow-mapSize={SHADOW_MAP}
         shadow-normalBias={0.03}
       />
-      <Floor />
       <Walls />
-      <Furniture />
+      <group onClick={handleClick} onPointerMove={handleMove} onPointerOut={clearHover}>
+        <Floor />
+        <Furniture />
+      </group>
+      <FreeCells hovered={hovered} />
+      <PlacedItems />
     </Canvas>
   )
 }
