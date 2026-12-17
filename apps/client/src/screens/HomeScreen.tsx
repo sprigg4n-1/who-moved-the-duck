@@ -62,9 +62,17 @@ export function HomeScreen() {
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
       <LanguageButton className="absolute top-4 right-4" />
       <div className="short:col-start-2 short:pt-12">
-        <h1 className="font-display text-2xl font-extrabold text-balance sm:text-4xl short:text-2xl">
-          {texts.title}
-        </h1>
+        <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
+          <img
+            src="/logo.svg"
+            alt=""
+            draggable={false}
+            className="size-16 -rotate-4 rounded-2xl shadow-[0_4px_8px_rgb(43_33_24/0.3)] sm:size-20 short:size-12"
+          />
+          <h1 className="font-display text-2xl font-extrabold text-balance sm:text-4xl short:text-xl">
+            {texts.title}
+          </h1>
+        </div>
         <p className="mx-auto mt-2 max-w-sm text-lg leading-snug text-balance">{texts.home.rules}</p>
       </div>
       <HomeBoard className="min-h-48 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80" />
