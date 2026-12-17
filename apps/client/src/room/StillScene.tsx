@@ -6,20 +6,23 @@ import {
   type Placement,
   spotAt,
 } from '@duck/shared'
-import { useFrame, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
-import { createItemModel } from '../items/model'
+import { createItemModel, createOutline } from '../items/model'
+import { resetCursor, showPointer } from './cursor'
 import { Floor } from './Floor'
 import { Furniture } from './Furniture'
 import { Marks } from './Marks'
 import { prefersLessMotion } from './motion'
+import { isTap } from './tap'
 
 export type Verdict = 'correct' | 'wrong'
 
 const VERDICT_TIME = 0.9
 const FALL_TIME = 0.55
 const MAX_STEP = 1 / 30
+const OUTLINE_COLOR = '#e5383b'
 
 /** Предмет падає через край своєї основи, а не крутиться навколо середини. */
 const BASE_EDGE = 0.22
@@ -36,10 +39,20 @@ function fallAngle(time: number): number {
   return (Math.PI / 2) * progress * progress
 }
 
-type ItemProps = { id: ItemId; cell: Cell; verdict?: Verdict }
+type ItemProps = {
+  id: ItemId
+  cell: Cell
+  verdict?: Verdict
+  isOutlined: boolean
+  onTap?: (item: ItemId) => void
+}
 
-function StillItem({ id, cell, verdict }: ItemProps) {
+function StillItem({ id, cell, verdict, isOutlined, onTap }: ItemProps) {
   const model = useMemo(() => createItemModel(id), [id])
+  const outline = useMemo(
+    () => (isOutlined ? createOutline(id, OUTLINE_COLOR) : null),
+    [id, isOutlined],
+  )
   const invalidate = useThree((state) => state.invalidate)
   const body = useRef<Group>(null)
   const time = useRef(VERDICT_TIME)
@@ -62,13 +75,25 @@ function StillItem({ id, cell, verdict }: ItemProps) {
     invalidate()
   })
 
+  useEffect(() => resetCursor, [])
+
+  const handlers = onTap && {
+    onClick: (event: ThreeEvent<MouseEvent>) => {
+      event.stopPropagation()
+      if (isTap(event)) onTap(id)
+    },
+    onPointerOver: showPointer,
+    onPointerOut: resetCursor,
+  }
+
   if (!spot) return null
   const [x, y, z] = spot
   const edge = direction * BASE_EDGE
   return (
-    <group position={[x + edge, y, z]}>
+    <group position={[x + edge, y, z]} {...handlers}>
       <group ref={body}>
         <primitive object={model} position-x={-edge} />
+        {outline && <primitive object={outline} position-x={-edge} />}
       </group>
     </group>
   )
@@ -78,10 +103,18 @@ type Props = {
   placement: Placement
   verdicts?: Partial<Record<ItemId, Verdict>>
   movedBy?: ItemPlayers
+  outlined?: ItemId[]
+  onItemTap?: (item: ItemId) => void
 }
 
-/** Кімната, яку можна лише роздивлятися. */
-export function StillScene({ placement, verdicts = {}, movedBy = {} }: Props) {
+/** Кімната, у якій нічого не можна рухати. */
+export function StillScene({
+  placement,
+  verdicts = {},
+  movedBy = {},
+  outlined = [],
+  onItemTap,
+}: Props) {
   return (
     <>
       <Floor />
@@ -89,7 +122,18 @@ export function StillScene({ placement, verdicts = {}, movedBy = {} }: Props) {
       <Marks placement={placement} movedBy={movedBy} />
       {ITEM_IDS.map((id) => {
         const cell = placement[id]
-        return cell && <StillItem key={id} id={id} cell={cell} verdict={verdicts[id]} />
+        return (
+          cell && (
+            <StillItem
+              key={id}
+              id={id}
+              cell={cell}
+              verdict={verdicts[id]}
+              isOutlined={outlined.includes(id)}
+              onTap={onItemTap}
+            />
+          )
+        )
       })}
     </>
   )

@@ -165,3 +165,76 @@ describe('ролі та голосування', () => {
     expect(solo.phase).toBe('reveal')
   })
 })
+
+describe('темрява', () => {
+  // Злодій a стоїть з півночі й дістає лише до рядів 0 та 1.
+  const room: Placement = { ball: { col: 1, row: 1 }, cake: { col: 1, row: 3 } }
+  const near: Cell = { col: 4, row: 1 }
+  let dark: Round
+  const look = (player: string) => {
+    const state = dark.viewFor(player, 0)
+    if (state.phase !== 'look') throw new Error(state.phase)
+    return state
+  }
+  const finish = () => {
+    for (let i = 0; i < 3; i++) dark.nextPhase()
+    const state = dark.viewFor('b', 0)
+    if (state.phase !== 'reveal') throw new Error(state.phase)
+    return state
+  }
+
+  beforeEach(() => {
+    dark = new Round(PLAYERS, room, (list) => list)
+    dark.nextPhase()
+  })
+
+  it('злодій переставляє предмет, але правильною лишається кімната до темряви', () => {
+    expect(dark.planTrick('a', 'ball', near)).toBe(true)
+    expect(look('b').visible.ball).toEqual(room.ball)
+    dark.turnLightOff()
+    expect(look('b').visible.ball).toEqual(near)
+    expect(finish()).toMatchObject({
+      actual: room,
+      trick: { item: 'ball', from: room.ball, to: near },
+    })
+  })
+
+  it('злодій забирає предмет або підкидає зайвий', () => {
+    expect(dark.planTrick('a', 'ball', null)).toBe(true)
+    expect(dark.planTrick('a', null, near)).toBe(true)
+    dark.turnLightOff()
+    expect(Object.keys(look('b').visible)).toHaveLength(3)
+    expect(finish().trick).toMatchObject({ from: null, to: near })
+  })
+
+  it('не дістає до чужої половини, зайнятої клітинки й шафи', () => {
+    expect(dark.planTrick('a', 'cake', null)).toBe(false)
+    expect(dark.planTrick('a', 'ball', { col: 4, row: 3 })).toBe(false)
+    expect(dark.planTrick('a', null, { col: 1, row: 1 })).toBe(false)
+    expect(dark.planTrick('a', null, { col: 2, row: 0 })).toBe(false)
+    expect(dark.planTrick('a', null, null)).toBe(false)
+  })
+
+  it('свідок нічого не може й не дізнається, хто злодій', () => {
+    expect(dark.planTrick('b', 'ball', null)).toBe(false)
+    dark.planTrick('a', 'ball', null)
+    expect(look('b').trick).toBeNull()
+    expect(look('a').trick).toBe('planned')
+  })
+
+  it('після темряви більше нічого змінити не можна', () => {
+    dark.planTrick('a', 'ball', null)
+    dark.turnLightOff()
+    expect(dark.planTrick('a', 'ball', null)).toBe(false)
+    dark.turnLightOn()
+    expect(dark.planTrick('a', 'ball', null)).toBe(false)
+  })
+
+  it('якщо злодій не встиг, нічого не змінюється', () => {
+    dark.missTrick()
+    expect(dark.planTrick('a', 'ball', null)).toBe(false)
+    expect(look('a')).toMatchObject({ light: 'before', trick: 'missed' })
+    expect(look('b').trick).toBeNull()
+    expect(finish().trick).toBeNull()
+  })
+})

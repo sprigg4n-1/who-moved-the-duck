@@ -1,7 +1,7 @@
 import type { Side } from './look.ts'
 import type { Profile } from './room.ts'
 import type { Winner } from './scoring.ts'
-import type { ItemId, Placement } from './types.ts'
+import type { Cell, ItemId, Placement } from './types.ts'
 
 export type Role = 'witness' | 'thief'
 
@@ -14,6 +14,15 @@ export type ItemPlayers = Partial<Record<ItemId, string>>
 /** Хто за кого проголосував: id гравця -> id підозрюваного. */
 export type Votes = Record<string, string>
 
+/**
+ * Що злодій зробив у темряві: забрав (to: null), підкинув зайве (from: null)
+ * або переставив.
+ */
+export type Trick = { item: ItemId; from: Cell | null; to: Cell | null }
+
+/** Чи може злодій ще щось зробити. planned - задумав, чекає на темряву, missed - не встиг. */
+export type TrickStatus = 'open' | 'planned' | 'done' | 'missed'
+
 type SharedRoom = { players: RoundPlayer[]; side: Side; placed: Placement; movedBy: ItemPlayers }
 
 /**
@@ -25,12 +34,24 @@ type SharedRoom = { players: RoundPlayer[]; side: Side; placed: Placement; moved
 export type RoundState =
   | { phase: 'waiting' }
   | { phase: 'role'; endsIn: number; role: Role }
-  | { phase: 'look'; endsIn: number; side: Side; visible: Placement }
+  | {
+      phase: 'look'
+      /** У темряві час стоїть, а після неї лишається рівно стільки, щоб побачити зміну. */
+      endsIn: number
+      side: Side
+      visible: Placement
+      light: 'before' | 'dark' | 'after'
+      /** Лише для злодія, у свідка null. */
+      trick: TrickStatus | null
+    }
   | (SharedRoom & { phase: 'rebuild'; endsIn: number; heldBy: ItemPlayers; done: string[] })
   | (SharedRoom & { phase: 'vote'; endsIn: number; voted: string[]; myVote: string | null })
   | (SharedRoom & {
       phase: 'reveal'
+      /** Як було до темряви. */
       actual: Placement
+      /** null - злодій нічого не змінив, і темряви не було. */
+      trick: Trick | null
       votes: Votes
       thiefId: string
       /** null - злодій вийшов із гри, і переможця немає. */

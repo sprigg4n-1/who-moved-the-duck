@@ -30,6 +30,12 @@ export const KickSchema = z.object({ playerId: z.uuid() })
 const index = (count: number) => z.number().int().min(0).max(count - 1)
 
 export const HoldSchema = z.object({ item: z.enum(ITEM_IDS).nullable() })
-export const PlaceSchema = z.object({ cell: z.object({ col: index(COLS), row: index(ROWS) }) })
+const CellSchema = z.object({ col: index(COLS), row: index(ROWS) })
+
+export const PlaceSchema = z.object({ cell: CellSchema })
+export const TrickSchema = z.object({
+  item: z.enum(ITEM_IDS).nullable(),
+  cell: CellSchema.nullable(),
+})
 export const DoneSchema = z.object({ isDone: z.boolean() })
 export const VoteSchema = z.object({ playerId: z.uuid() })

@@ -5,6 +5,7 @@ import {
   getWinner,
   isFree,
   isFull,
+  isSameCell,
   type ItemId,
   type ItemPlayers,
   type Placement,
@@ -13,8 +14,11 @@ import {
   type RoundState,
   SIDES,
   spotAt,
+  type Trick,
+  type TrickStatus,
   type Votes,
 } from '@duck/shared'
+import { applyTrick, getTricks } from '../scenes/tricks.ts'
 import { getVisibleItems } from '../scenes/visibility.ts'
 
 type Phase = 'role' | 'look' | 'rebuild' | 'vote' | 'reveal'
@@ -36,6 +40,10 @@ export class Round {
   readonly #actual: Placement
   readonly #players: RoundPlayer[]
   readonly #thiefId: string
+  readonly #shuffle: Shuffle
+  #light: 'before' | 'dark' | 'after' = 'before'
+  #trick: Trick | null = null
+  #isTrickMissed = false
   #placed: Placement = {}
   #heldBy: ItemPlayers = {}
   #movedBy: ItemPlayers = {}
@@ -46,6 +54,7 @@ export class Round {
 
   constructor(participants: Participant[], actual: Placement, shuffle: Shuffle) {
     this.#actual = actual
+    this.#shuffle = shuffle
     // Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось.
     const sides = shuffle([...SIDES])
     const order = shuffle([...participants])
@@ -70,6 +79,35 @@ export class Round {
     // Сам себе гравець підозрювати не може, тож голосувати нема за кого.
     if (this.#phase === 'vote' && this.playerCount < 2) this.#phase = 'reveal'
     this.#heldBy = {}
+  }
+
+  /** Злодій задумує, що зробити в темряві. Поки світло, може передумати. */
+  planTrick(playerId: string, item: ItemId | null, cell: Cell | null): boolean {
+    if (playerId !== this.#thiefId || !this.#canAct(playerId, 'look')) return false
+    if (this.#light !== 'before' || this.#isTrickMissed) return false
+    const thief = this.#players.find(({ id }) => id === playerId)!
+    const { take, move, add } = getTricks(this.#actual, thief.side)
+    const isHere = ({ to }: Trick) => cell !== null && to !== null && isSameCell(to, cell)
+    const trick = item
+      ? (cell ? move.filter(isHere) : take).find((option) => option.item === item)
+      : this.#shuffle(add.filter(isHere))[0]
+    if (!trick) return false
+    this.#trick = trick
+    return true
+  }
+
+  /** Злодій не встиг: цього раунду темряви не буде. */
+  missTrick(): void {
+    this.#isTrickMissed = true
+  }
+
+  /** Світло гасне лише тоді, коли злодій щось задумав. */
+  turnLightOff(): void {
+    if (this.#trick) this.#light = 'dark'
+  }
+
+  turnLightOn(): void {
+    this.#light = 'after'
   }
 
   getHeldItem(playerId: string): ItemId | null {
@@ -175,7 +213,14 @@ export class Round {
       case 'role':
         return { phase: 'role', endsIn, role: playerId === this.#thiefId ? 'thief' : 'witness' }
       case 'look':
-        return { phase: 'look', endsIn, side, visible: getVisibleItems(this.#actual, side) }
+        return {
+          phase: 'look',
+          endsIn,
+          side,
+          visible: getVisibleItems(this.#getRoom(), side),
+          light: this.#light,
+          trick: playerId === this.#thiefId ? this.#getTrickStatus() : null,
+        }
       case 'rebuild':
         return {
           ...shared,
@@ -197,12 +242,25 @@ export class Round {
           ...shared,
           phase: 'reveal',
           actual: this.#actual,
+          trick: this.#light === 'before' ? null : this.#trick,
           votes: this.#votes,
           thiefId: this.#thiefId,
           winner: this.#getWinner(),
           isSkipped: this.#isSkipped,
         }
     }
+  }
+
+  #getTrickStatus(): TrickStatus {
+    if (this.#light !== 'before') return 'done'
+    if (this.#isTrickMissed) return 'missed'
+    return this.#trick ? 'planned' : 'open'
+  }
+
+  /** Що стоїть у кімнаті зараз: до темряви або вже після неї. */
+  #getRoom(): Placement {
+    if (this.#light === 'before' || !this.#trick) return this.#actual
+    return applyTrick(this.#actual, this.#trick)
   }
 
   #getWinner() {

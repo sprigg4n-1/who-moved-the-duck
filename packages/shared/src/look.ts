@@ -1,4 +1,5 @@
-import type { Vec3 } from './apartment.ts'
+import { COLS, ROWS, type Vec3 } from './apartment.ts'
+import type { Cell } from './types.ts'
 
 export const SIDES = ['north', 'east', 'south', 'west'] as const
 
@@ -31,4 +32,21 @@ export function cameraPosition(angle: number, tilt: number, distance: number): V
   const [x, y, z] = LOOK.target
   const flat = distance * Math.sin(tilt)
   return [x + flat * Math.sin(angle), y + distance * Math.cos(tilt), z + flat * Math.cos(angle)]
+}
+
+/**
+ * Чи дістає злодій до клітинки: лише у своїй половині кімнати. Правило знають
+ * усі, тому те, що змінилося в темряві, підказує, з якого боку стояв злодій.
+ */
+export function isInReach(side: Side, { col, row }: Cell): boolean {
+  switch (side) {
+    case 'north':
+      return row < ROWS / 2
+    case 'south':
+      return row >= ROWS / 2
+    case 'west':
+      return col < COLS / 2
+    case 'east':
+      return col >= COLS / 2
+  }
 }

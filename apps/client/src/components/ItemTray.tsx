@@ -1,6 +1,7 @@
 import { isFull, ITEM_IDS, MAX_PLACED } from '@duck/shared'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
+import { useNotes } from '../stores/notes'
 import { useHeldBy, useMyItem, usePlaced, usePlayerColors, useRound } from '../stores/round'
 
 export function ItemTray() {
@@ -8,6 +9,7 @@ export function ItemTray() {
   const heldBy = useHeldBy()
   const myItem = useMyItem()
   const colors = usePlayerColors()
+  const notes = useNotes((state) => state.notes)
   const hold = useRound((state) => state.hold)
   const remove = useRound((state) => state.remove)
 
@@ -53,8 +55,15 @@ export function ItemTray() {
                 disabled={isTaken || (full && !isPlaced)}
                 onClick={() => hold(isMine ? null : id)}
                 style={{ borderColor: holder && colors[holder] }}
-                className={`flex w-full cursor-pointer flex-col items-center rounded-lg border-3 border-ink/15 bg-white pb-1 disabled:cursor-default aria-pressed:bg-sticker ${isTaken ? '' : 'disabled:opacity-40'}`}
+                className={`relative flex w-full cursor-pointer flex-col items-center rounded-lg border-3 border-ink/15 bg-white pb-1 disabled:cursor-default aria-pressed:bg-sticker ${isTaken ? '' : 'disabled:opacity-40'}`}
               >
+                {notes.includes(id) && (
+                  <span
+                    role="img"
+                    aria-label={texts.tray.noted}
+                    className="absolute top-1 right-1 size-3.5 rounded-full border-2 border-ink bg-sticker"
+                  />
+                )}
                 <img
                   src={icons[id]}
                   alt=""

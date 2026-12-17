@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { AVATAR_COLOR } from '../avatars/colors'
 import { socket } from '../net/socket'
+import { useNotes } from './notes'
 import { useMyId, useRoom } from './room'
 
 type RoundStore = {
@@ -10,6 +11,8 @@ type RoundStore = {
   round: RoundState | null
   /** Коли закінчиться фаза за годинником цього комп'ютера. */
   endsAt: number
+  /** Злодій обирає, що зробити в темряві. Правила - у події round:trick. */
+  playTrick: (item: ItemId | null, cell: Cell | null) => void
   hold: (item: ItemId | null) => void
   place: (cell: Cell) => void
   remove: () => void
@@ -20,9 +23,10 @@ type RoundStore = {
 }
 
 export const useRound = create<RoundStore>()((set) => {
-  socket.on('round:state', (round) =>
-    set({ round, endsAt: 'endsIn' in round ? Date.now() + round.endsIn : 0 }),
-  )
+  socket.on('round:state', (round) => {
+    if (round.phase === 'role') useNotes.getState().clear()
+    set({ round, endsAt: 'endsIn' in round ? Date.now() + round.endsIn : 0 })
+  })
   socket.on('room:state', ({ phase }) => {
     if (phase === 'lobby') set({ round: null })
   })
@@ -33,6 +37,7 @@ export const useRound = create<RoundStore>()((set) => {
   return {
     round: null,
     endsAt: 0,
+    playTrick: (item, cell) => socket.emit('round:trick', { item, cell }),
     hold: (item) => socket.emit('round:hold', { item }),
     place: (cell) => socket.emit('round:place', { cell }),
     remove: () => socket.emit('round:remove'),

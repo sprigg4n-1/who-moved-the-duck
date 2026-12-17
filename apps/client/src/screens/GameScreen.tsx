@@ -17,7 +17,7 @@ export function GameScreen({ room, myId }: { room: RoomState; myId: string }) {
     case 'role':
       return <RoleScreen role={round.role} endsAt={endsAt} />
     case 'look':
-      return <LookScreen visible={round.visible} side={round.side} endsAt={endsAt} />
+      return <LookScreen round={round} endsAt={endsAt} />
     case 'rebuild':
       return <RebuildScreen room={room} myId={myId} round={round} endsAt={endsAt} />
     case 'vote':

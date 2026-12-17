@@ -26,6 +26,11 @@ export type ClientToServerEvents = {
   /** Ведучий повертає всіх у лобі після розв'язки. */
   'room:lobby': () => void
   'room:leave': () => void
+  /**
+   * Злодій обирає, що зробити в темряві. item без cell - забрати, item і cell -
+   * переставити, лише cell - підкинути туди випадковий зайвий предмет.
+   */
+  'round:trick': (data: { item: ItemId | null; cell: Cell | null }) => void
   /** Взяти предмет або відпустити (null). Повтор продовжує тримання. */
   'round:hold': (data: { item: ItemId | null }) => void
   /** Поставити предмет, який тримаю. */

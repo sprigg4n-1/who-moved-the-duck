@@ -1,6 +1,7 @@
 import { type Cell, CELLS, isFree, isSameCell, spotAt } from '@duck/shared'
 import { getGhostModel } from '../items/model'
 import { useMyItem, usePlaced } from '../stores/round'
+import { CellDot } from './CellDot'
 
 /** Підсвічує вільні клітинки, а під мишкою показує, як стоятиме обраний предмет. */
 export function FreeCells({ hovered }: { hovered: Cell | null }) {
@@ -17,12 +18,6 @@ export function FreeCells({ hovered }: { hovered: Cell | null }) {
       return <primitive key={key} object={getGhostModel(myItem)} position={spot} />
     }
 
-    const [x, y, z] = spot
-    return (
-      <mesh key={key} position={[x, y + 0.015, z]} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[0.3, 32]} />
-        <meshBasicMaterial color="#ffb703" transparent opacity={0.75} />
-      </mesh>
-    )
+    return <CellDot key={key} spot={spot} />
   })
 }

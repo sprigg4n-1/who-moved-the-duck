@@ -16,6 +16,10 @@ registerRooms(io, {
   timing: {
     roleMs: 6_000,
     lookMs: 15_000,
+    trickFromMs: 5_000,
+    trickToMs: 7_000,
+    darkMs: 2_000,
+    afterDarkMs: 5_000,
     rebuildMs: 180_000,
     voteMs: 45_000,
     lastVoteMs: 5_000,

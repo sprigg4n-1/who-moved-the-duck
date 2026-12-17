@@ -19,6 +19,7 @@ import {
   ProfileSchema,
   ReadySchema,
   ResumeSchema,
+  TrickSchema,
   VoteSchema,
 } from './schemas.ts'
 
@@ -209,6 +210,14 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       const { seat } = socket.data
       if (!seat?.room.isHost(seat.playerId) || !rounds.get(seat.room)?.isOver) return
       returnToLobby(seat.room)
+    })
+
+    socket.on('round:trick', (data) => {
+      const { seat } = socket.data
+      const request = TrickSchema.safeParse(data)
+      if (!seat || !request.success) return
+      const { item, cell } = request.data
+      rounds.get(seat.room)?.planTrick(seat.playerId, item, cell)
     })
 
     socket.on('round:hold', (data) => {

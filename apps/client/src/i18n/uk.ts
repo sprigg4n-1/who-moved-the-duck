@@ -50,7 +50,17 @@ export type Texts = {
   }
   playerLeft: (name: string) => string
   role: { folder: string; hold: string } & Record<Role, { title: string; task: string }>
-  look: { side: (side: Side) => string }
+  look: {
+    side: (side: Side) => string
+    note: (max: number) => string
+    dark: string
+    changed: string
+    pickTrick: string
+    pickCell: string
+    take: (item: string) => string
+    planned: string
+    missed: string
+  }
   vote: {
     title: string
     pick: string
@@ -73,6 +83,9 @@ export type Texts = {
     teamWins: string
     thiefWins: string
     thiefLeft: string
+    taken: (item: string) => string
+    moved: (item: string) => string
+    added: (item: string) => string
     votes: (count: number) => string
     skip: string
     again: string
@@ -82,6 +95,7 @@ export type Texts = {
   tray: {
     label: string
     pickItem: string
+    noted: string
     pickCell: string
     moveOrRemove: string
     full: string
@@ -181,9 +195,9 @@ export const uk: Texts = {
     hold: 'Утримуй, щоб побачити свою роль. Нікому не показуй',
     witness: {
       title: 'Ти свідок',
-      task: 'Запам’ятай усе, що бачиш. Хтось у компанії бреше',
+      task: 'Запам’ятай кімнату. Якщо згасне світло, злодій щось змінив',
     },
-    thief: { title: 'Ти злодій', task: 'Зіпсуй відновлення й не видай себе' },
+    thief: { title: 'Ти злодій', task: 'Маєш 7 секунд, щоб щось змінити. Потім зіпсуй відновлення й не видай себе' },
   },
   vote: {
     title: 'Хто злодій?',
@@ -192,7 +206,17 @@ export const uk: Texts = {
     hasVoted: 'проголосовано',
     voted: (count, total) => `Голоси: ${count}/${total}`,
   },
-  look: { side: (side) => `Твій бік: ${sides[side]}` },
+  look: {
+    side: (side) => `Твій бік: ${sides[side]}`,
+    note: (max) => `Натисни предмет, щоб позначити його для себе, найбільше ${max}`,
+    dark: 'Світло згасло...',
+    changed: 'Щось змінилося! Запам’ятай, як було до темряви',
+    pickTrick: 'Маєш 7 секунд: натисни предмет у своїй половині або порожню клітинку, щоб підкинути зайвий',
+    pickCell: 'Забери предмет або натисни клітинку, щоб переставити',
+    take: (item) => `Забрати: ${item}`,
+    planned: 'Задумано. Чекай на темряву',
+    missed: 'Не встиг: цього разу світло не згасне',
+  },
   waiting: 'Раунд триває. Зайдеш у наступному',
   leave: 'Вийти',
   rebuild: {
@@ -208,6 +232,9 @@ export const uk: Texts = {
     teamWins: 'Справу розкрито',
     thiefWins: 'Злодій утік',
     thiefLeft: 'Злодій утік по-справжньому',
+    taken: (item) => `У темряві забрали: ${item}`,
+    moved: (item) => `У темряві переставили: ${item}`,
+    added: (item) => `У темряві підкинули: ${item}`,
     votes: (count) => `Голосів: ${count}`,
     skip: 'Пропустити',
     again: 'Ще раунд',
@@ -216,7 +243,8 @@ export const uk: Texts = {
   },
   tray: {
     label: 'Набір предметів',
-    pickItem: 'Обери предмет',
+    pickItem: 'Віднови, як було спочатку',
+    noted: 'позначено',
     pickCell: 'Натисни клітинку',
     moveOrRemove: 'Пересунь або прибери',
     full: 'Місць більше немає',

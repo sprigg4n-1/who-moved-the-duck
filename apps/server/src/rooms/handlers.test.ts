@@ -22,7 +22,11 @@ type Client = Socket<ServerToClientEvents, ClientToServerEvents>
 const SEAT_HOLD_MS = 150
 const TIMING = {
   roleMs: 50,
-  lookMs: 100,
+  lookMs: 300,
+  trickFromMs: 100,
+  trickToMs: 200,
+  darkMs: 50,
+  afterDarkMs: 150,
   rebuildMs: 1000,
   voteMs: 800,
   lastVoteMs: 100,
@@ -261,6 +265,37 @@ describe('раунд', () => {
     expect(before.length).toBeGreaterThan(0)
     expect(JSON.stringify(before)).not.toMatch(/actual|thiefId|votes/)
     expect(messages.at(-1)).toHaveProperty('actual')
+  })
+
+  it('після вибору злодія світло гасне, час стоїть, а потім усі бачать зміну', async () => {
+    const { host, guest } = await startGame()
+    const thief = host.role === 'thief' ? host : guest
+    const looks: Extract<RoundState, { phase: 'look' }>[] = []
+    host.socket.on('round:state', (round) => {
+      if (round.phase === 'look') looks.push(round)
+    })
+    const cells = Array.from({ length: 24 }, (_, i) => ({ col: i % 6, row: Math.floor(i / 6) }))
+    for (const cell of cells) thief.socket.emit('round:trick', { item: null, cell })
+    await untilPhase(host, 'rebuild')
+
+    const dark = looks.find((look) => look.light === 'dark')
+    const after = looks.find((look) => look.light === 'after')
+    expect(dark?.endsIn).toBe(TIMING.afterDarkMs)
+    expect(after!.endsIn).toBeGreaterThan(TIMING.afterDarkMs - 20)
+
+    await untilPhase(host, 'reveal')
+    expect(host.seen.round).toMatchObject({ trick: { from: null } })
+  })
+
+  it('якщо злодій нічого не зробив, світло не гасне', async () => {
+    const { host } = await startGame()
+    const lights = new Set<string>()
+    host.socket.on('round:state', (round) => {
+      if (round.phase === 'look') lights.add(round.light)
+    })
+    await untilPhase(host, 'reveal')
+    expect([...lights]).toEqual(['before'])
+    expect(host.seen.round).toMatchObject({ trick: null })
   })
 
   it('те, що поставив один, бачать усі, разом із тим, хто це зробив', async () => {

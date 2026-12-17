@@ -4,6 +4,7 @@ import {
   type ItemId,
   type RoomState,
   type RoundState,
+  type Trick,
 } from '@duck/shared'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Button } from '../components/Button'
@@ -61,12 +62,18 @@ function getTitle({ winner }: Reveal): string {
   return winner === 'team' ? texts.reveal.teamWins : texts.reveal.thiefWins
 }
 
+function describeTrick({ item, from, to }: Trick): string {
+  const name = texts.items[item]
+  if (!from) return texts.reveal.added(name)
+  return to ? texts.reveal.moved(name) : texts.reveal.taken(name)
+}
+
 /**
  * Кроки розв'язки: 0 - видно лише кімнату команди, 1 - з'являється справжня, далі
  * предмети перевіряються по одному, потім голоси, злодій без маски і підсумок.
  */
 export function RevealScreen({ room, myId, round }: { room: RoomState; myId: string; round: Reveal }) {
-  const { placed, actual, movedBy, side, players, votes, thiefId } = round
+  const { placed, actual, movedBy, side, players, votes, thiefId, trick } = round
   const skip = useRound((state) => state.skip)
   const [playedStep, setPlayedStep] = useState(0)
 
@@ -112,6 +119,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
           <p className="text-xl tabular-nums">
             {texts.reveal.correct(count, Object.keys(actual).length)}
           </p>
+          {isOver && trick && <p>{describeTrick(trick)}</p>}
         </div>
         {step >= votesStep && (
           <Suspects
