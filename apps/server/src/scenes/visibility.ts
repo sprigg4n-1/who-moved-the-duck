@@ -1,6 +1,7 @@
 import {
   cameraPosition,
   type Cell,
+  cellToWorld,
   type ItemId,
   LOOK,
   type Placement,
@@ -105,4 +106,18 @@ export function getVisibleShare(item: ItemId, cell: Cell, side: Side): number {
 export function getVisibleItems(placement: Placement, side: Side): Placement {
   const entries = Object.entries(placement) as [ItemId, Cell][]
   return Object.fromEntries(entries.filter(([item, cell]) => getVisibleShare(item, cell, side) > 0))
+}
+
+const PRINT_RADIUS = 0.3
+
+/** Чи видно з цього боку хоч частину підлоги в клітинці. */
+export function isCellVisible(cell: Cell, side: Side): boolean {
+  const { x, z } = cellToWorld(cell)
+  const points = Array.from({ length: 8 }, (_, i): Vec3 => {
+    const angle = (i * Math.PI) / 4
+    return [x + PRINT_RADIUS * Math.sin(angle), 0.02, z + PRINT_RADIUS * Math.cos(angle)]
+  })
+  return CAMERAS[side].some((camera) =>
+    points.some((point) => !BLOCKERS.some((blocker) => isBlocked(camera, point, blocker))),
+  )
 }

@@ -5,8 +5,16 @@ import type { Cell, ItemId, Placement } from './types.ts'
 
 export type Role = 'witness' | 'thief'
 
-/** Учасник раунду. Лишається тут, навіть якщо вийшов: його мітки - теж докази. */
-export type RoundPlayer = Profile & { id: string; side: Side; hasLeft: boolean }
+/** Вид сліду. Однаковий лишають щонайменше двоє гравців, тож винного він не називає. */
+export type Print = 'big' | 'small' | 'odd' | 'smudged'
+
+export type Footprint = { print: Print; cell: Cell }
+
+/**
+ * Учасник раунду. Лишається тут, навіть якщо вийшов: його мітки - теж докази.
+ * print - який слід лишило б його звірятко, це знають усі.
+ */
+export type RoundPlayer = Profile & { id: string; side: Side; print: Print; hasLeft: boolean }
 
 /** Хто з гравців стосується предмета: тримає його або рухав останнім. */
 export type ItemPlayers = Partial<Record<ItemId, string>>
@@ -15,10 +23,34 @@ export type ItemPlayers = Partial<Record<ItemId, string>>
 export type Votes = Record<string, string>
 
 /**
- * Що злодій зробив у темряві: забрав (to: null), підкинув зайве (from: null)
- * або переставив.
+ * Що злодій зробив у темряві. change - забрав (to: null), підкинув зайве
+ * (from: null) або переставив, swap - поміняв місцями, print - лишив чужий слід,
+ * bluff - нічого не змінив, але змусив усіх шукати.
  */
-export type Trick = { item: ItemId; from: Cell | null; to: Cell | null }
+export type Trick =
+  | { kind: 'change'; item: ItemId; from: Cell | null; to: Cell | null }
+  | { kind: 'swap'; items: [ItemId, ItemId] }
+  | { kind: 'print' }
+  | { kind: 'bluff' }
+
+/**
+ * Чого хоче злодій. change: item без cell - забрати, item і cell - переставити,
+ * лише cell - підкинути туди випадковий зайвий предмет.
+ */
+export type TrickRequest =
+  | { kind: 'change'; item: ItemId | null; cell: Cell | null }
+  | { kind: 'swap'; items: [ItemId, ItemId] }
+  | { kind: 'print'; print: Print; cell: Cell }
+  | { kind: 'bluff' }
+
+/** Хід злодія. room і footprint - те, що побачать усі, разом із його зміною. */
+export type ThiefTurn = {
+  room: Placement
+  footprint: Footprint | null
+  trick: Trick | null
+  /** Які чужі сліди він може лишити. */
+  fakePrints: Print[]
+}
 
 type SharedRoom = { players: RoundPlayer[]; side: Side; placed: Placement; movedBy: ItemPlayers }
 
@@ -37,22 +69,24 @@ export type RoundState =
       endsIn: number
       side: Side
       visible: Placement
-      /** Другий погляд: злодій щось змінив. */
+      /** Другий погляд: злодій щось змінив або лише вдає. */
       isAgain: boolean
+      /** Слід після злодія, якщо його видно з цього боку. */
+      footprint: Footprint | null
     }
   | {
       /** Світло згасло, злодій сам у кімнаті. Скільки це триває, гравцям не кажемо. */
       phase: 'dark'
       side: Side
-      /** Лише для злодія, у свідка null. room - уся кімната разом із його зміною. */
-      thiefTurn: { room: Placement; hasChanged: boolean } | null
+      /** Лише для злодія, у свідка null. */
+      thiefTurn: ThiefTurn | null
     }
   | (SharedRoom & {
       phase: 'rebuild'
       endsIn: number
       heldBy: ItemPlayers
       done: string[]
-      /** Злодій щось змінив: відновлювати треба те, що було до темряви. */
+      /** Був другий погляд: відновлювати треба те, що було до темряви. */
       wasChanged: boolean
     })
   | (SharedRoom & { phase: 'vote'; endsIn: number; voted: string[]; myVote: string | null })

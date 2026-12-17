@@ -2,6 +2,7 @@ import type { RoomState, RoundState } from '@duck/shared'
 import { MenuGap } from '../components/GameMenu'
 import { Photo, Portrait } from '../components/Photo'
 import { Timer } from '../components/Timer'
+import { PrintIcon } from '../footprints/PrintIcon'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
@@ -83,8 +84,9 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
                           className="w-full"
                         />
                         <strong className="max-w-full truncate">{player.name}</strong>
-                        <span className="short:leading-tight">
+                        <span className="flex items-center gap-1.5 short:leading-tight">
                           {isMe ? texts.lobby.you : texts.rebuild.sides[player.side]}
+                          <PrintIcon print={player.print} />
                         </span>
                         <span className="min-h-5 text-sm">
                           {round.voted.includes(player.id) && texts.vote.hasVoted}

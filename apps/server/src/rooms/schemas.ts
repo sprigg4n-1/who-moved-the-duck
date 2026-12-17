@@ -33,9 +33,19 @@ export const HoldSchema = z.object({ item: z.enum(ITEM_IDS).nullable() })
 const CellSchema = z.object({ col: index(COLS), row: index(ROWS) })
 
 export const PlaceSchema = z.object({ cell: CellSchema })
-export const TrickSchema = z.object({
-  item: z.enum(ITEM_IDS).nullable(),
-  cell: CellSchema.nullable(),
-})
+export const TrickSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('change'),
+    item: z.enum(ITEM_IDS).nullable(),
+    cell: CellSchema.nullable(),
+  }),
+  z.object({ kind: z.literal('swap'), items: z.tuple([z.enum(ITEM_IDS), z.enum(ITEM_IDS)]) }),
+  z.object({
+    kind: z.literal('print'),
+    print: z.enum(['big', 'small', 'odd', 'smudged']),
+    cell: CellSchema,
+  }),
+  z.object({ kind: z.literal('bluff') }),
+])
 export const DoneSchema = z.object({ isDone: z.boolean() })
 export const VoteSchema = z.object({ playerId: z.uuid() })

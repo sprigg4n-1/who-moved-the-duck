@@ -1,6 +1,8 @@
 import {
   type Cell,
   CELLS,
+  type Footprint,
+  isFloor,
   isFree,
   isInReach,
   type ItemId,
@@ -9,6 +11,7 @@ import {
   spotAt,
 } from '@duck/shared'
 import type { ThreeEvent } from '@react-three/fiber'
+import { FloorPrint } from '../footprints/FloorPrint'
 import { CellDot } from './CellDot'
 import { cellAt } from './cellAt'
 import { StillScene } from './StillScene'
@@ -19,14 +22,17 @@ type Props = {
   side: Side
   /** Предмет, який обрав злодій. */
   outlined: ItemId[]
-  /** Показати клітинки, до яких злодій дістає. */
-  showCells: boolean
+  footprint: Footprint | null
+  /** Які клітинки підсвітити: усі, до яких злодій дістає, чи лише підлогу для сліду. */
+  cells: 'none' | 'all' | 'floor'
   onItemTap: (item: ItemId) => void
   onCellTap: (cell: Cell) => void
 }
 
 /** Кімната, коли в ній сам злодій. */
-export function ThiefScene({ placement, side, outlined, showCells, onItemTap, onCellTap }: Props) {
+export function ThiefScene(props: Props) {
+  const { placement, side, outlined, footprint, cells, onItemTap, onCellTap } = props
+
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
     const cell = cellAt(event.point)
@@ -38,10 +44,12 @@ export function ThiefScene({ placement, side, outlined, showCells, onItemTap, on
       <group onClick={handleClick}>
         <StillScene placement={placement} outlined={outlined} onItemTap={onItemTap} />
       </group>
-      {showCells &&
+      {footprint && <FloorPrint footprint={footprint} />}
+      {cells !== 'none' &&
         CELLS.map((cell) => {
           const spot = spotAt(cell)
           if (!spot || !isInReach(side, cell) || !isFree(placement, cell)) return null
+          if (cells === 'floor' && !isFloor(cell)) return null
           return <CellDot key={`${cell.col}-${cell.row}`} spot={spot} />
         })}
     </>

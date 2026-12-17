@@ -1,5 +1,5 @@
 import type { AvatarId, Profile, RoomState } from './room.ts'
-import type { RoundState } from './round.ts'
+import type { RoundState, TrickRequest } from './round.ts'
 import type { Cell, ItemId } from './types.ts'
 
 export type RoomError = 'not-found' | 'full' | 'avatar-taken' | 'invalid'
@@ -26,11 +26,8 @@ export type ClientToServerEvents = {
   /** Ведучий повертає всіх у лобі після розв'язки. */
   'room:lobby': () => void
   'room:leave': () => void
-  /**
-   * Злодій щось змінює. Сам бачить це одразу, решта - коли він закінчить. item без cell - забрати, item і cell -
-   * переставити, лише cell - підкинути туди випадковий зайвий предмет.
-   */
-  'round:trick': (data: { item: ItemId | null; cell: Cell | null }) => void
+  /** Злодій щось змінює. Сам бачить це одразу, решта - коли він закінчить. */
+  'round:trick': (request: TrickRequest) => void
   /** Злодій скасовує свою зміну. */
   'round:untrick': () => void
   /** Злодій закінчив, навіть якщо нічого не змінив. */

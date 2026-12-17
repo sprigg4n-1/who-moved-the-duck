@@ -2,6 +2,7 @@ import {
   type AvatarId,
   type ItemId,
   MAX_PLAYERS,
+  type Print,
   type Role,
   type Side,
 } from '@duck/shared'
@@ -58,7 +59,8 @@ export type Texts = {
   }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
-  look: { side: (side: Side) => string; changed: string }
+  prints: Record<Print, string>
+  look: { side: (side: Side) => string; changed: string; footprint: (print: string) => string }
   dark: {
     title: string
     note: string
@@ -69,6 +71,11 @@ export type Texts = {
     cancel: string
     finish: string
     changeNothing: string
+    leavePrint: string
+    pickPrintCell: string
+    back: string
+    bluff: string
+    bluffReady: string
   }
   vote: {
     title: string
@@ -105,6 +112,9 @@ export type Texts = {
     taken: (item: string) => string
     moved: (item: string) => string
     added: (item: string) => string
+    swapped: (a: string, b: string) => string
+    framed: string
+    bluffed: string
     votes: (count: number) => string
     thief: string
     skip: string
@@ -160,7 +170,7 @@ export const uk: Texts = {
   rules: {
     title: 'Як грати',
     look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку.',
-    thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити.',
+    thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити й лишити слід. Такий самий слід є ще в когось.',
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
     vote: 'Проголосуйте, хто злодій. Щоб виграти, викрийте його або поставте правильно 4 предмети з 6.',
     close: 'Зрозуміло',
@@ -236,20 +246,32 @@ export const uk: Texts = {
     hasVoted: 'голос є',
     voted: (count, total) => `Голоси: ${count}/${total}`,
   },
+  prints: {
+    big: 'великі лапи',
+    small: 'маленькі лапки',
+    odd: 'незвичайні лапи',
+    smudged: 'змазаний',
+  },
   look: {
     side: (side) => `Твій бік: ${sides[side]}`,
-    changed: 'Щось змінилося! Запам’ятай, як було до темряви',
+    changed: 'Чи щось змінилося? Відновлювати треба кімнату, якою вона була до темряви',
+    footprint: (print) => `На підлозі слід: ${print}`,
   },
   dark: {
     title: 'Світло згасло',
     note: 'Злодій у кімнаті. Познач іграшки, які пам’ятаєш: позначки знадобляться під час відновлення',
     pickTrick: 'Натисни предмет біля жовтих міток, щоб його змінити, або саму мітку, щоб підкинути зайвий',
-    pickCell: 'Забери предмет або натисни мітку, щоб переставити',
+    pickCell: 'Забери предмет, натисни мітку, щоб переставити, або інший предмет, щоб поміняти їх місцями',
     take: (item) => `Забрати: ${item}`,
     changed: 'Ось що побачать усі. Натисни «Готово» або поверни, як було',
     cancel: 'Повернути, як було',
     finish: 'Готово',
     changeNothing: 'Нічого не чіпати',
+    leavePrint: 'Чужий слід',
+    pickPrintCell: 'Натисни мітку, де лишити чужий слід. Предмети лишаться на місцях',
+    back: 'Назад',
+    bluff: 'Обманка',
+    bluffReady: 'Усі побачать кімнату вдруге й шукатимуть зміну, якої немає',
   },
   sound: { volume: 'Гучність', close: 'Готово' },
   menu: {
@@ -281,6 +303,9 @@ export const uk: Texts = {
     taken: (item) => `У темряві забрали: ${item}`,
     moved: (item) => `У темряві переставили: ${item}`,
     added: (item) => `У темряві підкинули: ${item}`,
+    swapped: (a, b) => `Поміняли місцями: ${a} і ${b}`,
+    framed: 'У темряві лишили чужий слід',
+    bluffed: 'У темряві була лише обманка',
     votes: (count) => `Голосів: ${count}`,
     thief: 'злодій',
     skip: 'Пропустити',

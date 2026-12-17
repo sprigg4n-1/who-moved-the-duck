@@ -1,4 +1,12 @@
-import type { Cell, ItemId, ItemPlayers, Placement, RoundPlayer, RoundState } from '@duck/shared'
+import type {
+  Cell,
+  ItemId,
+  ItemPlayers,
+  Placement,
+  RoundPlayer,
+  RoundState,
+  TrickRequest,
+} from '@duck/shared'
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { AVATAR_COLOR } from '../avatars/colors'
@@ -11,8 +19,8 @@ type RoundStore = {
   round: RoundState | null
   /** Коли закінчиться фаза за годинником цього комп'ютера. */
   endsAt: number
-  /** Злодій щось змінює. Правила - у події round:trick. */
-  playTrick: (item: ItemId | null, cell: Cell | null) => void
+  /** Злодій щось змінює. */
+  playTrick: (request: TrickRequest) => void
   cancelTrick: () => void
   /** Злодій закінчив свій хід. */
   finishTrick: () => void
@@ -40,7 +48,7 @@ export const useRound = create<RoundStore>()((set) => {
   return {
     round: null,
     endsAt: 0,
-    playTrick: (item, cell) => socket.emit('round:trick', { item, cell }),
+    playTrick: (request) => socket.emit('round:trick', request),
     cancelTrick: () => socket.emit('round:untrick'),
     finishTrick: () => socket.emit('round:trick-done'),
     hold: (item) => socket.emit('round:hold', { item }),

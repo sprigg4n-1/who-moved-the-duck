@@ -31,6 +31,11 @@ export function isOnFurniture(cell: Cell): boolean {
   return covers(TABLE, cell) || covers(SOFA, cell)
 }
 
+/** Чи видно тут підлогу: немає ні шафи, ні столу, ні дивана. */
+export function isFloor(cell: Cell): boolean {
+  return !isOnFurniture(cell) && !covers(WARDROBE, cell)
+}
+
 /**
  * Точка, на якій стоятиме предмет, або null, якщо сюди ставити не можна.
  * Шафа зависока: предмет на ній погано видно.

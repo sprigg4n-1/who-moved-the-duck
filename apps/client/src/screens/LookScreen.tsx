@@ -1,6 +1,7 @@
 import type { RoundState } from '@duck/shared'
 import { Flash } from '../components/Flash'
 import { Timer } from '../components/Timer'
+import { FloorPrint } from '../footprints/FloorPrint'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
@@ -8,7 +9,7 @@ import { StillScene } from '../room/StillScene'
 type Props = { round: Extract<RoundState, { phase: 'look' }>; endsAt: number }
 
 export function LookScreen({ round, endsAt }: Props) {
-  const { visible, side, isAgain } = round
+  const { visible, side, isAgain, footprint } = round
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
       <Flash kind={isAgain ? 'light' : 'in'} />
@@ -18,9 +19,13 @@ export function LookScreen({ round, endsAt }: Props) {
       <div className="min-h-0 flex-1">
         <RoomCanvas side={side} onlyOwnSide isFacingSide>
           <StillScene placement={visible} />
+          {footprint && <FloorPrint footprint={footprint} />}
         </RoomCanvas>
       </div>
       <footer className="flex min-h-24 flex-col items-center justify-end gap-1 px-3 pb-4 short:min-h-0 short:pb-3">
+        {footprint && (
+          <p className="font-bold text-sticker">{texts.look.footprint(texts.prints[footprint.print])}</p>
+        )}
         {isAgain && <p className="text-balance">{texts.look.changed}</p>}
         <p className="text-lg font-bold">{texts.look.side(side)}</p>
       </footer>

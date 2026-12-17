@@ -15,6 +15,7 @@ const view = () => {
   if (state.phase !== 'rebuild') throw new Error(state.phase)
   return state
 }
+const change = (item: ItemId | null, cell: Cell | null) => ({ kind: 'change', item, cell }) as const
 const put = (player: string, item: ItemId, cell: Cell) =>
   round.hold(player, item) && round.place(player, cell)
 
@@ -193,7 +194,7 @@ describe('темрява', () => {
   })
 
   it('злодій переставляє предмет, але правильною лишається кімната до темряви', () => {
-    expect(dark.planTrick('a', 'ball', near)).toBe(true)
+    expect(dark.planTrick('a', change('ball', near))).toBe(true)
     dark.nextPhase()
     expect(view('b', 'look')).toMatchObject({ isAgain: true, visible: { ball: near } })
     expect(finish()).toMatchObject({
@@ -203,10 +204,10 @@ describe('темрява', () => {
   })
 
   it('злодій забирає предмет або підкидає зайвий', () => {
-    expect(dark.planTrick('a', 'ball', null)).toBe(true)
+    expect(dark.planTrick('a', change('ball', null))).toBe(true)
     expect(view('a', 'dark').thiefTurn?.room).toEqual({ cake: room.cake })
     dark.cancelTrick('a')
-    expect(dark.planTrick('a', null, near)).toBe(true)
+    expect(dark.planTrick('a', change(null, near))).toBe(true)
     expect(Object.keys(view('a', 'dark').thiefTurn!.room)).toHaveLength(3)
     expect(finish().trick).toMatchObject({ from: null, to: near })
   })
@@ -222,6 +223,7 @@ describe('темрява', () => {
       side: 'north',
       visible: {},
       isAgain: false,
+      footprint: null,
     })
     dark = startDark(hidden)
     expect(view('a', 'dark').thiefTurn?.room).toEqual(hidden)
@@ -231,35 +233,36 @@ describe('темрява', () => {
   it('під час першого погляду злодій нічого не змінює', () => {
     const look = new Round(PLAYERS, room, (list) => list)
     look.nextPhase()
-    expect(look.planTrick('a', 'ball', null)).toBe(false)
+    expect(look.planTrick('a', change('ball', null))).toBe(false)
   })
 
   it('зміна лише одна, але її можна скасувати', () => {
-    dark.planTrick('a', 'ball', near)
-    expect(dark.planTrick('a', 'ball', null)).toBe(false)
+    dark.planTrick('a', change('ball', near))
+    expect(dark.planTrick('a', change('ball', null))).toBe(false)
     expect(dark.cancelTrick('b')).toBe(false)
     expect(dark.cancelTrick('a')).toBe(true)
-    expect(view('a', 'dark').thiefTurn).toEqual({ room, hasChanged: false })
-    dark.planTrick('a', 'ball', near)
+    expect(view('a', 'dark').thiefTurn).toMatchObject({ trick: null, footprint: null })
+    expect(view('a', 'dark').thiefTurn?.room).toEqual(room)
+    dark.planTrick('a', change('ball', near))
     dark.nextPhase()
     expect(dark.cancelTrick('a')).toBe(false)
   })
 
   it('не дістає до чужої половини, зайнятої клітинки й шафи', () => {
-    expect(dark.planTrick('a', 'cake', null)).toBe(false)
-    expect(dark.planTrick('a', 'ball', { col: 4, row: 3 })).toBe(false)
-    expect(dark.planTrick('a', null, { col: 1, row: 1 })).toBe(false)
-    expect(dark.planTrick('a', null, { col: 2, row: 0 })).toBe(false)
-    expect(dark.planTrick('a', null, null)).toBe(false)
+    expect(dark.planTrick('a', change('cake', null))).toBe(false)
+    expect(dark.planTrick('a', change('ball', { col: 4, row: 3 }))).toBe(false)
+    expect(dark.planTrick('a', change(null, { col: 1, row: 1 }))).toBe(false)
+    expect(dark.planTrick('a', change(null, { col: 2, row: 0 }))).toBe(false)
+    expect(dark.planTrick('a', change(null, null))).toBe(false)
   })
 
   it('свідок нічого не може змінити', () => {
-    expect(dark.planTrick('b', 'ball', null)).toBe(false)
+    expect(dark.planTrick('b', change('ball', null))).toBe(false)
     expect(dark.isThiefTurn('b')).toBe(false)
   })
 
   it('під час відновлення всі знають лише те, що зміна була', () => {
-    dark.planTrick('a', 'ball', near)
+    dark.planTrick('a', change('ball', near))
     dark.nextPhase()
     dark.nextPhase()
     expect(view('b', 'rebuild').wasChanged).toBe(true)
@@ -270,5 +273,70 @@ describe('темрява', () => {
     dark.nextPhase()
     expect(view('b', 'rebuild').wasChanged).toBe(false)
     expect(finish().trick).toBeNull()
+  })
+
+  describe('сліди й обман', () => {
+    // a - злодій із великими лапами, як і b. У c та d - маленькі.
+    const avatars = ['bear', 'lion', 'cat', 'mouse'] as const
+    const team = avatars.map((avatar, i): Participant => ({ id: 'abcd'[i], name: avatar, avatar }))
+    const full: Placement = { ball: { col: 1, row: 1 }, cake: { col: 4, row: 1 } }
+
+    beforeEach(() => {
+      dark = new Round(team, full, (list) => list)
+      dark.nextPhase()
+      dark.nextPhase()
+    })
+
+    it('зміна лишає поруч слід злодія', () => {
+      dark.planTrick('a', change('ball', null))
+      const { footprint } = view('a', 'dark').thiefTurn!
+      expect(footprint?.print).toBe('big')
+      expect(Math.abs(footprint!.cell.col - 1)).toBeLessThanOrEqual(1)
+      dark.nextPhase()
+      // З півдня (c) цю частину підлоги видно.
+      expect(view('c', 'look').footprint).toEqual(footprint)
+    })
+
+    it('скасована зміна сліду не лишає', () => {
+      dark.planTrick('a', change('ball', null))
+      dark.cancelTrick('a')
+      expect(view('a', 'dark').thiefTurn?.footprint).toBeNull()
+    })
+
+    it('міняє місцями два предмети зі своєї половини', () => {
+      expect(dark.planTrick('a', { kind: 'swap', items: ['ball', 'ball'] })).toBe(false)
+      expect(dark.planTrick('a', { kind: 'swap', items: ['ball', 'duck'] })).toBe(false)
+      expect(dark.planTrick('a', { kind: 'swap', items: ['ball', 'cake'] })).toBe(true)
+      expect(view('a', 'dark').thiefTurn?.room).toEqual({ ball: full.cake, cake: full.ball })
+      expect(finish()).toMatchObject({ actual: full, trick: { kind: 'swap' } })
+    })
+
+    it('чужий слід - лише той, що є в інших, і лише на підлозі своєї половини', () => {
+      const cell: Cell = { col: 5, row: 1 }
+      const leave = (print: 'big' | 'small' | 'odd', at: Cell) =>
+        dark.planTrick('a', { kind: 'print', print, cell: at })
+      expect(view('a', 'dark').thiefTurn?.fakePrints).toEqual(['small'])
+      expect(leave('big', cell)).toBe(false)
+      expect(leave('odd', cell)).toBe(false)
+      expect(leave('small', { col: 5, row: 3 })).toBe(false)
+      expect(leave('small', { col: 0, row: 1 })).toBe(false)
+      expect(leave('small', cell)).toBe(true)
+      expect(view('a', 'dark').thiefTurn).toMatchObject({
+        room: full,
+        footprint: { print: 'small', cell },
+      })
+      dark.nextPhase()
+      // Свідок бачить слід, але не те, що він чужий.
+      expect(JSON.stringify(view('c', 'look'))).not.toMatch(/trick|fake/)
+    })
+
+    it('обманка показує ту саму кімнату вдруге', () => {
+      expect(dark.planTrick('a', { kind: 'bluff' })).toBe(true)
+      dark.nextPhase()
+      expect(view('c', 'look')).toMatchObject({ isAgain: true, footprint: null, visible: full })
+      dark.nextPhase()
+      expect(view('c', 'rebuild').wasChanged).toBe(true)
+      expect(finish().trick).toEqual({ kind: 'bluff' })
+    })
   })
 })

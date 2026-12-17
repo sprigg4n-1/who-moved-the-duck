@@ -67,10 +67,21 @@ function getTitle({ winner }: Reveal): string {
   return winner === 'team' ? texts.reveal.teamWins : texts.reveal.thiefWins
 }
 
-function describeTrick({ item, from, to }: Trick): string {
-  const name = texts.items[item]
-  if (!from) return texts.reveal.added(name)
-  return to ? texts.reveal.moved(name) : texts.reveal.taken(name)
+function describeTrick(trick: Trick): string {
+  const t = texts.reveal
+  switch (trick.kind) {
+    case 'bluff':
+      return t.bluffed
+    case 'print':
+      return t.framed
+    case 'swap':
+      return t.swapped(texts.items[trick.items[0]], texts.items[trick.items[1]])
+    case 'change': {
+      const name = texts.items[trick.item]
+      if (!trick.from) return t.added(name)
+      return trick.to ? t.moved(name) : t.taken(name)
+    }
+  }
 }
 
 /**

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import type { Cell, ItemId, RoundState } from '@duck/shared'
+import type { Cell, ItemId, RoundState, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
 import { type Participant, Round } from './Round.ts'
 
@@ -55,8 +55,8 @@ export class RoundRunner {
     return this.#round.viewFor(playerId, this.#getLeft())
   }
 
-  planTrick(playerId: string, item: ItemId | null, cell: Cell | null): void {
-    if (this.#round.planTrick(playerId, item, cell)) this.#onChange()
+  planTrick(playerId: string, request: TrickRequest): void {
+    if (this.#round.planTrick(playerId, request)) this.#onChange()
   }
 
   cancelTrick(playerId: string): void {

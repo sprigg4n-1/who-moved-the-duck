@@ -1,6 +1,17 @@
-import { type Cell, isFree, isInReach, ITEM_IDS, type ItemId, type RoundState } from '@duck/shared'
+import {
+  type Cell,
+  isFloor,
+  isFree,
+  isInReach,
+  ITEM_IDS,
+  type ItemId,
+  type Print,
+  type RoundState,
+  type TrickRequest,
+} from '@duck/shared'
 import { useState } from 'react'
 import { Button } from '../components/Button'
+import { PrintIcon } from '../footprints/PrintIcon'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
 import { RoomCanvas } from '../room/RoomCanvas'
@@ -12,30 +23,43 @@ type Dark = Extract<RoundState, { phase: 'dark' }>
 
 const t = texts.dark
 
-function getHint(hasChanged: boolean, picked: ItemId | null): string {
-  if (hasChanged) return t.changed
-  return picked ? t.pickCell : t.pickTrick
-}
+type ThiefProps = { side: Dark['side']; turn: NonNullable<Dark['thiefTurn']> }
 
-/** Злодій сам у кімнаті: бачить її всю і може зробити одну зміну. */
-function ThiefTurn({ side, turn }: { side: Dark['side']; turn: NonNullable<Dark['thiefTurn']> }) {
-  const { room, hasChanged } = turn
+/** Злодій сам у кімнаті: бачить її всю і може зробити щось одне. */
+function ThiefTurn({ side, turn }: ThiefProps) {
+  const { room, footprint, trick, fakePrints } = turn
   const { playTrick, cancelTrick, finishTrick } = useRound()
   const [picked, setPicked] = useState<ItemId | null>(null)
+  const [fakePrint, setFakePrint] = useState<Print | null>(null)
 
-  const change = (cell: Cell | null) => {
-    playTrick(picked, cell)
+  const act = (request: TrickRequest) => {
+    playTrick(request)
     setPicked(null)
+    setFakePrint(null)
   }
 
   const tapItem = (item: ItemId) => {
     const cell = room[item]
-    if (!hasChanged && cell && isInReach(side, cell)) setPicked(item === picked ? null : item)
+    if (trick || fakePrint || !cell || !isInReach(side, cell)) return
+    if (!picked) setPicked(item)
+    else if (picked === item) setPicked(null)
+    else act({ kind: 'swap', items: [picked, item] })
   }
 
   const tapCell = (cell: Cell) => {
-    if (!hasChanged && isInReach(side, cell) && isFree(room, cell)) change(cell)
+    if (trick || !isInReach(side, cell) || !isFree(room, cell)) return
+    if (!fakePrint) act({ kind: 'change', item: picked, cell })
+    else if (isFloor(cell)) act({ kind: 'print', print: fakePrint, cell })
   }
+
+  let hint = t.pickTrick
+  if (trick) hint = trick.kind === 'bluff' ? t.bluffReady : t.changed
+  else if (fakePrint) hint = t.pickPrintCell
+  else if (picked) hint = t.pickCell
+
+  let cells: 'none' | 'all' | 'floor' = 'all'
+  if (trick) cells = 'none'
+  else if (fakePrint) cells = 'floor'
 
   return (
     <>
@@ -45,27 +69,58 @@ function ThiefTurn({ side, turn }: { side: Dark['side']; turn: NonNullable<Dark[
             placement={room}
             side={side}
             outlined={picked ? [picked] : []}
-            showCells={!hasChanged}
+            footprint={footprint}
+            cells={cells}
             onItemTap={tapItem}
             onCellTap={tapCell}
           />
         </RoomCanvas>
       </div>
-      <footer className="flex min-h-40 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:gap-2 short:pb-3">
-        <p aria-live="polite" className="text-balance">
-          {getHint(hasChanged, picked)}
+      <footer className="flex min-h-56 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:gap-2 short:pb-3">
+        <p aria-live="polite" className="max-w-xl text-balance">
+          {hint}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          {picked && <Button onClick={() => change(null)}>{t.take(texts.items[picked])}</Button>}
-          {hasChanged && (
-            <Button look="plain" onClick={cancelTrick} className="px-4!">
-              {t.cancel}
+          {trick && (
+            <>
+              <Button look="plain" onClick={cancelTrick} className="px-4!">
+                {t.cancel}
+              </Button>
+              <Button onClick={finishTrick} className="px-4!">
+                {t.finish}
+              </Button>
+            </>
+          )}
+          {!trick && picked && (
+            <Button onClick={() => act({ kind: 'change', item: picked, cell: null })}>
+              {t.take(texts.items[picked])}
             </Button>
           )}
-          {!picked && (
-            <Button look={hasChanged ? 'main' : 'plain'} onClick={finishTrick} className="px-4!">
-              {hasChanged ? t.finish : t.changeNothing}
+          {!trick && fakePrint && (
+            <Button look="plain" onClick={() => setFakePrint(null)}>
+              {t.back}
             </Button>
+          )}
+          {!trick && !picked && !fakePrint && (
+            <>
+              {fakePrints.map((print) => (
+                <Button
+                  key={print}
+                  look="plain"
+                  onClick={() => setFakePrint(print)}
+                  className="flex items-center gap-2 px-4!"
+                >
+                  {t.leavePrint}
+                  <PrintIcon print={print} className="size-6" />
+                </Button>
+              ))}
+              <Button look="plain" onClick={() => act({ kind: 'bluff' })} className="px-4!">
+                {t.bluff}
+              </Button>
+              <Button look="plain" onClick={finishTrick} className="px-4!">
+                {t.changeNothing}
+              </Button>
+            </>
           )}
         </div>
       </footer>

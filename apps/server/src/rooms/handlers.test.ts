@@ -268,7 +268,7 @@ describe('раунд', () => {
   /** Злодій пробує підкинути зайвий предмет у кожну клітинку: спрацює перша вільна. */
   function plantSomething(thief: Pick<ReturnType<typeof createClient>, 'socket'>) {
     const cells = Array.from({ length: 24 }, (_, i) => ({ col: i % 6, row: Math.floor(i / 6) }))
-    for (const cell of cells) thief.socket.emit('round:trick', { item: null, cell })
+    for (const cell of cells) thief.socket.emit('round:trick', { kind: 'change', item: null, cell })
   }
 
   async function startDark() {

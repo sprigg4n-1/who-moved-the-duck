@@ -215,9 +215,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
     socket.on('round:trick', (data) => {
       const { seat } = socket.data
       const request = TrickSchema.safeParse(data)
-      if (!seat || !request.success) return
-      const { item, cell } = request.data
-      rounds.get(seat.room)?.planTrick(seat.playerId, item, cell)
+      if (seat && request.success) rounds.get(seat.room)?.planTrick(seat.playerId, request.data)
     })
 
     socket.on('round:untrick', () => {

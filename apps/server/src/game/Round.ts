@@ -1,26 +1,30 @@
 import {
   type Cell,
+  type Footprint,
   getCorrectItems,
   getTopSuspect,
   getWinner,
   isFree,
   isFull,
-  isSameCell,
   type ItemId,
   type ItemPlayers,
   type Placement,
+  type Print,
   type Profile,
   type RoundPlayer,
   type RoundState,
   SIDES,
   spotAt,
+  type ThiefTurn,
   type Trick,
+  type TrickRequest,
   type Votes,
 } from '@duck/shared'
-import { applyTrick, getTricks } from '../scenes/tricks.ts'
-import { getVisibleItems } from '../scenes/visibility.ts'
+import { canLeavePrint, findPrintCell, getPrints } from '../scenes/footprints.ts'
+import { applyTrick, getTouchedCells, resolveTrick } from '../scenes/tricks.ts'
+import { getVisibleItems, isCellVisible } from '../scenes/visibility.ts'
 
-/** again - другий погляд, він буває лише тоді, коли злодій щось змінив. */
+/** again - другий погляд, він буває лише тоді, коли злодій щось зробив. */
 type Phase = 'role' | 'look' | 'dark' | 'again' | 'rebuild' | 'vote' | 'reveal'
 type Shuffle = <T>(list: T[]) => T[]
 
@@ -41,9 +45,10 @@ export class Round {
   #phase: Phase = 'role'
   readonly #actual: Placement
   readonly #players: RoundPlayer[]
-  readonly #thiefId: string
+  readonly #thief: RoundPlayer
   readonly #shuffle: Shuffle
   #trick: Trick | null = null
+  #footprint: Footprint | null = null
   #placed: Placement = {}
   #heldBy: ItemPlayers = {}
   #movedBy: ItemPlayers = {}
@@ -58,11 +63,12 @@ export class Round {
     // Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось.
     const sides = shuffle([...SIDES])
     const order = shuffle([...participants])
-    this.#players = participants.map(({ id, name, avatar }) => {
+    const prints = getPrints(participants.map(({ avatar }) => avatar))
+    this.#players = participants.map(({ id, name, avatar }, index) => {
       const side = sides[order.findIndex((player) => player.id === id) % sides.length]
-      return { id, name, avatar, side, hasLeft: false }
+      return { id, name, avatar, side, print: prints[index], hasLeft: false }
     })
-    this.#thiefId = shuffle([...participants])[0].id
+    this.#thief = shuffle([...this.#players])[0]
   }
 
   get phase(): Phase {
@@ -83,28 +89,42 @@ export class Round {
   }
 
   /** Злодій робить одну зміну. Щоб зробити іншу, цю треба скасувати. */
-  planTrick(playerId: string, item: ItemId | null, cell: Cell | null): boolean {
+  planTrick(playerId: string, request: TrickRequest): boolean {
     if (!this.isThiefTurn(playerId) || this.#trick) return false
-    const thief = this.#players.find(({ id }) => id === playerId)!
-    const { take, move, add } = getTricks(this.#actual, thief.side)
-    const isHere = ({ to }: Trick) => cell !== null && to !== null && isSameCell(to, cell)
-    const trick = item
-      ? (cell ? move.filter(isHere) : take).find((option) => option.item === item)
-      : this.#shuffle(add.filter(isHere))[0]
+    const { side, print } = this.#thief
+    if (request.kind === 'bluff') {
+      this.#trick = { kind: 'bluff' }
+      return true
+    }
+    if (request.kind === 'print') {
+      const isPossible =
+        this.#getFakePrints().includes(request.print) &&
+        canLeavePrint(this.#actual, side, request.cell)
+      if (!isPossible) return false
+      this.#trick = { kind: 'print' }
+      this.#footprint = { print: request.print, cell: request.cell }
+      return true
+    }
+
+    const trick = resolveTrick(this.#actual, side, request, this.#shuffle)
     if (!trick) return false
     this.#trick = trick
+    const touched = getTouchedCells(this.#actual, trick)
+    const cell = findPrintCell(this.#getChangedRoom(), side, touched, this.#shuffle)
+    this.#footprint = cell && { print, cell }
     return true
   }
 
   cancelTrick(playerId: string): boolean {
     if (!this.isThiefTurn(playerId) || !this.#trick) return false
     this.#trick = null
+    this.#footprint = null
     return true
   }
 
   /** Чи цей гравець - злодій, який зараз сам у кімнаті. */
   isThiefTurn(playerId: string): boolean {
-    return playerId === this.#thiefId && this.#canAct(playerId, 'dark')
+    return playerId === this.#thief.id && this.#canAct(playerId, 'dark')
   }
 
   getHeldItem(playerId: string): ItemId | null {
@@ -185,7 +205,7 @@ export class Round {
     for (const [voter, suspect] of Object.entries(this.#votes)) {
       if (suspect === playerId) delete this.#votes[voter]
     }
-    if (playerId === this.#thiefId) {
+    if (playerId === this.#thief.id) {
       this.#isAborted = true
       this.#phase = 'reveal'
     }
@@ -208,20 +228,26 @@ export class Round {
     }
     switch (this.#phase) {
       case 'role':
-        return { phase: 'role', endsIn, role: playerId === this.#thiefId ? 'thief' : 'witness' }
+        return { phase: 'role', endsIn, role: playerId === this.#thief.id ? 'thief' : 'witness' }
       case 'look':
       case 'again': {
         const isAgain = this.#phase === 'again'
         const room = isAgain ? this.#getChangedRoom() : this.#actual
-        return { phase: 'look', endsIn, side, visible: getVisibleItems(room, side), isAgain }
+        const print = isAgain ? this.#footprint : null
+        return {
+          phase: 'look',
+          endsIn,
+          side,
+          visible: getVisibleItems(room, side),
+          isAgain,
+          footprint: print && isCellVisible(print.cell, side) ? print : null,
+        }
       }
       case 'dark':
         return {
           phase: 'dark',
           side,
-          thiefTurn: this.isThiefTurn(playerId)
-            ? { room: this.#getChangedRoom(), hasChanged: this.#trick !== null }
-            : null,
+          thiefTurn: this.isThiefTurn(playerId) ? this.#getThiefTurn() : null,
         }
       case 'rebuild':
         return {
@@ -247,7 +273,7 @@ export class Round {
           actual: this.#actual,
           trick: this.#trick,
           votes: this.#votes,
-          thiefId: this.#thiefId,
+          thiefId: this.#thief.id,
           winner: this.#getWinner(),
           isSkipped: this.#isSkipped,
         }
@@ -259,11 +285,27 @@ export class Round {
     return this.#trick ? applyTrick(this.#actual, this.#trick) : this.#actual
   }
 
+  #getThiefTurn(): ThiefTurn {
+    return {
+      room: this.#getChangedRoom(),
+      footprint: this.#footprint,
+      trick: this.#trick,
+      fakePrints: this.#getFakePrints(),
+    }
+  }
+
+  /** Лише сліди, які справді лишає хтось із гравців: інший одразу видав би обман. */
+  #getFakePrints(): Print[] {
+    const prints = new Set(this.#players.map(({ print }) => print))
+    prints.delete(this.#thief.print)
+    return [...prints]
+  }
+
   #getWinner() {
     if (this.#isAborted) return null
     return getWinner({
       correctCount: getCorrectItems(this.#placed, this.#actual).length,
-      thiefCaught: getTopSuspect(this.#votes) === this.#thiefId,
+      thiefCaught: getTopSuspect(this.#votes) === this.#thief.id,
     })
   }
 
