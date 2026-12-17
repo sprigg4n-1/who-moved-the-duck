@@ -17,6 +17,14 @@ export type Texts = {
     code: string
     enter: string
   }
+  rules: {
+    title: string
+    look: string
+    thief: string
+    rebuild: string
+    vote: string
+    close: string
+  }
   profile: {
     title: string
     name: string
@@ -135,6 +143,14 @@ export const uk: Texts = {
     join: 'Увійти за кодом',
     code: 'Код кімнати',
     enter: 'Увійти',
+  },
+  rules: {
+    title: 'Як грати',
+    look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку.',
+    thief: 'Один із вас злодій. Якщо гасне світло, він щось змінив.',
+    rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
+    vote: 'Проголосуйте, хто злодій. Щоб виграти, викрийте його або поставте правильно 4 предмети з 6.',
+    close: 'Зрозуміло',
   },
   profile: {
     title: 'Хто ти?',

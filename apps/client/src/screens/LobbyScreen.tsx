@@ -9,6 +9,7 @@ import {
 import { Avatar } from '../avatars/Avatar'
 import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
+import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
@@ -74,6 +75,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         <h1 className="text-lg">
           {t.code}: <strong className="text-3xl tracking-widest">{room.code}</strong>
         </h1>
+        <RulesButton className="sm:ml-auto" />
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
       </header>
 

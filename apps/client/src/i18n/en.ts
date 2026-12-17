@@ -26,6 +26,14 @@ export const en: Texts = {
     code: 'Room code',
     enter: 'Join',
   },
+  rules: {
+    title: 'How to play',
+    look: 'Memorise the room in 15 seconds. You only see it from your side.',
+    thief: 'One of you is the thief. If the lights go out, the thief has changed something.',
+    rebuild: 'Together, put everything back as it was at first. The colour under an item shows who moved it.',
+    vote: 'Vote for the thief. To win, catch them or get 4 items out of 6 right.',
+    close: 'Got it',
+  },
   profile: {
     title: 'Who are you?',
     name: 'Name',

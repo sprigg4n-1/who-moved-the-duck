@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { ProfileForm } from '../components/ProfileForm'
+import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { type RoomProblem, useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
@@ -67,6 +68,7 @@ export function HomeScreen() {
           {texts.home.join}
         </Button>
       )}
+      <RulesButton />
       {isCreating && (
         <Dialog label={texts.profile.title} onCancel={() => setIsCreating(false)}>
           <ProfileForm onSubmit={createRoom} onCancel={() => setIsCreating(false)} />
