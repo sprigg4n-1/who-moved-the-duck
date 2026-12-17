@@ -7,6 +7,7 @@ import {
   type Trick,
 } from '@duck/shared'
 import { type ReactNode, useEffect, useState } from 'react'
+import { play } from '../audio/player'
 import { Button } from '../components/Button'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
@@ -93,6 +94,16 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
     const timer = setTimeout(() => setPlayedStep(step + 1), STEP_TIME)
     return () => clearTimeout(timer)
   }, [step, isOver])
+
+  // Звук належить саме цьому кроку, тому решта даних раунду повторити його не має.
+  const checkedNow = items[step - 2]
+  const isLastCorrect = checkedNow !== undefined && correct.includes(checkedNow)
+  const { winner } = round
+  useEffect(() => {
+    if (step === lastStep) play(winner === 'team' ? 'teamWins' : 'thiefWins')
+    else if (step === votesStep) play('drumroll')
+    else if (step > 1 && step < votesStep) play(isLastCorrect ? 'correct' : 'wrong')
+  }, [step, votesStep, lastStep, isLastCorrect, winner])
 
   const checked = items.slice(0, Math.max(0, step - 1))
   const verdicts: Partial<Record<ItemId, Verdict>> = {}

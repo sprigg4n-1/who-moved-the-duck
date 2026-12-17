@@ -107,6 +107,7 @@ export const en: Texts = {
     planned: 'All set. Wait for the dark',
     missed: 'Too late: the lights stay on this time',
   },
+  sound: { volume: 'Volume', close: 'Done' },
   menu: {
     title: 'Menu',
     notPaused: 'The game does not stop.',

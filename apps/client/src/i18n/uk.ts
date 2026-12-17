@@ -76,6 +76,7 @@ export type Texts = {
     hasVoted: string
     voted: (count: number, total: number) => string
   }
+  sound: { volume: string; close: string }
   menu: {
     title: string
     notPaused: string
@@ -242,6 +243,7 @@ export const uk: Texts = {
     planned: 'Задумано. Чекай на темряву',
     missed: 'Не встиг: цього разу світло не згасне',
   },
+  sound: { volume: 'Гучність', close: 'Готово' },
   menu: {
     title: 'Меню',
     notPaused: 'Гра не зупиняється.',

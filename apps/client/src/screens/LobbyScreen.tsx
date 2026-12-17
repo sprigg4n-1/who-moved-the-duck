@@ -11,6 +11,7 @@ import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
 import { LanguageButton } from '../components/LanguageButton'
 import { RulesButton } from '../components/Rules'
+import { SoundButton } from '../components/SoundButton'
 import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
@@ -72,11 +73,12 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 pt-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg">
           {t.code}: <strong className="text-3xl tracking-widest">{room.code}</strong>
         </h1>
-        <RulesButton className="sm:ml-auto" />
+        <RulesButton className="px-3! sm:ml-auto" />
+        <SoundButton />
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
         <LanguageButton />
       </header>
