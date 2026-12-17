@@ -54,10 +54,12 @@ export const en: Texts = {
   },
   rules: {
     title: 'How to play',
-    look: 'Memorise the room in 15 seconds. You only see it from your side. If there is a wardrobe, look inside it too.',
+    look: (seconds) =>
+      `Memorise the room in ${seconds} seconds. You only see it from your side. If there is a wardrobe, look inside it too.`,
     thief: 'One of you is the thief. When the lights go out, the thief can change something and leave a print. Someone else has the same print.',
     rebuild: 'Together, put everything back as it was at first. The colour under an item shows who moved it.',
-    vote: 'Vote for the thief. There are 3 rounds. To win, catch them or get 12 items out of 18 right.',
+    vote: (correct, total) =>
+      `Vote for the thief. There are 3 rounds. To win, catch them or get ${correct} items out of ${total} right.`,
     close: 'Got it',
   },
   profile: {
@@ -121,6 +123,32 @@ export const en: Texts = {
     change: 'Change',
     choose: 'Choose place',
     back: 'Back',
+  },
+  roomRules: {
+    label: 'Rules',
+    usual: 'standard',
+    title: 'Room rules',
+    hint: 'More time and fewer extra items help the witnesses, the opposite helps the thief',
+    names: {
+      lookSeconds: 'Looking at the room',
+      rebuildMinutes: 'Time to rebuild',
+      extraItems: 'Extra items in the set',
+      correctToWin: 'Correct items needed to win',
+    },
+    values: {
+      lookSeconds: (value) => `${value} s`,
+      rebuildMinutes: (value) => `${value} min`,
+      extraItems: (value) => `${value}`,
+      correctToWin: (value) => `${value} of 18`,
+    },
+    short: {
+      lookSeconds: (value) => `look ${value} s`,
+      rebuildMinutes: (value) => `rebuild ${value} min`,
+      extraItems: (value) => `${value} extra items`,
+      correctToWin: (value) => `win at ${value} of 18`,
+    },
+    reset: 'Standard',
+    done: 'Done',
   },
   playerLeft: (name) => `${name} left the game`,
   role: {
@@ -191,6 +219,7 @@ export const en: Texts = {
     actual: 'Original',
     correct: (count, total) => `${count} of ${total} correct`,
     total: (count, total) => `Whole game: ${count} of ${total} correct`,
+    totalOf: (count, total, needed) => `${count} of ${total} correct, ${needed} needed`,
     round: (round) => `Round ${round}`,
     score: (round, count, total) => `Round ${round}: ${count}/${total}`,
     teamWins: 'Case solved',

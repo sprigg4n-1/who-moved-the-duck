@@ -20,6 +20,7 @@ import {
   ProfileSchema,
   ReadySchema,
   ResumeSchema,
+  RulesSchema,
   TrickSchema,
   VoteSchema,
 } from './schemas.ts'
@@ -68,7 +69,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
   const startRound = (room: Room) => {
     games.get(room)?.stop()
     const onChange = () => broadcastRound(room)
-    games.set(room, new GameRunner(room.onlinePlayers, room.placeId, timing, onChange))
+    games.set(room, new GameRunner(room.onlinePlayers, room.placeId, room.rules, timing, onChange))
     broadcast(room)
     broadcastRound(room)
   }
@@ -195,6 +196,13 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       const request = PlaceChoiceSchema.safeParse(data)
       if (!seat || !request.success) return
       if (seat.room.setPlace(seat.playerId, request.data.placeId)) broadcast(seat.room)
+    })
+
+    socket.on('room:rules', (data) => {
+      const { seat } = socket.data
+      const request = RulesSchema.safeParse(data)
+      if (!seat || !request.success) return
+      if (seat.room.setRules(seat.playerId, request.data)) broadcast(seat.room)
     })
 
     socket.on('room:kick', (data) => {

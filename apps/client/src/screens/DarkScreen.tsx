@@ -133,14 +133,14 @@ function ThiefTurn({ place, side, turn }: ThiefProps) {
  * Свідки тим часом позначають, що запам'ятали. Позначки допоможуть їм самим, а
  * ще в екран тицяють усі, і злодія не видно збоку.
  */
-function WitnessNotes({ place }: { place: Place }) {
+function WitnessNotes({ items }: { items: ItemId[] }) {
   const { notes, toggle } = useNotes()
   const icons = getItemIcons()
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
       <p className="mx-auto mb-3 max-w-md text-balance">{t.note}</p>
       <ul className="mx-auto grid max-w-2xl grid-cols-4 gap-2 sm:grid-cols-7">
-        {place.items.map((id) => (
+        {items.map((id) => (
           <li key={id}>
             <button
               type="button"
@@ -167,7 +167,7 @@ export function DarkScreen({ round }: { round: Dark }) {
       {round.thiefTurn ? (
         <ThiefTurn place={place} side={round.side} turn={round.thiefTurn} />
       ) : (
-        <WitnessNotes place={place} />
+        <WitnessNotes items={round.items} />
       )}
     </main>
   )

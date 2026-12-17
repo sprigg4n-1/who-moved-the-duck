@@ -1,17 +1,17 @@
 import { randomInt } from 'node:crypto'
-import type { Cell, ItemId, PlaceChoice, RoundState, TrickRequest } from '@duck/shared'
+import type { Cell, ItemId, PlaceChoice, RoundState, Rules, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
 import { createRoute } from '../scenes/route.ts'
 import { Game, type Participant } from './Game.ts'
 
 export type GameTiming = {
   roleMs: number
-  lookMs: number
+  /** Скільки триває секунда з правил кімнати. У тестах вона коротша. */
+  secondMs: number
   /** Запобіжник: злодій відволікся, і гра йде далі без нього. */
   darkMs: number
   /** Скільки триває другий погляд, якщо злодій щось змінив. */
   againMs: number
-  rebuildMs: number
   voteMs: number
   /** Скільки ще можна передумати, коли проголосували всі. */
   lastVoteMs: number
@@ -34,6 +34,7 @@ function shuffle<T>(list: T[]): T[] {
 export class GameRunner {
   readonly #game: Game
   readonly #timing: GameTiming
+  readonly #rules: Rules
   readonly #onChange: () => void
   #endsAt = 0
   #phaseTimer: NodeJS.Timeout | undefined
@@ -42,11 +43,18 @@ export class GameRunner {
   constructor(
     players: Participant[],
     place: PlaceChoice,
+    rules: Rules,
     timing: GameTiming,
     onChange: () => void,
   ) {
     const nextPlace = createRoute(place, shuffle)
-    this.#game = new Game(players, () => arrange(nextPlace()), shuffle)
+    this.#game = new Game(
+      players,
+      () => arrange(nextPlace(), rules.extraItems),
+      shuffle,
+      rules.correctToWin,
+    )
+    this.#rules = rules
     this.#timing = timing
     this.#onChange = onChange
     this.#schedule()
@@ -145,15 +153,16 @@ export class GameRunner {
   }
 
   #schedule(): void {
-    const { roleMs, lookMs, darkMs, againMs, rebuildMs, voteMs, breakMs } = this.#timing
+    const { roleMs, secondMs, darkMs, againMs, voteMs, breakMs } = this.#timing
+    const { lookSeconds, rebuildMinutes } = this.#rules
     const { phase } = this.#game
     if (phase === 'reveal') return
     const durations = {
       role: roleMs,
-      look: lookMs,
+      look: lookSeconds * secondMs,
       dark: darkMs,
       again: againMs,
-      rebuild: rebuildMs,
+      rebuild: rebuildMinutes * 60 * secondMs,
       vote: voteMs,
       break: breakMs,
     }

@@ -7,7 +7,7 @@ const { apartment, cafe, museum } = PLACES
 const SHELF_CELLS = getShelfCells(apartment)
 
 describe.each(PLACE_IDS)('arrange: %s', (id) => {
-  const getRoom = () => arrange(id).placement
+  const getRoom = () => arrange(id, 8).placement
 
   it('щоразу складає хорошу кімнату з 6 предметів на різних клітинках', () => {
     for (let i = 0; i < 30; i++) {
@@ -17,6 +17,13 @@ describe.each(PLACE_IDS)('arrange: %s', (id) => {
       expect(new Set(cells).size).toBe(MAX_PLACED)
       expect(isGoodRoom(PLACES[id], placement)).toBe(true)
     }
+  })
+
+  it.each([4, 8])('додає до набору зайвих: %i, і порядок не видає справжніх', (extraItems) => {
+    const { placement, items } = arrange(id, extraItems)
+    expect(new Set(items).size).toBe(MAX_PLACED + extraItems)
+    expect(items).toEqual(expect.arrayContaining(Object.keys(placement)))
+    expect(items).toEqual(PLACES[id].items.filter((item) => items.includes(item)))
   })
 
   it('обирає різні предмети', () => {
@@ -47,7 +54,7 @@ describe('видимість', () => {
   it('у шафі буває від 0 до 2 предметів', () => {
     const counts = new Set<number>()
     for (let i = 0; i < 40; i++) {
-      counts.add(Object.values(arrange('apartment').placement).filter(({ shelf }) => shelf !== undefined).length)
+      counts.add(Object.values(arrange('apartment', 8).placement).filter(({ shelf }) => shelf !== undefined).length)
     }
     expect([...counts].sort()).toEqual([0, 1, 2])
   })

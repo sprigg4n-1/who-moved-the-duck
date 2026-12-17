@@ -50,8 +50,14 @@ describe('getWinner', () => {
     { correctCount: 3, thiefCaught: true, winner: 'team' },
     { correctCount: 0, thiefCaught: true, winner: 'team' },
   ])('правильних $correctCount, злодія викрито: $thiefCaught -> $winner', ({ winner, ...round }) => {
-    expect(getWinner(round)).toBe(winner)
+    expect(getWinner({ ...round, correctToWin: 12 })).toBe(winner)
   })
+})
+
+it('поріг перемоги задають правила кімнати', () => {
+  const game = { correctCount: 10, thiefCaught: false }
+  expect(getWinner({ ...game, correctToWin: 10 })).toBe('team')
+  expect(getWinner({ ...game, correctToWin: 14 })).toBe('thief')
 })
 
 describe('викриття злодія', () => {

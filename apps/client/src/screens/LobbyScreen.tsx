@@ -12,6 +12,7 @@ import { LanguageButton } from '../components/LanguageButton'
 import { Photo, Portrait } from '../components/Photo'
 import { PlacePicker } from '../components/PlaceMap'
 import { RulesButton } from '../components/Rules'
+import { RulesPicker } from '../components/RulesPicker'
 import { SoundButton } from '../components/SoundButton'
 import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
@@ -72,7 +73,7 @@ function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
 }
 
 export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
-  const { setReady, setPlace, kick, start } = useRoom()
+  const { setReady, setPlace, setRules, kick, start } = useRoom()
   const goHome = useRoute((state) => state.goHome)
   const amHost = room.hostId === myId
   const amReady = room.players.some((player) => player.id === myId && player.isReady)
@@ -93,7 +94,10 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         <LanguageButton />
       </header>
 
-      <PlacePicker selected={room.placeId} onSelect={amHost ? setPlace : undefined} />
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <PlacePicker selected={room.placeId} onSelect={amHost ? setPlace : undefined} />
+        <RulesPicker rules={room.rules} onChange={amHost ? setRules : undefined} />
+      </div>
 
       <ul className="grid grid-cols-2 gap-4 pt-2 sm:grid-cols-3">
         {room.players.map((player, index) => (

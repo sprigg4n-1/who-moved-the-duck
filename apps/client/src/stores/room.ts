@@ -6,6 +6,7 @@ import type {
   Result,
   RoomError,
   RoomState,
+  Rules,
   Seat,
 } from '@duck/shared'
 import { create } from 'zustand'
@@ -39,6 +40,7 @@ type RoomStore = {
   setReady: (isReady: boolean) => void
   /** Ведучий обирає, де буде гра. */
   setPlace: (placeId: PlaceChoice) => void
+  setRules: (rules: Rules) => void
   kick: (playerId: string) => void
   start: () => void
   returnToLobby: () => void
@@ -170,6 +172,7 @@ export const useRoom = create<RoomStore>()((set, get) => {
 
     setReady: (isReady) => socket.emit('room:ready', { isReady }),
     setPlace: (placeId) => socket.emit('room:place', { placeId }),
+    setRules: (rules) => socket.emit('room:rules', rules),
     kick: (playerId) => socket.emit('room:kick', { playerId }),
     start: () => socket.emit('room:start'),
     returnToLobby: () => socket.emit('room:lobby'),

@@ -45,11 +45,20 @@ export function isGoodRoom(place: Place, placement: Placement): boolean {
   )
 }
 
-/** Де раунд і що там насправді стоїть. */
-export type Scene = { placeId: PlaceId; placement: Placement }
+/** Де раунд, що там насправді стоїть і з чого гравці обирають. */
+export type Scene = { placeId: PlaceId; placement: Placement; items: ItemId[] }
+
+/** Справжні предмети разом із зайвими. Порядок - як у місця, щоб він не видав справжніх. */
+function pickItems(place: Place, placement: Placement, extraItems: number): ItemId[] {
+  const extra = pickRandom(
+    place.items.filter((id) => !placement[id]),
+    extraItems,
+  )
+  return place.items.filter((id) => placement[id] || extra.includes(id))
+}
 
 /** Справжня розстановка нового раунду: 6 випадкових предметів із набору місця. */
-export function arrange(placeId: PlaceId): Scene {
+export function arrange(placeId: PlaceId, extraItems: number): Scene {
   const place = PLACES[placeId]
   const cells = CELLS.filter((cell) => spotAt(place, cell))
   const inWardrobe = randomInt(MAX_IN_WARDROBE + 1)
@@ -62,5 +71,5 @@ export function arrange(placeId: PlaceId): Scene {
     placement = Object.fromEntries(pickRandom(place.items, MAX_PLACED).map((id, i) => [id, spots[i]]))
     if (isGoodRoom(place, placement)) break
   }
-  return { placeId, placement }
+  return { placeId, placement, items: pickItems(place, placement, extraItems) }
 }

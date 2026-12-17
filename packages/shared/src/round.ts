@@ -101,12 +101,16 @@ export type RoundState =
       phase: 'dark'
       placeId: PlaceId
       side: Side
+      /** Набір цього раунду: справжні предмети разом із зайвими. */
+      items: ItemId[]
       /** Лише для злодія, у свідка null. */
       thiefTurn: ThiefTurn | null
     }
   | (SharedRoom & {
       phase: 'rebuild'
       endsIn: number
+      /** Набір цього раунду: справжні предмети разом із зайвими. */
+      items: ItemId[]
       heldBy: ItemPlayers
       done: string[]
       /** Був другий погляд: відновлювати треба те, що було до темряви. */
@@ -137,8 +141,8 @@ export type RoundState =
       side: Side
       /** Усі зіграні раунди по порядку. */
       rounds: PastRound[]
-      /** Правильні предмети за всі раунди. */
-      total: { correct: number; possible: number }
+      /** Правильні предмети за всі раунди й скільки треба, щоб виграти без викриття. */
+      total: { correct: number; possible: number; needed: number }
       thiefId: string
       /** Злодія викрили голосуванням. */
       isCaught: boolean

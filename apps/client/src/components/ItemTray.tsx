@@ -1,10 +1,10 @@
-import { isFull, MAX_PLACED, type Place } from '@duck/shared'
+import { isFull, type ItemId, MAX_PLACED, type Place } from '@duck/shared'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
 import { useNotes } from '../stores/notes'
 import { useHeldBy, useMyItem, usePlaced, usePlayerColors, useRound } from '../stores/round'
 
-export function ItemTray({ place }: { place: Place }) {
+export function ItemTray({ place, items }: { place: Place; items: ItemId[] }) {
   const placed = usePlaced()
   const heldBy = useHeldBy()
   const myItem = useMyItem()
@@ -43,7 +43,7 @@ export function ItemTray({ place }: { place: Place }) {
         </p>
       </div>
       <ul className="flex gap-1.5 overflow-x-auto px-3 pb-3 short:pb-2">
-        {place.items.map((id) => {
+        {items.map((id) => {
           const isPlaced = placed[id] !== undefined
           const isMine = myItem === id
           const holder = heldBy[id]

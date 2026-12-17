@@ -19,10 +19,9 @@ registerRooms(io, {
   seatHoldMs: SEAT_HOLD_MS,
   timing: {
     roleMs: 6_000,
-    lookMs: 15_000,
+    secondMs: 1_000,
     darkMs: 60_000,
     againMs: 7_000,
-    rebuildMs: 180_000,
     voteMs: 45_000,
     lastVoteMs: 5_000,
     breakMs: 8_000,

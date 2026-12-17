@@ -1,5 +1,6 @@
 import {
   type Cell,
+  DEFAULT_RULES,
   type Footprint,
   getCorrectItems,
   getVotesNeeded,
@@ -54,8 +55,10 @@ export class Game {
   #phase: Phase = 'role'
   #number = 1
   #place!: Place
+  #items!: ItemId[]
   #actual!: Placement
   readonly #arrange: () => Scene
+  readonly #correctToWin: number
   readonly #players: RoundPlayer[]
   readonly #thief: RoundPlayer
   readonly #shuffle: Shuffle
@@ -74,8 +77,14 @@ export class Game {
   #winner: Winner | null = null
   #isSkipped = false
 
-  constructor(participants: Participant[], arrange: () => Scene, shuffle: Shuffle) {
+  constructor(
+    participants: Participant[],
+    arrange: () => Scene,
+    shuffle: Shuffle,
+    correctToWin: number = DEFAULT_RULES.correctToWin,
+  ) {
     this.#arrange = arrange
+    this.#correctToWin = correctToWin
     this.#setScene()
     this.#shuffle = shuffle
     const prints = getPrints(participants.map(({ avatar }) => avatar))
@@ -136,7 +145,14 @@ export class Game {
       return true
     }
 
-    const trick = resolveTrick(this.#place, this.#actual, side, request, this.#shuffle)
+    const trick = resolveTrick(
+      this.#place,
+      this.#items,
+      this.#actual,
+      side,
+      request,
+      this.#shuffle,
+    )
     if (!trick) return false
     this.#trick = trick
     const touched = getTouchedCells(this.#actual, trick)
@@ -166,7 +182,7 @@ export class Game {
   /** Гравець тримає щонайбільше один предмет, а чужий взяти не може. */
   hold(playerId: string, item: ItemId): boolean {
     if (!this.#canAct(playerId, 'rebuild')) return false
-    if (!this.#place.items.includes(item)) return false
+    if (!this.#items.includes(item)) return false
     const holder = this.#heldBy[item]
     if (holder && holder !== playerId) return false
     if (!this.#placed[item] && isFull(this.#placed)) return false
@@ -284,6 +300,7 @@ export class Game {
           phase: 'dark',
           placeId,
           side,
+          items: this.#items,
           thiefTurn: this.isThiefTurn(playerId) ? this.#getThiefTurn() : null,
         }
       case 'rebuild':
@@ -291,6 +308,7 @@ export class Game {
           ...shared,
           phase: 'rebuild',
           endsIn,
+          items: this.#items,
           heldBy: this.#heldBy,
           done: [...this.#done],
           wasChanged: this.#trick !== null,
@@ -348,13 +366,15 @@ export class Game {
     return {
       correct: count(this.#past.map(({ correct }) => correct)),
       possible: count(this.#past.map(({ actual }) => actual)),
+      needed: this.#correctToWin,
     }
   }
 
   #setScene(): void {
-    const { placeId, placement } = this.#arrange()
+    const { placeId, placement, items } = this.#arrange()
     this.#place = PLACES[placeId]
     this.#actual = placement
+    this.#items = items
   }
 
   /** Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось. */
@@ -383,6 +403,7 @@ export class Game {
     // Переможця визначаємо один раз: хто вийде під час розв'язки, того вже не змінить.
     this.#winner = getWinner({
       correctCount: this.#getTotal().correct,
+      correctToWin: this.#correctToWin,
       thiefCaught: this.#isCaught,
     })
     this.#phase = 'reveal'

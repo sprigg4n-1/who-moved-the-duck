@@ -213,7 +213,9 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
           )}
           {hasTabs && winner && (
             <p className="font-bold text-sticker">
-              {texts.reveal.total(total.correct, total.possible)}
+              {round.isCaught
+                ? texts.reveal.total(total.correct, total.possible)
+                : texts.reveal.totalOf(total.correct, total.possible, total.needed)}
             </p>
           )}
           {!isOver && rounds.length > 1 && (

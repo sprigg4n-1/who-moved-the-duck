@@ -1,6 +1,7 @@
 import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { RoundState, TrickRequest } from './round.ts'
+import type { Rules } from './rules.ts'
 import type { Cell, ItemId } from './types.ts'
 
 export type RoomError = 'not-found' | 'full' | 'avatar-taken' | 'invalid'
@@ -24,6 +25,8 @@ export type ClientToServerEvents = {
   'room:ready': (data: { isReady: boolean }) => void
   /** Ведучий обирає місце, поки всі в лобі. */
   'room:place': (data: { placeId: PlaceChoice }) => void
+  /** Ведучий змінює правила, теж лише в лобі. */
+  'room:rules': (rules: Rules) => void
   'room:kick': (data: { playerId: string }) => void
   'room:start': () => void
   /** Ведучий повертає всіх у лобі після розв'язки. */

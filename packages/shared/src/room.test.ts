@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { canStart, type Player, type RoomState } from './room.ts'
+import { DEFAULT_RULES } from './rules.ts'
 
 const player = (id: string, change: Partial<Player> = {}): Player => ({
   id,
@@ -15,6 +16,7 @@ const room = (players: Player[], change: Partial<RoomState> = {}): RoomState => 
   phase: 'lobby',
   hostId: 'a',
   placeId: 'apartment',
+  rules: DEFAULT_RULES,
   minPlayers: 4,
   players,
   ...change,

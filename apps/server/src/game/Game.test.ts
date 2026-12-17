@@ -1,4 +1,4 @@
-import type { Cell, ItemId, Placement, RoundState } from '@duck/shared'
+import { type Cell, type ItemId, type Placement, PLACES, type RoundState } from '@duck/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Game, type Participant } from './Game.ts'
 
@@ -9,7 +9,7 @@ const PLAYERS = ['a', 'b', 'c', 'd', 'e', 'f'].map(
 const FREE: Cell[] = [0, 1, 2, 3, 4, 5].map((col) => ({ col, row: 3 }))
 const actual: Placement = { ball: { col: 0, row: 0 } }
 
-const inApartment = (placement: Placement) => () => ({ placeId: 'apartment', placement }) as const
+const inApartment = (placement: Placement) => () => ({ placeId: 'apartment' as const, placement, items: [...PLACES.apartment.items] })
 
 let round: Game
 const view = () => {
@@ -70,6 +70,15 @@ describe('Game', () => {
   it('предмет з іншого місця взяти не можна', () => {
     expect(round.hold('a', 'crab')).toBe(false)
     expect(round.hold('a', 'duck')).toBe(true)
+  })
+
+  it('предмета поза набором раунду взяти не можна, і в наборі його не видно', () => {
+    const items: ItemId[] = ['ball', 'cake', 'duck']
+    round = new Game(PLAYERS, () => ({ ...inApartment(actual)(), items }), (list) => list)
+    for (let i = 0; i < 3; i++) round.nextPhase()
+    expect(view().items).toEqual(items)
+    expect(round.hold('a', 'pie')).toBe(false)
+    expect(round.hold('a', 'cake')).toBe(true)
   })
 
   it('прибраний предмет втрачає мітку', () => {
@@ -211,7 +220,7 @@ describe('ролі та голосування', () => {
     }
     expect(play([4, 4, 4])).toMatchObject({
       winner: 'team',
-      total: { correct: 12, possible: 12 },
+      total: { correct: 12, possible: 12, needed: 12 },
       isCaught: false,
     })
     expect(reveal().rounds.map(({ correct }) => correct.length)).toEqual([4, 4, 4])
@@ -344,6 +353,7 @@ describe('темрява', () => {
       phase: 'dark',
       placeId: 'apartment',
       side: 'north',
+      items: PLACES.apartment.items,
       thiefTurn: null,
     })
   })

@@ -5,6 +5,7 @@ import {
   type PlaceChoice,
   type Print,
   type Role,
+  type RuleId,
   type Side,
 } from '@duck/shared'
 import type { RoomProblem } from '../stores/room'
@@ -22,10 +23,10 @@ export type Texts = {
   }
   rules: {
     title: string
-    look: string
+    look: (seconds: number) => string
     thief: string
     rebuild: string
-    vote: string
+    vote: (correct: number, total: number) => string
     close: string
   }
   profile: {
@@ -68,6 +69,20 @@ export type Texts = {
     change: string
     choose: string
     back: string
+  }
+  /** Правила, які ведучий змінює в лобі. */
+  roomRules: {
+    label: string
+    usual: string
+    title: string
+    hint: string
+    names: Record<RuleId, string>
+    /** Напис на кнопці варіанта. */
+    values: Record<RuleId, (value: number) => string>
+    /** Змінене правило в рядку лобі. */
+    short: Record<RuleId, (value: number) => string>
+    reset: string
+    done: string
   }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
@@ -126,6 +141,7 @@ export type Texts = {
     actual: string
     correct: (count: number, total: number) => string
     total: (count: number, total: number) => string
+    totalOf: (count: number, total: number, needed: number) => string
     round: (round: number) => string
     score: (round: number, count: number, total: number) => string
     teamWins: string
@@ -222,10 +238,12 @@ export const uk: Texts = {
   },
   rules: {
     title: 'Як грати',
-    look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку. Якщо є шафа, зазирни й у неї: там теж може щось стояти.',
+    look: (seconds) =>
+      `Запам’ятай кімнату за ${seconds} секунд. Ти бачиш її лише зі свого боку. Якщо є шафа, зазирни й у неї: там теж може щось стояти.`,
     thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити й лишити слід. Такий самий слід є ще в когось.',
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
-    vote: 'Проголосуйте, хто злодій. Є 3 раунди. Щоб виграти, викрийте його або поставте правильно 12 предметів із 18.',
+    vote: (correct, total) =>
+      `Проголосуйте, хто злодій. Є 3 раунди. Щоб виграти, викрийте його або поставте правильно ${correct} предметів із ${total}.`,
     close: 'Зрозуміло',
   },
   profile: {
@@ -294,6 +312,32 @@ export const uk: Texts = {
     change: 'Змінити',
     choose: 'Обрати місце',
     back: 'Назад',
+  },
+  roomRules: {
+    label: 'Правила',
+    usual: 'звичайні',
+    title: 'Правила кімнати',
+    hint: 'Більше часу й менше зайвого - легше свідкам, навпаки - злодієві',
+    names: {
+      lookSeconds: 'Погляд на кімнату',
+      rebuildMinutes: 'Час на відновлення',
+      extraItems: 'Зайвих предметів у наборі',
+      correctToWin: 'Правильних предметів для перемоги',
+    },
+    values: {
+      lookSeconds: (value) => `${value} с`,
+      rebuildMinutes: (value) => `${value} хв`,
+      extraItems: (value) => `${value}`,
+      correctToWin: (value) => `${value} з 18`,
+    },
+    short: {
+      lookSeconds: (value) => `погляд ${value} с`,
+      rebuildMinutes: (value) => `відновлення ${value} хв`,
+      extraItems: (value) => `зайвих ${value}`,
+      correctToWin: (value) => `перемога ${value} з 18`,
+    },
+    reset: 'Звичайні',
+    done: 'Готово',
   },
   playerLeft: (name) => `${name} більше не грає`,
   role: {
@@ -373,6 +417,7 @@ export const uk: Texts = {
     actual: 'Як було',
     correct: (count, total) => `Правильно ${count} з ${total}`,
     total: (count, total) => `За всю гру правильно ${count} з ${total}`,
+    totalOf: (count, total, needed) => `Правильно ${count} з ${total}, треба було ${needed}`,
     round: (round) => `Раунд ${round}`,
     score: (round, count, total) => `Раунд ${round}: ${count}/${total}`,
     teamWins: 'Справу розкрито',

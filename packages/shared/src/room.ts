@@ -1,4 +1,5 @@
 import type { PlaceChoice } from './places.ts'
+import type { Rules } from './rules.ts'
 
 export const MAX_PLAYERS = 6
 export const NAME_MIN = 2
@@ -37,6 +38,8 @@ export type RoomState = {
   hostId: string
   /** Де буде гра. Обирає ведучий. */
   placeId: PlaceChoice
+  /** Правила, які обрав ведучий. */
+  rules: Rules
   players: Player[]
   minPlayers: number
 }

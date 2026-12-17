@@ -1,9 +1,11 @@
+import { DEFAULT_RULES, MAX_PLACED, ROUNDS } from '@duck/shared'
 import { type ReactNode, useState } from 'react'
 import { Avatar } from '../avatars/Avatar'
 import { AVATAR_COLOR } from '../avatars/colors'
 import { Mask } from '../avatars/Mask'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
+import { useRoom } from '../stores/room'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 
@@ -70,9 +72,10 @@ function Card({ isDark = false, picture, text }: { isDark?: boolean; picture: Re
   )
 }
 
-/** Кнопка «Як грати» разом із вікном, яке вона відкриває. */
+/** Кнопка «Як грати» разом із вікном. У кімнаті числа в тексті - з її правил. */
 export function RulesButton({ className }: { className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
+  const rules = useRoom(({ view }) => (view.kind === 'inside' ? view.room.rules : DEFAULT_RULES))
   const close = () => setIsOpen(false)
   const { title, look, thief, rebuild, vote, close: closeLabel } = texts.rules
 
@@ -88,10 +91,10 @@ export function RulesButton({ className }: { className?: string }) {
             {title}
           </h2>
           <ol className="flex flex-col gap-3">
-            <Card picture={<OwnSide />} text={look} />
+            <Card picture={<OwnSide />} text={look(rules.lookSeconds)} />
             <Card isDark picture={<Masked />} text={thief} />
             <Card picture={<MarkedDuck />} text={rebuild} />
-            <Card picture={<Suspects />} text={vote} />
+            <Card picture={<Suspects />} text={vote(rules.correctToWin, ROUNDS * MAX_PLACED)} />
           </ol>
           <Button onClick={close} className="mt-5 w-full">
             {closeLabel}

@@ -3,9 +3,6 @@ import { ITEM_IDS, type ItemId, isSameCell, type Placement } from './types.ts'
 /** Найбільше раундів у грі. Якщо злодія викрито, вона закінчується раніше. */
 export const ROUNDS = 3
 
-/** Скільки предметів за всі раунди має стояти правильно, щоб команда виграла й без викриття. */
-export const CORRECT_TO_WIN = 12
-
 export type Winner = 'team' | 'thief'
 
 /** Предмети, які команда поставила в ті самі клітинки, що й насправді. */
@@ -17,9 +14,11 @@ export function getCorrectItems(placed: Placement, actual: Placement): ItemId[] 
   })
 }
 
+type Outcome = { correctCount: number; correctToWin: number; thiefCaught: boolean }
+
 /** Хто виграв гру. correctCount - сума за всі раунди. */
-export function getWinner(game: { correctCount: number; thiefCaught: boolean }): Winner {
-  return game.correctCount >= CORRECT_TO_WIN || game.thiefCaught ? 'team' : 'thief'
+export function getWinner({ correctCount, correctToWin, thiefCaught }: Outcome): Winner {
+  return correctCount >= correctToWin || thiefCaught ? 'team' : 'thief'
 }
 
 /**

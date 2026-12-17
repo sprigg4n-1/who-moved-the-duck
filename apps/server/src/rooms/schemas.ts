@@ -8,6 +8,7 @@ import {
   NAME_MIN,
   PLACE_CHOICES,
   ROWS,
+  RULE_OPTIONS,
 } from '@duck/shared'
 import { z } from 'zod'
 
@@ -27,6 +28,12 @@ export const JoinSchema = z.object({ code: CodeSchema, profile: ProfileSchema })
 export const ResumeSchema = z.object({ code: CodeSchema, token: z.uuid() })
 export const ReadySchema = z.object({ isReady: z.boolean() })
 export const PlaceChoiceSchema = z.object({ placeId: z.enum(PLACE_CHOICES) })
+export const RulesSchema = z.object({
+  lookSeconds: z.literal(RULE_OPTIONS.lookSeconds),
+  rebuildMinutes: z.literal(RULE_OPTIONS.rebuildMinutes),
+  extraItems: z.literal(RULE_OPTIONS.extraItems),
+  correctToWin: z.literal(RULE_OPTIONS.correctToWin),
+})
 export const KickSchema = z.object({ playerId: z.uuid() })
 
 const index = (count: number) => z.number().int().min(0).max(count - 1)

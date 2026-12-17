@@ -4,6 +4,7 @@ import {
   AVATAR_IDS,
   type ClientToServerEvents,
   type ClosedReason,
+  DEFAULT_RULES,
   type Profile,
   type Result,
   type Role,
@@ -24,10 +25,9 @@ type Client = Socket<ServerToClientEvents, ClientToServerEvents>
 const SEAT_HOLD_MS = 150
 const TIMING = {
   roleMs: 50,
-  lookMs: 100,
+  secondMs: 6,
   darkMs: 300,
   againMs: 150,
-  rebuildMs: 1000,
   voteMs: 800,
   lastVoteMs: 100,
   breakMs: 100,
@@ -199,6 +199,30 @@ describe('лобі', () => {
     expect(PLACE_IDS).toContain((host.seen.round as { placeId: PlaceId }).placeId)
   })
 
+  it('правила змінює лише ведучий, і гра йде за ними', async () => {
+    const host = await createRoom()
+    const guest = await joinRoom(host.seat.room.code, 1)
+    const rules = { lookSeconds: 10, rebuildMinutes: 2, extraItems: 4, correctToWin: 14 } as const
+    expect(host.seat.room.rules).toEqual(DEFAULT_RULES)
+    guest.socket.emit('room:rules', rules)
+    await guest.socket.emitWithAck('room:peek', { code: host.seat.room.code })
+    // Чужого числа сервер не приймає навіть від ведучого.
+    host.socket.emit('room:rules', { ...rules, lookSeconds: 99 } as never)
+    host.socket.emit('room:ready', { isReady: true })
+    await vi.waitFor(() => expect(guest.seen.room?.players[0].isReady).toBe(true))
+    expect(guest.seen.room?.rules).toEqual(DEFAULT_RULES)
+
+    host.socket.emit('room:rules', rules)
+    await vi.waitFor(() => expect(guest.seen.room?.rules).toEqual(rules))
+    guest.socket.emit('room:ready', { isReady: true })
+    await vi.waitFor(() => expect(host.seen.room?.players.every((p) => p.isReady)).toBe(true))
+    host.socket.emit('room:start')
+    await vi.waitFor(() => expect(guest.seen.round?.phase).toBe('look'))
+    expect((guest.seen.round as { endsIn: number }).endsIn).toBeLessThanOrEqual(10 * TIMING.secondMs)
+    await vi.waitFor(() => expect(guest.seen.round?.phase).toBe('dark'))
+    expect((guest.seen.round as { items: string[] }).items).toHaveLength(10)
+  })
+
   it('прибрати гравця може лише ведучий', async () => {
     const host = await createRoom()
     const guest = await joinRoom(host.seat.room.code, 1)
@@ -325,7 +349,8 @@ describe('раунд', () => {
     host.socket.emit('round:open-wardrobe')
     await vi.waitFor(() => expect(opened).toHaveBeenCalled())
     expect(opened.mock.calls[0][0].phase).toBe('look')
-    expect(other).not.toHaveBeenCalled()
+    // Погляд міг уже скінчитися, тому дивимося на фази: нового погляду гість не отримав.
+    expect(other.mock.calls.map(([round]) => round.phase)).not.toContain('look')
   })
 
   /** Злодій пробує підкинути зайвий предмет у кожну клітинку: спрацює перша вільна. */
@@ -355,7 +380,7 @@ describe('раунд', () => {
     const dark = seen.filter((round) => round.phase === 'dark')
     expect(dark.length).toBeGreaterThan(0)
     for (const round of dark) {
-      expect(Object.keys(round).sort()).toEqual(['phase', 'placeId', 'side', 'thiefTurn'])
+      expect(Object.keys(round).sort()).toEqual(['items', 'phase', 'placeId', 'side', 'thiefTurn'])
       expect(round).toMatchObject({ thiefTurn: null })
     }
   })

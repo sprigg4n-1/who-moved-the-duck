@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto'
 import {
   type AvatarId,
   canStart,
+  DEFAULT_RULES,
   MAX_PLAYERS,
   type PlaceChoice,
   type Player,
   type Profile,
   type RoomError,
   type RoomState,
+  type Rules,
 } from '@duck/shared'
 
 /** token знає лише сам гравець, тому в RoomState він не потрапляє. */
@@ -20,6 +22,7 @@ export class Room {
   #members: Member[] = []
   #hostId = ''
   #placeId: PlaceChoice = 'apartment'
+  #rules = DEFAULT_RULES
   #phase: RoomState['phase'] = 'lobby'
 
   constructor(code: string, minPlayers: number) {
@@ -88,6 +91,16 @@ export class Room {
     return true
   }
 
+  get rules(): Rules {
+    return this.#rules
+  }
+
+  setRules(byId: string, rules: Rules): boolean {
+    if (byId !== this.#hostId || this.#phase !== 'lobby') return false
+    this.#rules = rules
+    return true
+  }
+
   /** Якщо вийшов ведучий, ним стає наступний гравець, найкраще - той, хто на зв'язку. */
   remove(playerId: string): void {
     this.#members = this.#members.filter((member) => member.id !== playerId)
@@ -135,6 +148,7 @@ export class Room {
       phase: this.#phase,
       hostId: this.#hostId,
       placeId: this.#placeId,
+      rules: this.#rules,
       players: this.#members.map(({ token: _secret, ...player }) => player),
       minPlayers: this.#minPlayers,
     }

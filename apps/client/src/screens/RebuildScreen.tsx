@@ -51,7 +51,7 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
           <BuildScene />
         </RoomCanvas>
       </div>
-      <ItemTray place={PLACES[round.placeId]} />
+      <ItemTray place={PLACES[round.placeId]} items={round.items} />
     </main>
   )
 }
