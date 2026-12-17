@@ -4,7 +4,8 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "npm run dev -w @duck/client",
-    "build": "npm run build -w @duck/client",
-    "lint": "npm run lint -w @duck/client"
+    "build": "npm run typecheck -w @duck/shared && npm run build -w @duck/client",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
   }
 }

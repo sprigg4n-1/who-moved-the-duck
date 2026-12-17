@@ -1,6 +1,7 @@
+import { type Cell, isSameCell } from '@duck/shared'
 import { getGhostModel } from '../items/model'
 import { canPlace, usePlacement } from '../stores/placement'
-import { CELLS, type Cell, isSameCell } from './grid'
+import { CELLS } from './grid'
 import { spotAt } from './surfaces'
 
 /** Підсвічує вільні клітинки, а під мишкою показує, як стоятиме обраний предмет. */

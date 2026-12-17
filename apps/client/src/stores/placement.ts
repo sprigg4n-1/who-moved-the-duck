@@ -1,12 +1,9 @@
+import { type Cell, isSameCell, type ItemId, MAX_PLACED, type Placement } from '@duck/shared'
 import { create } from 'zustand'
-import { type ItemId, MAX_PLACED } from '../items/items'
-import { type Cell, isSameCell } from '../room/grid'
 import { spotAt } from '../room/surfaces'
 
-type Placed = Partial<Record<ItemId, Cell>>
-
-type Placement = {
-  placed: Placed
+type PlacementStore = {
+  placed: Placement
   selected: ItemId | null
   /** Обирає предмет у наборі або в кімнаті. Повторний натиск знімає вибір. */
   select: (id: ItemId) => void
@@ -17,15 +14,15 @@ type Placement = {
 }
 
 /** Чи можна поставити предмет: клітинка вільна і там є на чому стояти. */
-export function canPlace(placed: Placed, cell: Cell): boolean {
+export function canPlace(placed: Placement, cell: Cell): boolean {
   return spotAt(cell) !== null && !Object.values(placed).some((taken) => isSameCell(taken, cell))
 }
 
-export function isFull(placed: Placed): boolean {
+export function isFull(placed: Placement): boolean {
   return Object.keys(placed).length >= MAX_PLACED
 }
 
-export const usePlacement = create<Placement>()((set) => ({
+export const usePlacement = create<PlacementStore>()((set) => ({
   placed: {},
   selected: null,
 

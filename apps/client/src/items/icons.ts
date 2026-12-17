@@ -1,5 +1,5 @@
 import { AmbientLight, DirectionalLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
-import { ITEM_IDS, type ItemId } from './items'
+import { ITEM_IDS, type ItemId } from '@duck/shared'
 import { createItemModel } from './model'
 
 const SIZE = 144

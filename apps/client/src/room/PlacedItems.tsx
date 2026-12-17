@@ -1,11 +1,10 @@
+import { type Cell, ITEM_IDS, type ItemId } from '@duck/shared'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
-import { ITEM_IDS, type ItemId } from '../items/items'
 import { createItemModel } from '../items/model'
 import { usePlacement } from '../stores/placement'
 import { resetCursor, showPointer } from './cursor'
-import type { Cell } from './grid'
 import { spotAt } from './surfaces'
 import { isTap } from './tap'
 

@@ -1,4 +1,4 @@
-import type { ItemId } from '../items/items'
+import type { ItemId } from '@duck/shared'
 
 export type Texts = {
   title: string

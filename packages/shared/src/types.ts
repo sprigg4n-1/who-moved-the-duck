@@ -1,0 +1,32 @@
+/** Набір предметів квартири. Які з них справжні, знає лише сервер. */
+export const ITEM_IDS = [
+  'ball',
+  'basket',
+  'bucket',
+  'cactus',
+  'cake',
+  'chicken',
+  'duck',
+  'guitar',
+  'lamp',
+  'penguin',
+  'pie',
+  'snowman',
+  'vase',
+  'violin',
+] as const
+
+export type ItemId = (typeof ITEM_IDS)[number]
+
+/** Найбільше предметів, які можуть одночасно стояти в кімнаті. */
+export const MAX_PLACED = 6
+
+/** Клітинка підлоги: col росте із заходу на схід, row - з півночі на південь. */
+export type Cell = { col: number; row: number }
+
+export function isSameCell(a: Cell, b: Cell): boolean {
+  return a.col === b.col && a.row === b.row
+}
+
+/** Розстановка: який предмет у якій клітинці. Чого немає в кімнаті, того немає і тут. */
+export type Placement = Partial<Record<ItemId, Cell>>

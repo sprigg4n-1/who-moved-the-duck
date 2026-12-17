@@ -1,4 +1,5 @@
-import { type Cell, cellToWorld } from './grid'
+import type { Cell } from '@duck/shared'
+import { cellToWorld } from './grid'
 import { SOFA, TABLE, WARDROBE } from './surfaces'
 
 type Vec3 = [x: number, y: number, z: number]

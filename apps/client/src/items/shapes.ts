@@ -1,4 +1,4 @@
-import type { ItemId } from './items'
+import type { ItemId } from '@duck/shared'
 
 type Vec3 = [x: number, y: number, z: number]
 

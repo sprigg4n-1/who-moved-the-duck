@@ -1,6 +1,6 @@
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
-import { ITEM_IDS, MAX_PLACED } from '../items/items'
+import { ITEM_IDS, MAX_PLACED } from '@duck/shared'
 import { isFull, usePlacement } from '../stores/placement'
 
 export function ItemTray() {

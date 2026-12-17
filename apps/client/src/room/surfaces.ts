@@ -1,4 +1,5 @@
-import { type Cell, cellToWorld, isSameCell, worldToCell } from './grid'
+import { type Cell, isSameCell } from '@duck/shared'
+import { cellToWorld, worldToCell } from './grid'
 
 type Vec3 = [x: number, y: number, z: number]
 

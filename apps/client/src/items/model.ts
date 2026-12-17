@@ -8,7 +8,7 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three'
-import type { ItemId } from './items'
+import type { ItemId } from '@duck/shared'
 import { type Part, SHAPES } from './shapes'
 
 function createGeometry(part: Part): BufferGeometry {
