@@ -1,17 +1,8 @@
-import type { AvatarId, Placement } from '@duck/shared'
+import type { AvatarId } from '@duck/shared'
 import { Photo, Portrait } from '../components/Photo'
 import { RoomCanvas } from '../room/RoomCanvas'
+import { SHOWCASE } from '../room/showcase'
 import { StillScene } from '../room/StillScene'
-
-/** Вигадана розстановка для краси. З раундами вона не пов'язана. */
-const SHOWCASE: Placement = {
-  duck: { col: 0, row: 1 },
-  cake: { col: 3, row: 2 },
-  cactus: { col: 5, row: 0 },
-  guitar: { col: 1, row: 0 },
-  snowman: { col: 1, row: 3 },
-  ball: { col: 5, row: 3 },
-}
 
 /** Де кнопка кожного фото, у відсотках дошки. Між ними натягнуто нитку. */
 const SUSPECTS: { avatar: AvatarId; x: number; y: number }[] = [
@@ -38,7 +29,7 @@ export function HomeBoard({ className = '' }: { className?: string }) {
       </svg>
       <div className="absolute inset-0">
         <RoomCanvas placeId="apartment" isSpinning>
-          <StillScene placement={SHOWCASE} />
+          <StillScene placement={SHOWCASE.apartment} />
         </RoomCanvas>
       </div>
       {SUSPECTS.map(({ avatar, x, y }, index) => (

@@ -60,6 +60,15 @@ export type Texts = {
     waitingForHost: string
     everyoneReady: string
   }
+  /** Мапа: де сталася крадіжка. */
+  map: {
+    title: string
+    levels: Record<PlaceChoice, string>
+    notes: Record<PlaceChoice, string>
+    change: string
+    choose: string
+    back: string
+  }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
   prints: Record<Print, string>
@@ -272,6 +281,19 @@ export const uk: Texts = {
     waitingFor: (names) => `Чекаємо: ${names.join(', ')}`,
     waitingForHost: 'Усі на місці. Чекаємо на ведучого',
     everyoneReady: 'Усі на місці',
+  },
+  map: {
+    title: 'Де сталася крадіжка?',
+    levels: { apartment: 'легко', cafe: 'середньо', museum: 'складно', random: 'як пощастить' },
+    notes: {
+      apartment: 'Тут усе на видноті. Майже',
+      cafe: 'За стійкою щось ховають. Омар усе бачив, але мовчить',
+      museum: 'Руками не чіпати! Злодій цієї таблички не читав',
+      random: 'Щораунду інше місце. Яке саме, не знає навіть злодій',
+    },
+    change: 'Змінити',
+    choose: 'Обрати місце',
+    back: 'Назад',
   },
   playerLeft: (name) => `${name} більше не грає`,
   role: {

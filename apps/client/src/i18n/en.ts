@@ -109,6 +109,19 @@ export const en: Texts = {
     waitingForHost: 'Everyone is ready. Waiting for the host',
     everyoneReady: 'Everyone is ready',
   },
+  map: {
+    title: 'Where did it happen?',
+    levels: { apartment: 'easy', cafe: 'medium', museum: 'hard', random: 'try your luck' },
+    notes: {
+      apartment: 'Everything is in plain sight. Almost',
+      cafe: 'Something is hidden behind the counter. The lobster saw it all and says nothing',
+      museum: 'Do not touch the exhibits! The thief never read the sign',
+      random: 'A new place every round. Not even the thief knows which',
+    },
+    change: 'Change',
+    choose: 'Choose place',
+    back: 'Back',
+  },
   playerLeft: (name) => `${name} left the game`,
   role: {
     stamp: 'Top secret',

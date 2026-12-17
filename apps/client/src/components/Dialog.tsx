@@ -1,9 +1,17 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 
-type Props = { label: string; onCancel: () => void; children: ReactNode }
+const LOOK = { paper: 'max-w-sm bg-paper', board: 'max-w-4xl border-4 border-paper cork short:py-2.5' }
+
+type Props = {
+  label: string
+  /** paper - аркуш, board - широка коркова дошка. */
+  look?: keyof typeof LOOK
+  onCancel: () => void
+  children: ReactNode
+}
 
 /** Вікно поверх екрана. Esc закриває його, а решта сторінки поки недоступна. */
-export function Dialog({ label, onCancel, children }: Props) {
+export function Dialog({ label, look = 'paper', onCancel, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -21,7 +29,7 @@ export function Dialog({ label, onCancel, children }: Props) {
         // Esc у вкладеному вікні закриває лише його.
         if (event.target === event.currentTarget) onCancel()
       }}
-      className="m-auto w-full max-w-sm rounded-2xl bg-paper p-5 text-left text-ink backdrop:bg-ink/60 motion-safe:animate-appear"
+      className={`m-auto w-full rounded-2xl p-5 text-left text-ink backdrop:bg-ink/60 motion-safe:animate-appear ${LOOK[look]}`}
     >
       {children}
     </dialog>

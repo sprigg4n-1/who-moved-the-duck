@@ -32,14 +32,19 @@ function normalize(angle: number): number {
   return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
-type CameraProps = { side: Side; onlyOwnSide: boolean; isFacingSide: boolean }
+type CameraProps = { side: Side; onlyOwnSide: boolean; isFacingSide: boolean; isClose: boolean }
 
-function Camera({ side, onlyOwnSide, isFacingSide }: CameraProps) {
+function Camera({ side, onlyOwnSide, isFacingSide, isClose }: CameraProps) {
   const aspect = useThree(({ size }) => size.width / size.height)
   const center = SIDE_ANGLE[side]
   const start = useMemo(
-    () => cameraPosition(isFacingSide ? center : center + FREE_SHIFT, START_TILT, DISTANCE),
-    [center, isFacingSide],
+    () =>
+      cameraPosition(
+        isFacingSide ? center : center + FREE_SHIFT,
+        START_TILT,
+        isClose ? LOOK.minDistance : DISTANCE,
+      ),
+    [center, isFacingSide, isClose],
   )
 
   // М'який край: що ближче до межі свого боку, то повільніше крутиться камера.
@@ -102,6 +107,8 @@ type Props = { placeId: PlaceId; children: ReactNode } & (
       onlyOwnSide?: boolean
       /** Спершу дивитися просто зі свого боку, а не трохи збоку. */
       isFacingSide?: boolean
+      /** Ближче до кімнати: для маленьких фото. */
+      isClose?: boolean
     }
   | { isSpinning: true }
 )
@@ -117,6 +124,7 @@ export function RoomCanvas({ placeId, children, ...view }: Props) {
           side={view.side}
           onlyOwnSide={view.onlyOwnSide ?? false}
           isFacingSide={view.isFacingSide ?? false}
+          isClose={view.isClose ?? false}
         />
       )}
       <ambientLight intensity={1.4} />
