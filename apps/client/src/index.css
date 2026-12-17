@@ -6,9 +6,55 @@
   --color-ink: #2b2118;
   --color-thread: #e5383b;
   --color-sticker: #ffd166;
+  --color-night: #1f2a44;
+
+  --animate-flash-in: flash-in 700ms ease-out both;
+  --animate-flash-out: flash-out 1400ms ease-in-out both;
+  --animate-fade-from-night: fade-from-night 600ms ease-out both;
 }
 
 body {
   background: var(--color-cork);
   color: var(--color-ink);
+}
+
+/* Спалах камери на початку погляду. */
+@keyframes flash-in {
+  from {
+    background: white;
+    opacity: 1;
+  }
+  to {
+    background: white;
+    opacity: 0;
+  }
+}
+
+/* Спалах і темрява, коли погляд закінчився. */
+@keyframes flash-out {
+  0% {
+    background: white;
+    opacity: 1;
+  }
+  35%,
+  60% {
+    background: var(--color-night);
+    opacity: 1;
+  }
+  100% {
+    background: var(--color-night);
+    opacity: 0;
+  }
+}
+
+/* Без спалахів: для тих, хто просить менше руху. */
+@keyframes fade-from-night {
+  from {
+    background: var(--color-night);
+    opacity: 1;
+  }
+  to {
+    background: var(--color-night);
+    opacity: 0;
+  }
 }

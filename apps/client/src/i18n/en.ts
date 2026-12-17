@@ -18,6 +18,20 @@ export const en: Texts = {
     vase: 'Vase',
     violin: 'Violin',
   },
+  start: {
+    rules: 'Memorise the room in 15 seconds. Then put everything back.',
+    button: 'Start',
+  },
+  look: { side: (side) => `Your side: ${side}` },
+  rebuild: { done: 'Done' },
+  reveal: {
+    yours: 'Your version',
+    actual: 'What it was',
+    correct: (count, total) => `${count} of ${total} correct`,
+    teamWins: 'Case solved',
+    thiefWins: 'The thief got away',
+    again: 'Play again',
+  },
   tray: {
     label: 'Items',
     pickItem: 'Pick an item',

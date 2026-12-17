@@ -11,6 +11,8 @@ type PlacementStore = {
   place: (cell: Cell) => void
   /** Прибирає обраний предмет із кімнати. */
   remove: () => void
+  /** Порожня кімната для нового раунду. */
+  reset: () => void
 }
 
 /** Чи можна поставити предмет: клітинка вільна і там є на чому стояти. */
@@ -25,6 +27,8 @@ export function isFull(placed: Placement): boolean {
 export const usePlacement = create<PlacementStore>()((set) => ({
   placed: {},
   selected: null,
+
+  reset: () => set({ placed: {}, selected: null }),
 
   select: (id) =>
     set(({ placed, selected }) => {

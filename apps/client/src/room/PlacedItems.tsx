@@ -5,6 +5,7 @@ import type { Group } from 'three'
 import { createItemModel } from '../items/model'
 import { usePlacement } from '../stores/placement'
 import { resetCursor, showPointer } from './cursor'
+import { prefersLessMotion } from './motion'
 import { spotAt } from './surfaces'
 import { isTap } from './tap'
 
@@ -14,8 +15,6 @@ const GRAVITY = 18
 const BOUNCE = 0.35
 const MIN_SPEED = 0.6
 const MAX_STEP = 1 / 30
-
-const prefersLessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function PlacedItem({ id, cell }: { id: ItemId; cell: Cell }) {
   const isSelected = usePlacement((state) => state.selected === id)

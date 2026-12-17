@@ -1,13 +1,20 @@
-import { ItemTray } from './components/ItemTray'
-import { Room } from './room/Room'
+import { LookScreen } from './screens/LookScreen'
+import { RebuildScreen } from './screens/RebuildScreen'
+import { RevealScreen } from './screens/RevealScreen'
+import { StartScreen } from './screens/StartScreen'
+import { usePlacement } from './stores/placement'
+import { useRound } from './stores/round'
 
 export default function App() {
-  return (
-    <main className="flex h-dvh flex-col">
-      <div className="min-h-0 flex-1">
-        <Room />
-      </div>
-      <ItemTray />
-    </main>
-  )
+  const { phase, side, actual, endsAt } = useRound()
+  const placed = usePlacement((state) => state.placed)
+
+  if (phase === 'look' && actual && endsAt) {
+    return <LookScreen actual={actual} side={side} endsAt={endsAt} />
+  }
+  if (phase === 'rebuild' && endsAt) return <RebuildScreen side={side} endsAt={endsAt} />
+  if (phase === 'reveal' && actual) {
+    return <RevealScreen placed={placed} actual={actual} side={side} />
+  }
+  return <StartScreen />
 }
