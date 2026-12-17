@@ -1,10 +1,49 @@
-import type { ItemId } from '@duck/shared'
+import { type AvatarId, type ItemId, MAX_PLAYERS } from '@duck/shared'
+import type { RoomProblem } from '../stores/room'
 import type { Side } from '../room/sides'
 
 export type Texts = {
   title: string
   items: Record<ItemId, string>
-  start: { rules: string; button: string }
+  home: {
+    rules: string
+    create: string
+    join: string
+    code: string
+    enter: string
+  }
+  profile: {
+    title: string
+    name: string
+    avatar: string
+    taken: string
+    submit: string
+    cancel: string
+  }
+  avatars: Record<AvatarId, string>
+  problems: Record<RoomProblem, string>
+  reconnecting: string
+  toHome: string
+  lobby: {
+    code: string
+    copyLink: string
+    copied: string
+    you: string
+    host: string
+    ready: string
+    notReady: string
+    offline: string
+    emptySeat: string
+    kick: (name: string) => string
+    iAmReady: string
+    iAmNotReady: string
+    start: string
+    leave: string
+    needPlayers: (count: number) => string
+    waitingFor: (names: string[]) => string
+    waitingForHost: string
+    everyoneReady: string
+  }
   look: { side: (side: Side) => string }
   rebuild: { done: string }
   reveal: {
@@ -51,9 +90,67 @@ export const uk: Texts = {
     vase: 'Ваза',
     violin: 'Скрипка',
   },
-  start: {
+  home: {
     rules: 'Запам’ятай кімнату за 15 секунд. Потім постав усе, як було.',
-    button: 'Почати',
+    create: 'Створити гру',
+    join: 'Увійти за кодом',
+    code: 'Код кімнати',
+    enter: 'Увійти',
+  },
+  profile: {
+    title: 'Хто ти?',
+    name: 'Ім’я',
+    avatar: 'Аватар',
+    taken: 'зайнято',
+    submit: 'Увійти',
+    cancel: 'Скасувати',
+  },
+  avatars: {
+    bear: 'Ведмідь',
+    cat: 'Кіт',
+    elephant: 'Слон',
+    frog: 'Жаба',
+    lion: 'Лев',
+    mouse: 'Миша',
+    owl: 'Сова',
+    rabbit: 'Кролик',
+  },
+  problems: {
+    'not-found': 'Такої кімнати немає. Перевір код',
+    full: `Тут уже ${MAX_PLAYERS} гравців`,
+    playing: 'Раунд триває. Зайдеш у наступному',
+    'avatar-taken': 'Цей аватар щойно зайняли. Обери інший',
+    invalid: 'Не вийшло увійти. Перевір ім’я та спробуй ще раз',
+    kicked: 'Ведучий прибрав тебе з кімнати',
+    replaced: 'Ти зайшов у цю кімнату в іншій вкладці',
+    'no-answer': 'Сервер не відповідає. Спробуй ще раз',
+  },
+  reconnecting: 'Відновлюємо зв’язок...',
+  toHome: 'На головну',
+  lobby: {
+    code: 'Код',
+    copyLink: 'Копіювати посилання',
+    copied: 'Скопійовано',
+    you: 'ти',
+    host: 'ведучий',
+    ready: 'на місці',
+    notReady: 'ще не на місці',
+    offline: 'зник зв’язок',
+    emptySeat: 'вільно',
+    kick: (name) => `Прибрати: ${name}`,
+    iAmReady: 'Я на місці',
+    iAmNotReady: 'Ще хвилинку',
+    start: 'Почати гру',
+    leave: 'Вийти',
+    needPlayers: (count) =>
+      count === 1
+        ? 'Потрібен ще 1 гравець'
+        : count < 5
+          ? `Потрібні ще ${count} гравці`
+          : `Потрібно ще ${count} гравців`,
+    waitingFor: (names) => `Чекаємо: ${names.join(', ')}`,
+    waitingForHost: 'Усі на місці. Чекаємо на ведучого',
+    everyoneReady: 'Усі на місці',
   },
   look: { side: (side) => `Твій бік: ${sides[side]}` },
   rebuild: { done: 'Готово' },

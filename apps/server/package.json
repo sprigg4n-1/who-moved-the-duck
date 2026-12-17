@@ -1,0 +1,25 @@
+{
+  "name": "@duck/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@duck/shared": "*",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.98.0",
+    "socket.io-client": "^4.8.4",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

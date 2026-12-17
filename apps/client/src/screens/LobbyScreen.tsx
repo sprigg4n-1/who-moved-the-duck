@@ -1,0 +1,129 @@
+import {
+  canStart,
+  getMissingCount,
+  getUnreadyPlayers,
+  MAX_PLAYERS,
+  type Player,
+  type RoomState,
+} from '@duck/shared'
+import { Avatar } from '../avatars/Avatar'
+import { Button } from '../components/Button'
+import { CopyLink } from '../components/CopyLink'
+import { texts } from '../i18n'
+import { useRoom } from '../stores/room'
+import { useRoute } from '../stores/route'
+
+const t = texts.lobby
+
+function getStatus(player: Player): string {
+  if (!player.isOnline) return t.offline
+  return player.isReady ? t.ready : t.notReady
+}
+
+/** Чого бракує, щоб почати. */
+function getHint(room: RoomState, amHost: boolean): string {
+  const missing = getMissingCount(room)
+  if (missing > 0) return t.needPlayers(missing)
+  const unready = getUnreadyPlayers(room)
+  if (unready.length > 0) return t.waitingFor(unready.map((player) => player.name))
+  return amHost ? t.everyoneReady : t.waitingForHost
+}
+
+type SeatProps = { player: Player; isHost: boolean; isMe: boolean; onKick?: () => void }
+
+function PlayerCard({ player, isHost, isMe, onKick }: SeatProps) {
+  const notes = [isMe && t.you, isHost && t.host].filter(Boolean).join(', ')
+  return (
+    <li
+      className={`relative flex flex-col items-center rounded-2xl bg-paper p-3 ${player.isOnline ? '' : 'opacity-60'}`}
+    >
+      <Avatar id={player.avatar} className="size-16" />
+      <p className="font-bold">{player.name}</p>
+      <p className="min-h-5 text-sm">{notes}</p>
+      <p className={`mt-1 rounded-full px-2 ${player.isReady && player.isOnline ? 'bg-sticker' : ''}`}>
+        {getStatus(player)}
+      </p>
+      {onKick && (
+        <button
+          type="button"
+          aria-label={t.kick(player.name)}
+          title={t.kick(player.name)}
+          onClick={onKick}
+          className="absolute top-0 right-0 size-10 cursor-pointer text-xl"
+        >
+          ×
+        </button>
+      )}
+    </li>
+  )
+}
+
+export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
+  const { setReady, kick, start } = useRoom()
+  const goHome = useRoute((state) => state.goHome)
+  const amHost = room.hostId === myId
+  const amReady = room.players.some((player) => player.id === myId && player.isReady)
+  const emptySeats = MAX_PLAYERS - room.players.length
+  // Поки людей мало, найпомітніше - посилання. Потім - готовність і старт.
+  const needsPeople = getMissingCount(room) > 0
+  const isStartable = canStart(room)
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg">
+          {t.code}: <strong className="text-3xl tracking-widest">{room.code}</strong>
+        </h1>
+        <CopyLink look={needsPeople ? 'main' : 'plain'} />
+      </header>
+
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {room.players.map((player) => (
+          <PlayerCard
+            key={player.id}
+            player={player}
+            isHost={player.id === room.hostId}
+            isMe={player.id === myId}
+            onKick={amHost && player.id !== myId ? () => kick(player.id) : undefined}
+          />
+        ))}
+        {Array.from({ length: emptySeats }, (_, index) => (
+          <li
+            key={index}
+            className="flex min-h-36 items-center justify-center rounded-2xl border-2 border-dashed border-ink/30"
+          >
+            {t.emptySeat}
+          </li>
+        ))}
+      </ul>
+
+      <footer className="mt-auto flex flex-col gap-3">
+        <p aria-live="polite" className="text-center text-lg font-bold">
+          {getHint(room, amHost)}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button look="plain" onClick={goHome}>
+            {t.leave}
+          </Button>
+          <Button
+            look={amReady || needsPeople ? 'plain' : 'main'}
+            onClick={() => setReady(!amReady)}
+            className="flex-1"
+          >
+            {amReady ? t.iAmNotReady : t.iAmReady}
+          </Button>
+          {amHost && (
+            <Button
+              look={isStartable ? 'main' : 'plain'}
+              disabled={!isStartable}
+              onClick={start}
+              className="flex-1"
+            >
+              {t.start}
+            </Button>
+          )}
+        </div>
+      </footer>
+    </main>
+  )
+}

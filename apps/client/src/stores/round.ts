@@ -19,6 +19,8 @@ type RoundStore = {
   actual: Placement | null
   startRound: () => void
   finishRebuild: () => void
+  /** Зупиняє раунд, коли гравець виходить із кімнати. */
+  stop: () => void
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -45,5 +47,7 @@ export const useRound = create<RoundStore>()((set, get) => {
     },
 
     finishRebuild: () => enter('reveal'),
+
+    stop: () => enter('start'),
   }
 })

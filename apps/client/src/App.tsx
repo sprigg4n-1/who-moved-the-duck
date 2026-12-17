@@ -1,20 +1,24 @@
-import { LookScreen } from './screens/LookScreen'
-import { RebuildScreen } from './screens/RebuildScreen'
-import { RevealScreen } from './screens/RevealScreen'
-import { StartScreen } from './screens/StartScreen'
-import { usePlacement } from './stores/placement'
-import { useRound } from './stores/round'
+import { useEffect } from 'react'
+import { Reconnecting } from './components/Reconnecting'
+import { HomeScreen } from './screens/HomeScreen'
+import { RoomScreen } from './screens/RoomScreen'
+import { useRoom } from './stores/room'
+import { useRoute } from './stores/route'
 
 export default function App() {
-  const { phase, side, actual, endsAt } = useRound()
-  const placed = usePlacement((state) => state.placed)
+  const code = useRoute((state) => state.code)
+  const open = useRoom((state) => state.open)
+  const close = useRoom((state) => state.close)
 
-  if (phase === 'look' && actual && endsAt) {
-    return <LookScreen actual={actual} side={side} endsAt={endsAt} />
-  }
-  if (phase === 'rebuild' && endsAt) return <RebuildScreen side={side} endsAt={endsAt} />
-  if (phase === 'reveal' && actual) {
-    return <RevealScreen placed={placed} actual={actual} side={side} />
-  }
-  return <StartScreen />
+  useEffect(() => {
+    if (code) void open(code)
+    else close()
+  }, [code, open, close])
+
+  return (
+    <>
+      <Reconnecting />
+      {code ? <RoomScreen /> : <HomeScreen />}
+    </>
+  )
 }

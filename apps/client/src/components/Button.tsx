@@ -1,11 +1,20 @@
 import type { ComponentProps } from 'react'
 
-/** Головна кнопка екрана. */
-export function Button({ className = '', ...props }: ComponentProps<'button'>) {
+const LOOK = {
+  main: 'bg-thread text-white',
+  plain: 'border-2 border-ink/20 bg-paper text-ink',
+}
+
+type Props = ComponentProps<'button'> & {
+  /** main - головна дія екрана, plain - решта. */
+  look?: keyof typeof LOOK
+}
+
+export function Button({ look = 'main', className = '', ...props }: Props) {
   return (
     <button
       type="button"
-      className={`min-h-12 cursor-pointer rounded-xl bg-thread px-6 text-lg font-bold text-white ${className}`}
+      className={`min-h-12 cursor-pointer rounded-xl px-6 text-lg font-bold disabled:cursor-default disabled:opacity-50 ${LOOK[look]} ${className}`}
       {...props}
     />
   )

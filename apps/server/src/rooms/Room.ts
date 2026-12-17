@@ -1,0 +1,105 @@
+import { randomUUID } from 'node:crypto'
+import {
+  type AvatarId,
+  canStart,
+  MAX_PLAYERS,
+  type Player,
+  type Profile,
+  type RoomError,
+  type RoomState,
+} from '@duck/shared'
+
+/** token знає лише сам гравець, тому в RoomState він не потрапляє. */
+export type Member = Player & { token: string }
+
+/** Одна кімната: хто в ній сидить і чи можна почати. Про мережу нічого не знає. */
+export class Room {
+  readonly code: string
+  readonly #minPlayers: number
+  #members: Member[] = []
+  #hostId = ''
+  #phase: RoomState['phase'] = 'lobby'
+
+  constructor(code: string, minPlayers: number) {
+    this.code = code
+    this.#minPlayers = minPlayers
+  }
+
+  get isEmpty(): boolean {
+    return this.#members.length === 0
+  }
+
+  get takenAvatars(): AvatarId[] {
+    return this.#members.map((member) => member.avatar)
+  }
+
+  /** Чому новий гравець не може зайти, або null, якщо може. */
+  get closedFor(): RoomError | null {
+    if (this.#phase === 'playing') return 'playing'
+    if (this.#members.length >= MAX_PLAYERS) return 'full'
+    return null
+  }
+
+  join(profile: Profile): Member | RoomError {
+    if (this.closedFor) return this.closedFor
+    if (this.takenAvatars.includes(profile.avatar)) return 'avatar-taken'
+
+    const member: Member = {
+      ...profile,
+      id: randomUUID(),
+      token: randomUUID(),
+      isReady: false,
+      isOnline: true,
+    }
+    this.#members.push(member)
+    if (this.#members.length === 1) this.#hostId = member.id
+    return member
+  }
+
+  findByToken(token: string): Member | undefined {
+    return this.#members.find((member) => member.token === token)
+  }
+
+  setOnline(playerId: string, isOnline: boolean): void {
+    const member = this.#find(playerId)
+    if (member) member.isOnline = isOnline
+  }
+
+  setReady(playerId: string, isReady: boolean): void {
+    const member = this.#find(playerId)
+    if (member && this.#phase === 'lobby') member.isReady = isReady
+  }
+
+  /** Якщо вийшов ведучий, ним стає наступний гравець, найкраще - той, хто на зв'язку. */
+  remove(playerId: string): void {
+    this.#members = this.#members.filter((member) => member.id !== playerId)
+    if (this.#hostId !== playerId) return
+    const next = this.#members.find((member) => member.isOnline) ?? this.#members[0]
+    this.#hostId = next?.id ?? ''
+  }
+
+  canKick(byId: string, playerId: string): boolean {
+    return byId === this.#hostId && byId !== playerId && this.#find(playerId) !== undefined
+  }
+
+  /** Починає гру, якщо це ведучий і всі готові. */
+  start(byId: string): boolean {
+    if (byId !== this.#hostId || !canStart(this.toState())) return false
+    this.#phase = 'playing'
+    return true
+  }
+
+  toState(): RoomState {
+    return {
+      code: this.code,
+      phase: this.#phase,
+      hostId: this.#hostId,
+      players: this.#members.map(({ token: _secret, ...player }) => player),
+      minPlayers: this.#minPlayers,
+    }
+  }
+
+  #find(playerId: string): Member | undefined {
+    return this.#members.find((member) => member.id === playerId)
+  }
+}
