@@ -70,7 +70,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
   const isStartable = canStart(room)
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 p-4">
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 pt-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg">
           {t.code}: <strong className="text-3xl tracking-widest">{room.code}</strong>
@@ -99,7 +99,8 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         ))}
       </ul>
 
-      <footer className="mt-auto flex flex-col gap-3">
+      {/* Кнопки видно завжди, навіть коли місця гравців не вміщаються на екран. */}
+      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 bg-cork px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
         <p aria-live="polite" className="text-center text-lg font-bold">
           {getHint(room, amHost)}
         </p>
