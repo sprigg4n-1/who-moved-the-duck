@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+/* Телефон, повернутий набік: місця по висоті обмаль. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
+/* Екран, де дві кімнати одна над одною більші, ніж поруч. */
+@custom-variant tall (@media (orientation: portrait) and (min-height: 700px));
+
 @theme {
   --color-cork: #d9a66b;
   --color-paper: #fff8e7;

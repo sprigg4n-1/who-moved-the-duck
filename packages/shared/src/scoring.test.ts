@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getCorrectItems, getWinner } from './scoring.ts'
+import { getCorrectItems, getTopSuspect, getWinner } from './scoring.ts'
 import type { Placement } from './types.ts'
 
 // Вигадана розстановка. Справжні лежать лише на сервері.
@@ -51,5 +51,24 @@ describe('getWinner', () => {
     { correctCount: 0, thiefCaught: true, winner: 'team' },
   ])('правильних $correctCount, злодія викрито: $thiefCaught -> $winner', ({ winner, ...round }) => {
     expect(getWinner(round)).toBe(winner)
+  })
+})
+
+describe('getTopSuspect', () => {
+  it('називає того, хто набрав найбільше голосів', () => {
+    expect(getTopSuspect({ a: 'b', b: 'c', c: 'b', d: 'a' })).toBe('b')
+  })
+
+  it('вистачає одного голосу, якщо решта не голосувала', () => {
+    expect(getTopSuspect({ a: 'b' })).toBe('b')
+  })
+
+  it('нікого не називає, коли перше місце поділили', () => {
+    expect(getTopSuspect({ a: 'b', b: 'a' })).toBeNull()
+    expect(getTopSuspect({ a: 'b', b: 'a', c: 'b', d: 'a', e: 'c' })).toBeNull()
+  })
+
+  it('нікого не називає, коли ніхто не голосував', () => {
+    expect(getTopSuspect({})).toBeNull()
   })
 })

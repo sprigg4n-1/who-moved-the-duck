@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Notice } from './components/Notice'
 import { Reconnecting } from './components/Reconnecting'
 import { HomeScreen } from './screens/HomeScreen'
 import { RoomScreen } from './screens/RoomScreen'
@@ -18,6 +19,7 @@ export default function App() {
   return (
     <>
       <Reconnecting />
+      <Notice />
       {code ? <RoomScreen /> : <HomeScreen />}
     </>
   )

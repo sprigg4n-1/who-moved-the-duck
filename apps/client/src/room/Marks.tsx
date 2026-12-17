@@ -1,5 +1,5 @@
 import { type ItemId, type ItemPlayers, type Placement, spotAt } from '@duck/shared'
-import { usePlayerColors } from '../stores/room'
+import { usePlayerColors } from '../stores/round'
 
 /** Кольорова мітка під предметом: хто рухав його останнім. Це доказ для голосування. */
 export function Marks({ placement, movedBy }: { placement: Placement; movedBy: ItemPlayers }) {

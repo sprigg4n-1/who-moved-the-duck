@@ -1,4 +1,10 @@
-import { type AvatarId, type ItemId, MAX_PLAYERS, type Side } from '@duck/shared'
+import {
+  type AvatarId,
+  type ItemId,
+  MAX_PLAYERS,
+  type Role,
+  type Side,
+} from '@duck/shared'
 import type { RoomProblem } from '../stores/room'
 
 export type Texts = {
@@ -42,7 +48,16 @@ export type Texts = {
     waitingForHost: string
     everyoneReady: string
   }
+  playerLeft: (name: string) => string
+  role: { folder: string; hold: string } & Record<Role, { title: string; task: string }>
   look: { side: (side: Side) => string }
+  vote: {
+    title: string
+    pick: string
+    canChange: string
+    hasVoted: string
+    voted: (count: number, total: number) => string
+  }
   waiting: string
   leave: string
   rebuild: {
@@ -57,6 +72,9 @@ export type Texts = {
     correct: (count: number, total: number) => string
     teamWins: string
     thiefWins: string
+    thiefLeft: string
+    votes: (count: number) => string
+    skip: string
     again: string
     toLobby: string
     waitingForHost: string
@@ -157,6 +175,23 @@ export const uk: Texts = {
     waitingForHost: 'Усі на місці. Чекаємо на ведучого',
     everyoneReady: 'Усі на місці',
   },
+  playerLeft: (name) => `${name} більше не грає`,
+  role: {
+    folder: 'Таємна справа',
+    hold: 'Утримуй, щоб побачити свою роль. Нікому не показуй',
+    witness: {
+      title: 'Ти свідок',
+      task: 'Запам’ятай усе, що бачиш. Хтось у компанії бреше',
+    },
+    thief: { title: 'Ти злодій', task: 'Зіпсуй відновлення й не видай себе' },
+  },
+  vote: {
+    title: 'Хто злодій?',
+    pick: 'Натисни картку того, кого підозрюєш',
+    canChange: 'Голос прийнято. Ще можна передумати',
+    hasVoted: 'проголосовано',
+    voted: (count, total) => `Голоси: ${count}/${total}`,
+  },
   look: { side: (side) => `Твій бік: ${sides[side]}` },
   waiting: 'Раунд триває. Зайдеш у наступному',
   leave: 'Вийти',
@@ -172,6 +207,9 @@ export const uk: Texts = {
     correct: (count, total) => `Правильно ${count} з ${total}`,
     teamWins: 'Справу розкрито',
     thiefWins: 'Злодій утік',
+    thiefLeft: 'Злодій утік по-справжньому',
+    votes: (count) => `Голосів: ${count}`,
+    skip: 'Пропустити',
     again: 'Ще раунд',
     toLobby: 'У лобі',
     waitingForHost: 'Чекаємо на ведучого',

@@ -22,7 +22,8 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
   useKeepHold(useMyItem())
 
   const amDone = round.done.includes(myId)
-  const active = room.players.filter((player) => player.isOnline && round.sides[player.id])
+  const isPlaying = (id: string) => round.players.some((player) => player.id === id)
+  const active = room.players.filter((player) => player.isOnline && isPlaying(player.id))
   const doneCount = active.filter((player) => round.done.includes(player.id)).length
 
   return (
@@ -31,7 +32,7 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3">
         <Timer endsAt={endsAt} />
         <div className="max-sm:order-last max-sm:w-full">
-          <PlayersBar room={room} sides={round.sides} done={round.done} />
+          <PlayersBar room={room} players={round.players} done={round.done} />
         </div>
         <Button
           look={amDone ? 'plain' : 'main'}

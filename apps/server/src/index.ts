@@ -13,7 +13,14 @@ const io: GameServer = new Server(http, { maxHttpBufferSize: MAX_MESSAGE })
 registerRooms(io, {
   minPlayers: config.MIN_PLAYERS,
   seatHoldMs: SEAT_HOLD_MS,
-  timing: { lookMs: 15_000, rebuildMs: 180_000, holdMs: 5_000 },
+  timing: {
+    roleMs: 6_000,
+    lookMs: 15_000,
+    rebuildMs: 180_000,
+    voteMs: 45_000,
+    lastVoteMs: 5_000,
+    holdMs: 5_000,
+  },
 })
 
 http.listen(config.PORT, () => {

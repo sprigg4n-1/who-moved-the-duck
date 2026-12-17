@@ -33,10 +33,15 @@ export type ClientToServerEvents = {
   /** Прибрати з кімнати предмет, який тримаю. */
   'round:remove': () => void
   'round:done': (data: { isDone: boolean }) => void
+  'round:vote': (data: { playerId: string }) => void
+  /** Ведучий пропускає анімацію розв'язки. */
+  'round:skip': () => void
 }
 
 export type ServerToClientEvents = {
   'room:state': (room: RoomState) => void
+  /** Гравець вийшов назовсім. */
+  'room:left': (name: string) => void
   'round:state': (round: RoundState) => void
   'room:closed': (reason: ClosedReason) => void
 }

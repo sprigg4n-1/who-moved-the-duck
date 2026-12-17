@@ -1,6 +1,5 @@
 import {
   getCorrectItems,
-  getWinner,
   ITEM_IDS,
   type ItemId,
   type RoomState,
@@ -12,7 +11,9 @@ import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene, type Verdict } from '../room/StillScene'
 import { useRoom } from '../stores/room'
+import { useRound } from '../stores/round'
 import { useRoute } from '../stores/route'
+import { Suspects } from './Suspects'
 
 const STEP_TIME = 1300
 
@@ -27,69 +28,73 @@ function Picture({ label, isShown, children }: { label: string; isShown: boolean
   )
 }
 
-function Actions({ room, myId }: { room: RoomState; myId: string }) {
+function Actions({ room, isHost }: { room: RoomState; isHost: boolean }) {
   const { start, returnToLobby } = useRoom()
   const goHome = useRoute((state) => state.goHome)
   const onlineCount = room.players.filter((player) => player.isOnline).length
-  const isHost = room.hostId === myId
 
   return (
-    <>
-      {!isHost && <p>{texts.reveal.waitingForHost}</p>}
-      <div className="flex flex-wrap justify-center gap-2">
-        {isHost && (
-          <>
-            <Button disabled={onlineCount < room.minPlayers} onClick={start}>
-              {texts.reveal.again}
-            </Button>
-            <Button look="plain" onClick={returnToLobby}>
-              {texts.reveal.toLobby}
-            </Button>
-          </>
-        )}
-        <Button look="plain" onClick={goHome}>
-          {texts.leave}
-        </Button>
-      </div>
-    </>
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {isHost ? (
+        <>
+          <Button disabled={onlineCount < room.minPlayers} onClick={start}>
+            {texts.reveal.again}
+          </Button>
+          <Button look="plain" onClick={returnToLobby}>
+            {texts.reveal.toLobby}
+          </Button>
+        </>
+      ) : (
+        <p>{texts.reveal.waitingForHost}</p>
+      )}
+      <Button look="plain" onClick={goHome}>
+        {texts.leave}
+      </Button>
+    </div>
   )
 }
 
-type Props = {
-  room: RoomState
-  myId: string
-  round: Extract<RoundState, { phase: 'reveal' }>
+type Reveal = Extract<RoundState, { phase: 'reveal' }>
+
+function getTitle({ winner }: Reveal): string {
+  if (winner === null) return texts.reveal.thiefLeft
+  return winner === 'team' ? texts.reveal.teamWins : texts.reveal.thiefWins
 }
 
 /**
- * Кроки розв'язки: 0 - видно лише кімнату команди, 1 - з'являється справжня,
- * далі предмети перевіряються по одному, а останній крок показує підсумок.
+ * Кроки розв'язки: 0 - видно лише кімнату команди, 1 - з'являється справжня, далі
+ * предмети перевіряються по одному, потім голоси, злодій без маски і підсумок.
  */
-export function RevealScreen({ room, myId, round }: Props) {
-  const { placed, actual, movedBy, side } = round
-  const [step, setStep] = useState(0)
+export function RevealScreen({ room, myId, round }: { room: RoomState; myId: string; round: Reveal }) {
+  const { placed, actual, movedBy, side, players, votes, thiefId } = round
+  const skip = useRound((state) => state.skip)
+  const [playedStep, setPlayedStep] = useState(0)
 
   const items = ITEM_IDS.filter((id) => placed[id])
   const correct = getCorrectItems(placed, actual)
-  const lastStep = items.length + 2
+  const votesStep = items.length + 2
+  const unmaskStep = votesStep + 1
+  const lastStep = unmaskStep + 1
+
+  // Без злодія перевіряти нічого: одразу показуємо, чим усе скінчилося.
+  const step = round.isSkipped || round.winner === null ? lastStep : playedStep
   const isOver = step === lastStep
+  const isHost = room.hostId === myId
 
   useEffect(() => {
     if (isOver) return
-    const timer = setTimeout(() => setStep(step + 1), STEP_TIME)
+    const timer = setTimeout(() => setPlayedStep(step + 1), STEP_TIME)
     return () => clearTimeout(timer)
   }, [step, isOver])
 
   const checked = items.slice(0, Math.max(0, step - 1))
   const verdicts: Partial<Record<ItemId, Verdict>> = {}
   for (const id of checked) verdicts[id] = correct.includes(id) ? 'correct' : 'wrong'
-
   const count = checked.filter((id) => correct.includes(id)).length
-  const winner = getWinner({ correctCount: correct.length, thiefCaught: false })
 
   return (
-    <main className="flex h-dvh flex-col bg-night text-center text-paper">
-      <div className="flex min-h-0 flex-1 landscape:flex-row portrait:flex-col">
+    <main className="flex h-dvh flex-col short:flex-row bg-night text-center text-paper">
+      <div className="flex min-h-0 min-w-0 flex-1 tall:flex-col">
         <Picture label={texts.reveal.yours} isShown>
           <RoomCanvas side={side}>
             <StillScene placement={placed} verdicts={verdicts} movedBy={movedBy} />
@@ -101,19 +106,27 @@ export function RevealScreen({ room, myId, round }: Props) {
           </RoomCanvas>
         </Picture>
       </div>
-      <footer
-        aria-live="polite"
-        className="flex min-h-36 flex-col items-center justify-center gap-2 px-4 pb-4"
-      >
-        {isOver && (
-          <p className="text-3xl font-bold">
-            {winner === 'team' ? texts.reveal.teamWins : texts.reveal.thiefWins}
+      <footer className="flex min-h-64 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:w-80 short:justify-center short:gap-2 short:py-2">
+        <div aria-live="polite">
+          {isOver && <p className="text-3xl font-bold text-balance short:text-xl">{getTitle(round)}</p>}
+          <p className="text-xl tabular-nums">
+            {texts.reveal.correct(count, Object.keys(actual).length)}
           </p>
+        </div>
+        {step >= votesStep && (
+          <Suspects
+            players={players}
+            votes={votes}
+            thiefId={thiefId}
+            isUnmasked={step >= unmaskStep}
+          />
         )}
-        <p className="text-xl tabular-nums">
-          {texts.reveal.correct(count, Object.keys(actual).length)}
-        </p>
-        {isOver && <Actions room={room} myId={myId} />}
+        {isOver && <Actions room={room} isHost={isHost} />}
+        {!isOver && isHost && (
+          <Button look="plain" onClick={skip}>
+            {texts.reveal.skip}
+          </Button>
+        )}
       </footer>
     </main>
   )

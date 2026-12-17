@@ -1,8 +1,11 @@
 import type { Cell, ItemId, Placement } from '@duck/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Round } from './Round.ts'
+import { type Participant, Round } from './Round.ts'
 
-const PLAYERS = ['a', 'b', 'c', 'd', 'e', 'f']
+// Без перемішування злодій - перший, тобто a.
+const PLAYERS = ['a', 'b', 'c', 'd', 'e', 'f'].map(
+  (id): Participant => ({ id, name: id, avatar: 'cat' }),
+)
 const FREE: Cell[] = [0, 1, 2, 3, 4, 5].map((col) => ({ col, row: 3 }))
 const actual: Placement = { ball: { col: 0, row: 0 } }
 
@@ -18,11 +21,19 @@ const put = (player: string, item: ItemId, cell: Cell) =>
 beforeEach(() => {
   round = new Round(PLAYERS, actual, (list) => list)
   round.nextPhase()
+  round.nextPhase()
 })
 
 describe('Round', () => {
   it('роздає всі чотири боки, а зайві гравці ділять їх', () => {
-    expect(Object.values(view().sides)).toEqual(['north', 'east', 'south', 'west', 'north', 'east'])
+    expect(view().players.map((player) => player.side)).toEqual([
+      'north',
+      'east',
+      'south',
+      'west',
+      'north',
+      'east',
+    ])
   })
 
   it('не дає рухати предмети під час погляду', () => {
@@ -62,8 +73,95 @@ describe('Round', () => {
 
   it('чекає «Готово» лише від тих, хто на зв’язку', () => {
     round.setDone('a', true)
-    expect(round.isEveryoneDone(['a', 'b'])).toBe(false)
-    expect(round.isEveryoneDone(['a'])).toBe(true)
-    expect(round.isEveryoneDone([])).toBe(false)
+    expect(round.isEveryoneFinished(['a', 'b'])).toBe(false)
+    expect(round.isEveryoneFinished(['a'])).toBe(true)
+    expect(round.isEveryoneFinished([])).toBe(false)
+  })
+})
+
+describe('ролі та голосування', () => {
+  const startVote = () => round.nextPhase()
+  const reveal = () => {
+    round.nextPhase()
+    const state = round.viewFor('b', 0)
+    if (state.phase !== 'reveal') throw new Error(state.phase)
+    return state
+  }
+
+  it('злодій один, і свою роль бачить лише він сам', () => {
+    const fresh = new Round(PLAYERS, actual, (list) => list)
+    const roles = PLAYERS.map(({ id }) => fresh.viewFor(id, 0))
+    expect(roles[0]).toEqual({ phase: 'role', endsIn: 0, role: 'thief' })
+    for (const state of roles.slice(1)) {
+      expect(state).toEqual({ phase: 'role', endsIn: 0, role: 'witness' })
+    }
+  })
+
+  it('до розв’язки не видає ні злодія, ні чужих голосів', () => {
+    expect(view()).not.toHaveProperty('thiefId')
+    startVote()
+    round.vote('b', 'a')
+    const state = round.viewFor('c', 0)
+    expect(state).toMatchObject({ voted: ['b'], myVote: null })
+    expect(state).not.toHaveProperty('votes')
+    expect(state).not.toHaveProperty('thiefId')
+  })
+
+  it('голос можна змінити, а за себе голосувати не можна', () => {
+    startVote()
+    expect(round.vote('b', 'b')).toBe(false)
+    round.vote('b', 'c')
+    round.vote('b', 'a')
+    expect(reveal().votes).toEqual({ b: 'a' })
+  })
+
+  it('команда виграє, якщо злодія викрито', () => {
+    startVote()
+    round.vote('b', 'a')
+    round.vote('c', 'a')
+    round.vote('a', 'b')
+    expect(reveal()).toMatchObject({ winner: 'team', thiefId: 'a' })
+  })
+
+  it('нічия рятує злодія', () => {
+    startVote()
+    round.vote('b', 'a')
+    round.vote('a', 'b')
+    expect(reveal().winner).toBe('thief')
+  })
+
+  it('після голосування проголосувати не можна', () => {
+    startVote()
+    reveal()
+    expect(round.vote('b', 'a')).toBe(false)
+  })
+
+  it('вихід свідка скасовує його голос і голоси за нього', () => {
+    startVote()
+    round.vote('b', 'a')
+    round.vote('c', 'b')
+    round.removePlayer('b')
+    expect(round.vote('d', 'b')).toBe(false)
+    const state = reveal()
+    expect(state.votes).toEqual({})
+    expect(state.players[1]).toMatchObject({ id: 'b', hasLeft: true })
+  })
+
+  it('вихід злодія закінчує раунд без переможця', () => {
+    round.removePlayer('a')
+    expect(round.viewFor('b', 0)).toMatchObject({ phase: 'reveal', winner: null, thiefId: 'a' })
+  })
+
+  it('вихід злодія вже в розв’язці нічого не міняє', () => {
+    startVote()
+    reveal()
+    round.removePlayer('a')
+    expect(round.viewFor('b', 0)).toMatchObject({ winner: 'thief' })
+  })
+
+  it('наодинці голосування пропускає', () => {
+    const solo = new Round(PLAYERS.slice(0, 1), actual, (list) => list)
+    for (let i = 0; i < 3; i++) solo.nextPhase()
+    expect(solo.phase).toBe('reveal')
   })
 })

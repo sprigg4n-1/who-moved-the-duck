@@ -1,50 +1,74 @@
 import {
   type Cell,
+  getCorrectItems,
+  getTopSuspect,
+  getWinner,
   isFree,
   isFull,
   type ItemId,
   type ItemPlayers,
   type Placement,
+  type Profile,
+  type RoundPlayer,
   type RoundState,
-  type Side,
   SIDES,
   spotAt,
+  type Votes,
 } from '@duck/shared'
 import { getVisibleItems } from '../scenes/visibility.ts'
 
-type Phase = 'look' | 'rebuild' | 'reveal'
+type Phase = 'role' | 'look' | 'rebuild' | 'vote' | 'reveal'
+type Shuffle = <T>(list: T[]) => T[]
 
-/** Розподіляє боки порівну: п'ятий і шостий гравці ділять бік з кимось. */
-function dealSides(playerIds: string[], shuffle: <T>(list: T[]) => T[]): Map<string, Side> {
-  const sides = shuffle([...SIDES])
-  return new Map(shuffle([...playerIds]).map((id, i) => [id, sides[i % sides.length]]))
+const NEXT: Record<Phase, Phase> = {
+  role: 'look',
+  look: 'rebuild',
+  rebuild: 'vote',
+  vote: 'reveal',
+  reveal: 'reveal',
 }
+
+export type Participant = Profile & { id: string }
 
 /** Правила одного раунду. Про час і мережу не знає: ними керує RoundRunner. */
 export class Round {
-  #phase: Phase = 'look'
+  #phase: Phase = 'role'
   readonly #actual: Placement
-  readonly #sides: Map<string, Side>
+  readonly #players: RoundPlayer[]
+  readonly #thiefId: string
   #placed: Placement = {}
   #heldBy: ItemPlayers = {}
   #movedBy: ItemPlayers = {}
+  #votes: Votes = {}
   readonly #done = new Set<string>()
+  #isAborted = false
+  #isSkipped = false
 
-  constructor(playerIds: string[], actual: Placement, shuffle: <T>(list: T[]) => T[]) {
+  constructor(participants: Participant[], actual: Placement, shuffle: Shuffle) {
     this.#actual = actual
-    this.#sides = dealSides(playerIds, shuffle)
+    // Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось.
+    const sides = shuffle([...SIDES])
+    const order = shuffle([...participants])
+    this.#players = participants.map(({ id, name, avatar }) => {
+      const side = sides[order.findIndex((player) => player.id === id) % sides.length]
+      return { id, name, avatar, side, hasLeft: false }
+    })
+    this.#thiefId = shuffle([...participants])[0].id
   }
 
   get phase(): Phase {
     return this.#phase
   }
 
+  /** Скільки учасників ще в грі. */
   get playerCount(): number {
-    return this.#sides.size
+    return this.#players.filter((player) => !player.hasLeft).length
   }
 
   nextPhase(): void {
-    this.#phase = this.#phase === 'look' ? 'rebuild' : 'reveal'
+    this.#phase = NEXT[this.#phase]
+    // Сам себе гравець підозрювати не може, тож голосувати нема за кого.
+    if (this.#phase === 'vote' && this.playerCount < 2) this.#phase = 'reveal'
     this.#heldBy = {}
   }
 
@@ -55,7 +79,7 @@ export class Round {
 
   /** Гравець тримає щонайбільше один предмет, а чужий взяти не може. */
   hold(playerId: string, item: ItemId): boolean {
-    if (!this.#canAct(playerId)) return false
+    if (!this.#canAct(playerId, 'rebuild')) return false
     const holder = this.#heldBy[item]
     if (holder && holder !== playerId) return false
     if (!this.#placed[item] && isFull(this.#placed)) return false
@@ -71,7 +95,7 @@ export class Round {
 
   place(playerId: string, cell: Cell): boolean {
     const item = this.getHeldItem(playerId)
-    if (!this.#canAct(playerId) || !item) return false
+    if (!this.#canAct(playerId, 'rebuild') || !item) return false
     if (!spotAt(cell) || !isFree(this.#placed, cell)) return false
     // Поки предмет тримали, інші могли зайняти останнє місце.
     if (!this.#placed[item] && isFull(this.#placed)) return false
@@ -83,7 +107,7 @@ export class Round {
 
   remove(playerId: string): boolean {
     const item = this.getHeldItem(playerId)
-    if (!this.#canAct(playerId) || !item || !this.#placed[item]) return false
+    if (!this.#canAct(playerId, 'rebuild') || !item || !this.#placed[item]) return false
     delete this.#placed[item]
     delete this.#movedBy[item]
     this.release(playerId)
@@ -91,49 +115,109 @@ export class Round {
   }
 
   setDone(playerId: string, isDone: boolean): void {
-    if (!this.#canAct(playerId)) return
+    if (!this.#canAct(playerId, 'rebuild')) return
     if (isDone) this.#done.add(playerId)
     else this.#done.delete(playerId)
   }
 
-  /** Чи всі, хто зараз на зв'язку, натиснули «Готово». */
-  isEveryoneDone(onlineIds: string[]): boolean {
-    const players = onlineIds.filter((id) => this.#sides.has(id))
-    return players.length > 0 && players.every((id) => this.#done.has(id))
+  /** Голос можна змінювати, поки триває фаза. За себе голосувати не можна. */
+  vote(playerId: string, suspectId: string): boolean {
+    if (!this.#canAct(playerId, 'vote') || !this.#isActive(suspectId)) return false
+    if (playerId === suspectId) return false
+    this.#votes[playerId] = suspectId
+    return true
   }
 
+  /** Чи зробили своє в цій фазі всі, хто зараз на зв'язку: «Готово» або голос. */
+  isEveryoneFinished(onlineIds: string[]): boolean {
+    const players = onlineIds.filter((id) => this.#isActive(id))
+    if (players.length === 0) return false
+    if (this.#phase === 'rebuild') return players.every((id) => this.#done.has(id))
+    if (this.#phase === 'vote') return players.every((id) => this.#votes[id])
+    return false
+  }
+
+  /** Гравець вийшов назовсім. Без злодія раунд одразу закінчується, і ніхто не виграє. */
   removePlayer(playerId: string): void {
+    const player = this.#players.find(({ id }) => id === playerId)
+    if (!player) return
+    player.hasLeft = true
+    if (this.#phase === 'reveal') return
+
     this.release(playerId)
     this.#done.delete(playerId)
-    this.#sides.delete(playerId)
+    delete this.#votes[playerId]
+    for (const [voter, suspect] of Object.entries(this.#votes)) {
+      if (suspect === playerId) delete this.#votes[voter]
+    }
+    if (playerId === this.#thiefId) {
+      this.#isAborted = true
+      this.#phase = 'reveal'
+    }
+  }
+
+  skipReveal(): void {
+    if (this.#phase === 'reveal') this.#isSkipped = true
   }
 
   /** Лише те, що цьому гравцеві можна знати зараз. */
   viewFor(playerId: string, endsIn: number): RoundState {
-    const side = this.#sides.get(playerId)
-    if (!side) return { phase: 'waiting' }
-    const placed = this.#placed
-    const movedBy = this.#movedBy
+    const me = this.#players.find(({ id }) => id === playerId)
+    if (!me) return { phase: 'waiting' }
+    const { side } = me
+    const shared = {
+      players: this.#players,
+      side,
+      placed: this.#placed,
+      movedBy: this.#movedBy,
+    }
     switch (this.#phase) {
+      case 'role':
+        return { phase: 'role', endsIn, role: playerId === this.#thiefId ? 'thief' : 'witness' }
       case 'look':
         return { phase: 'look', endsIn, side, visible: getVisibleItems(this.#actual, side) }
       case 'rebuild':
         return {
+          ...shared,
           phase: 'rebuild',
           endsIn,
-          side,
-          placed,
-          movedBy,
           heldBy: this.#heldBy,
-          sides: Object.fromEntries(this.#sides),
           done: [...this.#done],
         }
+      case 'vote':
+        return {
+          ...shared,
+          phase: 'vote',
+          endsIn,
+          voted: Object.keys(this.#votes),
+          myVote: this.#votes[playerId] ?? null,
+        }
       case 'reveal':
-        return { phase: 'reveal', side, placed, movedBy, actual: this.#actual }
+        return {
+          ...shared,
+          phase: 'reveal',
+          actual: this.#actual,
+          votes: this.#votes,
+          thiefId: this.#thiefId,
+          winner: this.#getWinner(),
+          isSkipped: this.#isSkipped,
+        }
     }
   }
 
-  #canAct(playerId: string): boolean {
-    return this.#phase === 'rebuild' && this.#sides.has(playerId)
+  #getWinner() {
+    if (this.#isAborted) return null
+    return getWinner({
+      correctCount: getCorrectItems(this.#placed, this.#actual).length,
+      thiefCaught: getTopSuspect(this.#votes) === this.#thiefId,
+    })
+  }
+
+  #isActive(playerId: string): boolean {
+    return this.#players.some(({ id, hasLeft }) => id === playerId && !hasLeft)
+  }
+
+  #canAct(playerId: string, phase: Phase): boolean {
+    return this.#phase === phase && this.#isActive(playerId)
   }
 }

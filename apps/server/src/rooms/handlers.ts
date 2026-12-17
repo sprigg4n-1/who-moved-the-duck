@@ -19,6 +19,7 @@ import {
   ProfileSchema,
   ReadySchema,
   ResumeSchema,
+  VoteSchema,
 } from './schemas.ts'
 
 type SocketData = { seat?: { room: Room; playerId: string } }
@@ -64,7 +65,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
 
   const startRound = (room: Room) => {
     rounds.get(room)?.stop()
-    rounds.set(room, new RoundRunner(room.onlineIds, timing, () => broadcastRound(room)))
+    rounds.set(room, new RoundRunner(room.onlinePlayers, timing, () => broadcastRound(room)))
     broadcast(room)
     broadcastRound(room)
   }
@@ -96,6 +97,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
     connections.delete(playerId)
     if (socket) detach(socket, room)
 
+    const name = room.getName(playerId)
     room.remove(playerId)
     if (room.isEmpty) {
       endRound(room)
@@ -103,6 +105,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       return
     }
     broadcast(room)
+    if (name) io.to(room.code).emit('room:left', name)
 
     const round = rounds.get(room)
     if (!round) return
@@ -233,6 +236,20 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       rounds.get(room)?.setDone(playerId, request.data.isDone, room.onlineIds)
     })
 
+    socket.on('round:vote', (data) => {
+      const { seat } = socket.data
+      const request = VoteSchema.safeParse(data)
+      if (!seat || !request.success) return
+      const { room, playerId } = seat
+      rounds.get(room)?.vote(playerId, request.data.playerId, room.onlineIds)
+    })
+
+    socket.on('round:skip', () => {
+      const { seat } = socket.data
+      const round = seat && rounds.get(seat.room)
+      if (round?.isOver && seat?.room.isHost(seat.playerId)) round.skipReveal()
+    })
+
     socket.on('room:leave', () => leaveCurrentRoom(socket))
 
     socket.on('disconnect', () => {
@@ -242,6 +259,8 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       connections.delete(playerId)
       room.setOnline(playerId, false)
       broadcast(room)
+      // Решта могла чекати лише на нього.
+      rounds.get(room)?.update(room.onlineIds)
       seatTimers.set(
         playerId,
         setTimeout(() => removePlayer(room, playerId), seatHoldMs),

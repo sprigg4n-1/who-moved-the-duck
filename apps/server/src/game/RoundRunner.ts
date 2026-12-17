@@ -1,11 +1,15 @@
 import { randomInt } from 'node:crypto'
 import type { Cell, ItemId, RoundState } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
-import { Round } from './Round.ts'
+import { type Participant, Round } from './Round.ts'
 
 export type RoundTiming = {
+  roleMs: number
   lookMs: number
   rebuildMs: number
+  voteMs: number
+  /** Скільки ще можна передумати, коли проголосували всі. */
+  lastVoteMs: number
   /** Через скільки бездіяльності предмет звільняється. */
   holdMs: number
 }
@@ -28,11 +32,11 @@ export class RoundRunner {
   #phaseTimer: NodeJS.Timeout | undefined
   readonly #holdTimers = new Map<string, NodeJS.Timeout>()
 
-  constructor(playerIds: string[], timing: RoundTiming, onChange: () => void) {
-    this.#round = new Round(playerIds, arrange(), shuffle)
+  constructor(players: Participant[], timing: RoundTiming, onChange: () => void) {
+    this.#round = new Round(players, arrange(), shuffle)
     this.#timing = timing
     this.#onChange = onChange
-    this.#schedule(timing.lookMs)
+    this.#schedule()
   }
 
   get playerCount(): number {
@@ -64,14 +68,34 @@ export class RoundRunner {
 
   setDone(playerId: string, isDone: boolean, onlineIds: string[]): void {
     this.#round.setDone(playerId, isDone)
-    if (!this.#finishIfEveryoneDone(onlineIds)) this.#onChange()
+    this.update(onlineIds)
+  }
+
+  vote(playerId: string, suspectId: string, onlineIds: string[]): void {
+    if (this.#round.vote(playerId, suspectId)) this.update(onlineIds)
+  }
+
+  skipReveal(): void {
+    this.#round.skipReveal()
+    this.#onChange()
   }
 
   /** Гравець вийшов назовсім. */
   removePlayer(playerId: string, onlineIds: string[]): void {
     this.#release(playerId)
     this.#round.removePlayer(playerId)
-    if (!this.#finishIfEveryoneDone(onlineIds)) this.#onChange()
+    if (this.isOver) this.stop()
+    this.update(onlineIds)
+  }
+
+  /** Перевіряє, чи не час закінчити фазу раніше: хтось закінчив або зник. */
+  update(onlineIds: string[]): void {
+    const isFinished = this.#round.isEveryoneFinished(onlineIds)
+    if (isFinished && this.#round.phase === 'rebuild') return this.#nextPhase()
+
+    const { lastVoteMs } = this.#timing
+    if (isFinished && this.#endsAt - Date.now() > lastVoteMs) this.#endIn(lastVoteMs)
+    this.#onChange()
   }
 
   stop(): void {
@@ -80,21 +104,23 @@ export class RoundRunner {
     this.#holdTimers.clear()
   }
 
-  #finishIfEveryoneDone(onlineIds: string[]): boolean {
-    if (this.#round.phase !== 'rebuild' || !this.#round.isEveryoneDone(onlineIds)) return false
-    this.#nextPhase()
-    return true
-  }
-
-  #schedule(duration: number): void {
+  #endIn(duration: number): void {
+    clearTimeout(this.#phaseTimer)
     this.#endsAt = Date.now() + duration
     this.#phaseTimer = setTimeout(() => this.#nextPhase(), duration)
+  }
+
+  #schedule(): void {
+    const { roleMs, lookMs, rebuildMs, voteMs } = this.#timing
+    const { phase } = this.#round
+    if (phase === 'reveal') return
+    this.#endIn({ role: roleMs, look: lookMs, rebuild: rebuildMs, vote: voteMs }[phase])
   }
 
   #nextPhase(): void {
     this.stop()
     this.#round.nextPhase()
-    if (this.#round.phase === 'rebuild') this.#schedule(this.#timing.rebuildMs)
+    this.#schedule()
     this.#onChange()
   }
 

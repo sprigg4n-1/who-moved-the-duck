@@ -29,8 +29,12 @@ export class Room {
     return this.#members.length === 0
   }
 
+  get onlinePlayers(): Member[] {
+    return this.#members.filter((member) => member.isOnline)
+  }
+
   get onlineIds(): string[] {
-    return this.#members.filter((member) => member.isOnline).map((member) => member.id)
+    return this.onlinePlayers.map((member) => member.id)
   }
 
   get takenAvatars(): AvatarId[] {
@@ -98,6 +102,10 @@ export class Room {
       this.#phase === 'playing' &&
       this.onlineIds.length >= this.#minPlayers
     )
+  }
+
+  getName(playerId: string): string | undefined {
+    return this.#find(playerId)?.name
   }
 
   isHost(playerId: string): boolean {

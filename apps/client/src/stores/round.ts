@@ -1,5 +1,7 @@
-import type { Cell, ItemId, ItemPlayers, Placement, RoundState } from '@duck/shared'
+import type { Cell, ItemId, ItemPlayers, Placement, RoundPlayer, RoundState } from '@duck/shared'
+import { useMemo } from 'react'
 import { create } from 'zustand'
+import { AVATAR_COLOR } from '../avatars/colors'
 import { socket } from '../net/socket'
 import { useMyId, useRoom } from './room'
 
@@ -12,6 +14,9 @@ type RoundStore = {
   place: (cell: Cell) => void
   remove: () => void
   setDone: (isDone: boolean) => void
+  vote: (playerId: string) => void
+  /** Ведучий пропускає анімацію розв'язки. */
+  skip: () => void
 }
 
 export const useRound = create<RoundStore>()((set) => {
@@ -32,6 +37,8 @@ export const useRound = create<RoundStore>()((set) => {
     place: (cell) => socket.emit('round:place', { cell }),
     remove: () => socket.emit('round:remove'),
     setDone: (isDone) => socket.emit('round:done', { isDone }),
+    vote: (playerId) => socket.emit('round:vote', { playerId }),
+    skip: () => socket.emit('round:skip'),
   }
 })
 
@@ -50,4 +57,17 @@ export function useMyItem(): ItemId | null {
   const myId = useMyId()
   const entry = Object.entries(heldBy).find(([, holder]) => holder === myId)
   return (entry?.[0] as ItemId | undefined) ?? null
+}
+
+const NO_PLAYERS: RoundPlayer[] = []
+
+/** Колір кожного учасника раунду за його id, навіть якщо він уже вийшов. */
+export function usePlayerColors(): Record<string, string> {
+  const players = useRound(({ round }) =>
+    round && 'players' in round ? round.players : NO_PLAYERS,
+  )
+  return useMemo(
+    () => Object.fromEntries(players.map(({ id, avatar }) => [id, AVATAR_COLOR[avatar]])),
+    [players],
+  )
 }

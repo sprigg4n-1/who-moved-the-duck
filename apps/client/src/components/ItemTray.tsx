@@ -1,8 +1,7 @@
 import { isFull, ITEM_IDS, MAX_PLACED } from '@duck/shared'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
-import { usePlayerColors } from '../stores/room'
-import { useHeldBy, useMyItem, usePlaced, useRound } from '../stores/round'
+import { useHeldBy, useMyItem, usePlaced, usePlayerColors, useRound } from '../stores/round'
 
 export function ItemTray() {
   const placed = usePlaced()
