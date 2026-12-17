@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
-import type { Cell, ItemId, PlaceId, RoundState, TrickRequest } from '@duck/shared'
+import type { Cell, ItemId, PlaceChoice, RoundState, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
+import { createRoute } from '../scenes/route.ts'
 import { Game, type Participant } from './Game.ts'
 
 export type GameTiming = {
@@ -40,11 +41,12 @@ export class GameRunner {
 
   constructor(
     players: Participant[],
-    placeId: PlaceId,
+    place: PlaceChoice,
     timing: GameTiming,
     onChange: () => void,
   ) {
-    this.#game = new Game(players, () => arrange(placeId), shuffle)
+    const nextPlace = createRoute(place, shuffle)
+    this.#game = new Game(players, () => arrange(nextPlace()), shuffle)
     this.#timing = timing
     this.#onChange = onChange
     this.#schedule()

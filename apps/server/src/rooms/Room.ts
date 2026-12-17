@@ -3,7 +3,7 @@ import {
   type AvatarId,
   canStart,
   MAX_PLAYERS,
-  type PlaceId,
+  type PlaceChoice,
   type Player,
   type Profile,
   type RoomError,
@@ -19,7 +19,7 @@ export class Room {
   readonly #minPlayers: number
   #members: Member[] = []
   #hostId = ''
-  #placeId: PlaceId = 'apartment'
+  #placeId: PlaceChoice = 'apartment'
   #phase: RoomState['phase'] = 'lobby'
 
   constructor(code: string, minPlayers: number) {
@@ -78,11 +78,11 @@ export class Room {
     if (member && this.#phase === 'lobby') member.isReady = isReady
   }
 
-  get placeId(): PlaceId {
+  get placeId(): PlaceChoice {
     return this.#placeId
   }
 
-  setPlace(byId: string, placeId: PlaceId): boolean {
+  setPlace(byId: string, placeId: PlaceChoice): boolean {
     if (byId !== this.#hostId || this.#phase !== 'lobby') return false
     this.#placeId = placeId
     return true

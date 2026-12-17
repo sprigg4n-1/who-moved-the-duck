@@ -41,6 +41,18 @@ function strings(body: string, neck: string, scale: number): Part[] {
   ]
 }
 
+/** Тулуб, голова й лапи: спільне для кота й собаки. */
+function sittingPet(color: string, chest: string): Part[] {
+  return [
+    { kind: 'ball', size: [0.24], stretch: [0.95, 1.15, 1.05], at: [0, 0.26, -0.06], color },
+    { kind: 'ball', size: [0.15], stretch: [0.85, 1.2, 0.6], at: [0, 0.3, 0.12], color: chest },
+    { kind: 'ball', size: [0.2], at: [0, 0.64, 0.1], color },
+    { kind: 'ball', size: [0.08], stretch: [1, 0.7, 1.4], at: [-0.12, 0.05, 0.18], color: chest },
+    { kind: 'ball', size: [0.08], stretch: [1, 0.7, 1.4], at: [0.12, 0.05, 0.18], color: chest },
+    ...eyes(0.08, 0.69, 0.28),
+  ]
+}
+
 export const SHAPES: Record<ItemId, Part[]> = {
   duck: [
     ...bird('#ffd23f', '#f5b700'),
@@ -267,5 +279,99 @@ export const SHAPES: Record<ItemId, Part[]> = {
     { kind: 'tube', size: [0.04, 0.04, 0.04], at: [0.23, 0.14, 0.14], turn: [QUARTER, 0, 0], color: '#ffd166' },
     { kind: 'ring', size: [0.18, 0.025, HALF], at: [0, 0.43, 0], color: '#9e1b2a' },
     { kind: 'tube', size: [0.01, 0.014, 0.4], at: [0.26, 0.62, -0.08], turn: [0, 0, 0.2], color: '#6b7280' },
+  ],
+  crown: [
+    { kind: 'tube', size: [0.3, 0.27, 0.2], at: [0, 0.1, 0], color: '#f5b700' },
+    { kind: 'ring', size: [0.28, 0.035], at: [0, 0.04, 0], turn: [QUARTER, 0, 0], color: '#d99a00' },
+    { kind: 'tube', size: [0.26, 0.26, 0.01], at: [0, 0.2, 0], color: '#a4243b' },
+    ...Array.from({ length: 6 }, (_, i) => (i * HALF) / 3).flatMap((angle): Part[] => {
+      const [x, z] = [0.26 * Math.sin(angle), 0.26 * Math.cos(angle)]
+      return [
+        { kind: 'tube', size: [0, 0.09, 0.24], at: [x, 0.3, z], color: '#f5b700' },
+        { kind: 'ball', size: [0.045], at: [x, 0.43, z], color: '#d62839' },
+      ]
+    }),
+  ],
+  cat: [
+    ...sittingPet('#f4a259', '#fff3d6'),
+    ...[-1, 1].map((side): Part => ({
+      kind: 'tube', size: [0, 0.08, 0.17], at: [side * 0.12, 0.83, 0.08], turn: [0, 0, side * -0.2], color: '#f4a259',
+    })),
+    { kind: 'ball', size: [0.03], at: [0, 0.6, 0.31], color: '#ff6fa3' },
+    { kind: 'tube', size: [0.035, 0.045, 0.42], at: [0.2, 0.3, -0.24], turn: [-0.3, 0, -0.3], color: '#d97b2f' },
+  ],
+  dog: [
+    ...sittingPet('#c98b4f', '#fff3d6'),
+    ...[-1, 1].map((side): Part => ({
+      kind: 'ball', size: [0.12], stretch: [0.45, 1.3, 0.8], at: [side * 0.21, 0.6, 0.08], turn: [0, 0, side * 0.25], color: '#7a4a24',
+    })),
+    { kind: 'ball', size: [0.09], stretch: [1, 0.8, 1.2], at: [0, 0.58, 0.29], color: '#fff3d6' },
+    { kind: 'ball', size: [0.04], at: [0, 0.62, 0.39], color: '#2b2118' },
+    { kind: 'ring', size: [0.15, 0.03], at: [0, 0.46, 0.06], turn: [QUARTER, 0, 0], color: '#d62839' },
+    { kind: 'tube', size: [0.03, 0.04, 0.22], at: [0.08, 0.2, -0.3], turn: [-0.9, 0, 0], color: '#7a4a24' },
+  ],
+  sandwich: [
+    { kind: 'box', size: [0.58, 0.1, 0.52], at: [0, 0.05, 0], color: '#e0a96d' },
+    { kind: 'box', size: [0.64, 0.03, 0.58], at: [0, 0.115, 0], color: '#6fbf4b' },
+    { kind: 'box', size: [0.56, 0.05, 0.5], at: [0, 0.155, 0], color: '#e5736b' },
+    { kind: 'box', size: [0.6, 0.03, 0.54], at: [0, 0.195, 0], color: '#ffd23f' },
+    { kind: 'box', size: [0.58, 0.12, 0.52], at: [0, 0.27, 0], color: '#e0a96d' },
+    { kind: 'tube', size: [0.012, 0.012, 0.2], at: [0, 0.42, 0], color: '#8d5535' },
+    { kind: 'ball', size: [0.05], at: [0, 0.52, 0], color: '#4f7f2f' },
+  ],
+  pizza: [
+    { kind: 'tube', size: [0.4, 0.4, 0.06], at: [0, 0.03, 0], color: '#e0a96d' },
+    { kind: 'ring', size: [0.38, 0.045], at: [0, 0.06, 0], turn: [QUARTER, 0, 0], color: '#c98b4f' },
+    { kind: 'tube', size: [0.36, 0.36, 0.03], at: [0, 0.07, 0], color: '#ffd23f' },
+    ...[[0, 0], [0.2, 0.1], [-0.19, 0.12], [0.1, -0.2], [-0.13, -0.18], [0.02, 0.24]].map(([x, z]): Part => ({
+      kind: 'tube', size: [0.065, 0.065, 0.03], at: [x, 0.09, z], color: '#c8372d',
+    })),
+    { kind: 'ball', size: [0.035], at: [0.11, 0.1, -0.04], color: '#4f7f2f' },
+    { kind: 'ball', size: [0.035], at: [-0.08, 0.1, 0.06], color: '#4f7f2f' },
+  ],
+  broom: [
+    { kind: 'tube', size: [0.12, 0.24, 0.34], at: [0, 0.17, 0], color: '#e3b04b' },
+    { kind: 'tube', size: [0.125, 0.135, 0.06], at: [0, 0.32, 0], color: '#d62839' },
+    { kind: 'tube', size: [0.04, 0.12, 0.08], at: [0, 0.38, 0], color: '#e3b04b' },
+    { kind: 'tube', size: [0.03, 0.03, 0.66], at: [0, 0.72, 0], color: '#8d5535' },
+  ],
+  mop: [
+    ...Array.from({ length: 8 }, (_, i) => (i * HALF) / 4).map((angle, i): Part => ({
+      kind: 'ball', size: [0.09], stretch: [1, 1.5, 1], at: [0.15 * Math.sin(angle), 0.13, 0.15 * Math.cos(angle)], color: i % 2 ? '#e9e4d8' : '#cfd8dc',
+    })),
+    { kind: 'ball', size: [0.14], stretch: [1, 0.8, 1], at: [0, 0.22, 0], color: '#e9e4d8' },
+    { kind: 'tube', size: [0.06, 0.09, 0.1], at: [0, 0.34, 0], color: '#3a86ff' },
+    { kind: 'tube', size: [0.03, 0.03, 0.68], at: [0, 0.71, 0], color: '#8d5535' },
+  ],
+  mask: [
+    { kind: 'tube', size: [0.16, 0.2, 0.05], at: [0, 0.025, 0], color: '#2b2118' },
+    { kind: 'tube', size: [0.025, 0.025, 0.3], at: [0, 0.18, -0.04], color: '#2b2118' },
+    { kind: 'ball', size: [0.28], stretch: [0.85, 1.1, 0.35], at: [0, 0.54, 0], color: '#f4f0e6' },
+    { kind: 'ball', size: [0.06], stretch: [1.2, 0.7, 0.5], at: [-0.1, 0.6, 0.085], color: '#2b2118' },
+    { kind: 'ball', size: [0.06], stretch: [1.2, 0.7, 0.5], at: [0.1, 0.6, 0.085], color: '#2b2118' },
+    { kind: 'ring', size: [0.09, 0.02, HALF], at: [0, 0.46, 0.09], turn: [0, 0, HALF], color: '#d62839' },
+  ],
+  mirror: [
+    { kind: 'tube', size: [0.16, 0.2, 0.05], at: [0, 0.025, 0], color: '#b08d57' },
+    { kind: 'tube', size: [0.03, 0.03, 0.26], at: [0, 0.16, 0], color: '#b08d57' },
+    { kind: 'ball', size: [0.27], stretch: [0.85, 1.1, 0.1], at: [0, 0.54, 0], color: '#bfe3f2' },
+    { kind: 'ring', size: [0.27, 0.035], stretch: [0.87, 1.1, 1], at: [0, 0.54, 0], color: '#d9a441' },
+  ],
+  globe: [
+    { kind: 'tube', size: [0.16, 0.2, 0.05], at: [0, 0.025, 0], color: '#8d5535' },
+    { kind: 'tube', size: [0.03, 0.03, 0.12], at: [0, 0.1, 0], color: '#8d5535' },
+    { kind: 'ball', size: [0.27], at: [0, 0.44, 0], color: '#3a86c8' },
+    { kind: 'ball', size: [0.16], stretch: [1, 1.2, 0.5], at: [0.03, 0.5, 0.2], color: '#5cb85c' },
+    { kind: 'ball', size: [0.16], stretch: [0.5, 1.1, 1], at: [-0.2, 0.42, -0.03], color: '#5cb85c' },
+    { kind: 'ball', size: [0.15], stretch: [1.2, 0.8, 0.5], at: [0.05, 0.4, -0.21], color: '#5cb85c' },
+    { kind: 'ball', size: [0.12], stretch: [0.5, 1.2, 1], at: [0.23, 0.36, 0], color: '#5cb85c' },
+    { kind: 'ring', size: [0.3, 0.02, HALF], at: [0, 0.44, 0], turn: [0, 0, -QUARTER], color: '#d9a441' },
+  ],
+  flashlight: [
+    { kind: 'tube', size: [0.09, 0.09, 0.42], at: [0, 0.21, 0], color: '#2f3a56' },
+    { kind: 'tube', size: [0.17, 0.1, 0.16], at: [0, 0.49, 0], color: '#ffd166' },
+    { kind: 'tube', size: [0.18, 0.18, 0.06], at: [0, 0.59, 0], color: '#2f3a56' },
+    { kind: 'tube', size: [0.15, 0.15, 0.02], at: [0, 0.62, 0], color: '#fff8e7' },
+    { kind: 'box', size: [0.05, 0.1, 0.04], at: [0, 0.28, 0.09], color: '#d62839' },
   ],
 }

@@ -1,10 +1,10 @@
-import { PLACE_IDS, type PlaceId } from '@duck/shared'
+import { PLACE_CHOICES, type PlaceChoice } from '@duck/shared'
 import { texts } from '../i18n'
 
 type Props = {
-  selected: PlaceId
+  selected: PlaceChoice
   /** Якщо не передати, місце лише видно: обирає ведучий. */
-  onSelect?: (placeId: PlaceId) => void
+  onSelect?: (placeId: PlaceChoice) => void
 }
 
 /** Де буде гра. */
@@ -20,7 +20,7 @@ export function PlacePicker({ selected, onSelect }: Props) {
   return (
     <div role="group" aria-label={t.place} className="flex flex-wrap items-center gap-2">
       <span>{t.place}:</span>
-      {PLACE_IDS.map((id) => (
+      {PLACE_CHOICES.map((id) => (
         <button
           key={id}
           type="button"

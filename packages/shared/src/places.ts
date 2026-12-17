@@ -3,13 +3,18 @@ import { type Cell, type ItemId } from './types.ts'
 
 // Місця: меблі, висоти й набори предметів. Потрібні обом: клієнт їх малює,
 // а сервер перевіряє, куди можна ставити і що видно з кожного боку.
-export const PLACE_IDS = ['apartment', 'cafe'] as const
+export const PLACE_IDS = ['apartment', 'cafe', 'museum'] as const
 
 export type PlaceId = (typeof PLACE_IDS)[number]
 
-/** Деталь меблів, яка затуляє огляд. kind - з чого вона, колір обирає клієнт. */
+/** Що можна обрати в лобі. random - щораунду інше місце, і заздалегідь його не знає ніхто. */
+export const PLACE_CHOICES = [...PLACE_IDS, 'random'] as const
+
+export type PlaceChoice = (typeof PLACE_CHOICES)[number]
+
+/** Деталь меблів. Затуляє все, крім скла. kind - з чого вона, колір обирає клієнт. */
 export type Solid = {
-  kind: 'wood' | 'cushion' | 'frame' | 'counter' | 'marble' | 'cabinet'
+  kind: 'wood' | 'cushion' | 'frame' | 'counter' | 'marble' | 'stone' | 'panel' | 'cabinet' | 'glass'
   size: Vec3
   at: Vec3
 }
@@ -18,7 +23,7 @@ export type Solid = {
 type Surface = { cells: Cell[]; height: number; shiftZ?: number }
 
 /**
- * Шафа або стелаж: дві клітинки біля північної стіни, 2 полиці по 2 місця,
+ * Шафа, стелаж або вітрина: дві клітинки біля північної стіни, 2 полиці по 2 місця,
  * відчинена з півдня. x - середина.
  */
 export type Cabinet = { cells: [Cell, Cell]; x: number; hasDoors: boolean; panels: Solid[] }
@@ -40,24 +45,28 @@ const SHELF_Z = -1.475
 /** На полицях предмети менші, щоб уміщалися. */
 const SHELF_SCALE = 0.75
 
-/** Шафа порожниста: задня стінка, боки, дно, полиця й дах. */
-function createCabinet(cells: [Cell, Cell], hasDoors: boolean): Cabinet {
+/**
+ * Порожниста: задня стінка, боки, дно, полиця й дах. У вітрини все, крім дна й
+ * полиці, зі скла, тож її вміст видно з усіх боків.
+ */
+function createCabinet(cells: [Cell, Cell], look: 'doors' | 'open' | 'glass'): Cabinet {
   const x = (cellToWorld(cells[0]).x + cellToWorld(cells[1]).x) / 2
-  const panel = (size: Vec3, [left, y, z]: Vec3): Solid => ({
-    kind: 'cabinet',
+  const wall = look === 'glass' ? 'glass' : 'cabinet'
+  const panel = (size: Vec3, [left, y, z]: Vec3, kind: Solid['kind'] = wall): Solid => ({
+    kind,
     size,
     at: [x + left, y, z],
   })
   return {
     cells,
     x,
-    hasDoors,
+    hasDoors: look === 'doors',
     panels: [
       panel([1.78, 2, 0.05], [0, 1, -1.875]),
       panel([0.06, 2, 0.8], [-0.92, 1, -1.5]),
       panel([0.06, 2, 0.8], [0.92, 1, -1.5]),
-      panel([1.78, 0.06, 0.75], [0, 0.03, SHELF_Z]),
-      panel([1.78, 0.06, 0.75], [0, 0.99, SHELF_Z]),
+      panel([1.78, 0.06, 0.75], [0, 0.03, SHELF_Z], 'cabinet'),
+      panel([1.78, 0.06, 0.75], [0, 0.99, SHELF_Z], 'cabinet'),
       panel([1.78, 0.06, 0.75], [0, 1.97, SHELF_Z]),
     ],
   }
@@ -93,7 +102,7 @@ const APARTMENT: Place = {
     { kind: 'frame', size: [0.18, 0.25, 0.65], at: [0.14, 0.525, 0.4] },
     { kind: 'frame', size: [0.18, 0.25, 0.65], at: [1.86, 0.525, 0.4] },
   ],
-  cabinet: createCabinet([{ col: 2, row: 0 }, { col: 3, row: 0 }], true),
+  cabinet: createCabinet([{ col: 2, row: 0 }, { col: 3, row: 0 }], 'doors'),
 }
 
 /** Висока стійка ділить кімнату навпіл: за нею видно лише верхівки. */
@@ -125,10 +134,44 @@ const CAFE: Place = {
     { kind: 'wood', size: [0.86, 0.08, 0.86], at: [-1.5, 0.71, -1.5] },
     { kind: 'wood', size: [0.86, 0.08, 0.86], at: [-2.5, 0.71, 1.5] },
   ],
-  cabinet: createCabinet([{ col: 4, row: 0 }, { col: 5, row: 0 }], false),
+  cabinet: createCabinet([{ col: 4, row: 0 }, { col: 5, row: 0 }], 'open'),
 }
 
-export const PLACES: Record<PlaceId, Place> = { apartment: APARTMENT, cafe: CAFE }
+/** Скляна вітрина нічого не ховає, зате високий стенд ділить зал на схід і захід. */
+const MUSEUM: Place = {
+  id: 'museum',
+  items: [
+    'ball',
+    'broom',
+    'cat',
+    'crown',
+    'dog',
+    'flashlight',
+    'globe',
+    'helmet',
+    'mask',
+    'mirror',
+    'mop',
+    'pizza',
+    'sandwich',
+    'vase',
+  ],
+  surfaces: [
+    { cells: [{ col: 4, row: 1 }], height: 1.2 }, // постамент
+    { cells: [{ col: 1, row: 2 }, { col: 2, row: 2 }], height: 0.45 }, // лава
+  ],
+  solids: [
+    { kind: 'stone', size: [0.96, 0.16, 0.96], at: [1.5, 0.08, -0.5] },
+    { kind: 'stone', size: [0.78, 0.94, 0.78], at: [1.5, 0.63, -0.5] },
+    { kind: 'stone', size: [0.96, 0.1, 0.96], at: [1.5, 1.15, -0.5] },
+    { kind: 'cushion', size: [1.9, 0.12, 0.8], at: [-1, 0.39, 0.5] },
+    // Стенд із картинами стоїть на межі клітинок, тому місця не займає.
+    { kind: 'panel', size: [0.1, 1.8, 2.8], at: [0, 0.9, 0.5] },
+  ],
+  cabinet: createCabinet([{ col: 1, row: 0 }, { col: 2, row: 0 }], 'glass'),
+}
+
+export const PLACES: Record<PlaceId, Place> = { apartment: APARTMENT, cafe: CAFE, museum: MUSEUM }
 
 const covers = (furniture: Cell[], { col, row }: Cell) =>
   furniture.some((cell) => cell.col === col && cell.row === row)

@@ -49,7 +49,7 @@ export function ItemTray({ place }: { place: Place }) {
           const holder = heldBy[id]
           const isTaken = holder !== undefined && !isMine
           return (
-            <li key={id} className="min-w-20 flex-1">
+            <li key={id} className="min-w-22 flex-1">
               <button
                 type="button"
                 aria-pressed={isMine}

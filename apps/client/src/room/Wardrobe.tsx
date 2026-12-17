@@ -57,7 +57,19 @@ type Props = {
   onTap?: () => void
 }
 
-/** Шафа з дверцятами або відкритий стелаж: залежить від місця. */
+/** Скло не ловить натисків: крізь нього дістаємо до полиць. */
+const ignoreTaps = () => null
+
+function Glass({ size, position }: { size: Vec3; position: Vec3 }) {
+  return (
+    <mesh position={position} raycast={ignoreTaps}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color="#cfe8f3" transparent opacity={0.22} depthWrite={false} />
+    </mesh>
+  )
+}
+
+/** Шафа з дверцятами, відкритий стелаж або скляна вітрина: залежить від місця. */
 export function Wardrobe({ isOpen, onTap }: Props) {
   const place = usePlace()
   const { panels, hasDoors, x } = place.cabinet
@@ -76,9 +88,13 @@ export function Wardrobe({ isOpen, onTap }: Props) {
 
   return (
     <group {...handlers}>
-      {panels.map(({ size, at }) => (
-        <Box key={at.join()} size={size} position={at} color={LOOKS[place.id].cabinet} />
-      ))}
+      {panels.map(({ kind, size, at }) =>
+        kind === 'glass' ? (
+          <Glass key={at.join()} size={size} position={at} />
+        ) : (
+          <Box key={at.join()} size={size} position={at} color={LOOKS[place.id].cabinet} />
+        ),
+      )}
       {hasDoors && (
         <group position-x={x}>
           <Door hinge={-1} isOpen={isOpen} />

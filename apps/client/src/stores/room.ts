@@ -1,7 +1,7 @@
 import type {
   AvatarId,
   ClosedReason,
-  PlaceId,
+  PlaceChoice,
   Profile,
   Result,
   RoomError,
@@ -38,7 +38,7 @@ type RoomStore = {
   checkCode: (code: string) => Promise<RoomProblem | null>
   setReady: (isReady: boolean) => void
   /** Ведучий обирає, де буде гра. */
-  setPlace: (placeId: PlaceId) => void
+  setPlace: (placeId: PlaceChoice) => void
   kick: (playerId: string) => void
   start: () => void
   returnToLobby: () => void

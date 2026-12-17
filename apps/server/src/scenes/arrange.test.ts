@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { arrange, isGoodRoom } from './arrange.ts'
 import { getVisibleItems, getVisibleShare } from './visibility.ts'
 
-const { apartment, cafe } = PLACES
+const { apartment, cafe, museum } = PLACES
 const SHELF_CELLS = getShelfCells(apartment)
 
 describe.each(PLACE_IDS)('arrange: %s', (id) => {
@@ -80,5 +80,19 @@ describe('видимість', () => {
     const behind = { col: 2, row: 1 }
     expect(getVisibleShare(cafe, 'book', behind, 'south')).toBe(0)
     expect(getVisibleShare(cafe, 'book', behind, 'north')).toBeGreaterThan(0.9)
+  })
+
+  it('вітрина в музеї скляна: її вміст видно з усіх боків', () => {
+    for (const cell of getShelfCells(museum)) {
+      for (const side of SIDES) {
+        expect(getVisibleShare(museum, 'crown', cell, side)).toBeGreaterThan(0.5)
+      }
+    }
+  })
+
+  it('стенд у музеї ховає східну половину від заходу й навпаки', () => {
+    expect(getVisibleShare(museum, 'pizza', { col: 3, row: 2 }, 'west')).toBeLessThan(0.5)
+    expect(getVisibleShare(museum, 'pizza', { col: 3, row: 2 }, 'east')).toBeGreaterThan(0.9)
+    expect(getVisibleShare(museum, 'pizza', { col: 2, row: 3 }, 'east')).toBeLessThan(0.5)
   })
 })

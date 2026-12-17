@@ -2,7 +2,7 @@ import {
   type AvatarId,
   type ItemId,
   MAX_PLAYERS,
-  type PlaceId,
+  type PlaceChoice,
   type Print,
   type Role,
   type Side,
@@ -12,7 +12,7 @@ import type { RoomProblem } from '../stores/room'
 export type Texts = {
   title: string
   items: Record<ItemId, string>
-  places: Record<PlaceId, string>
+  places: Record<PlaceChoice, string>
   home: {
     rules: string
     create: string
@@ -166,24 +166,35 @@ export const uk: Texts = {
     ball: "М'яч",
     basket: 'Кошик',
     book: 'Книга',
+    broom: 'Мітла',
     bucket: 'Відро',
     cactus: 'Кактус',
     cake: 'Торт',
     cane: 'Тростина',
+    cat: 'Кіт',
     chicken: 'Курка',
     crab: 'Краб',
+    crown: 'Корона',
     cup: 'Чашка',
+    dog: 'Собака',
     duck: 'Качка',
+    flashlight: 'Ліхтарик',
+    globe: 'Глобус',
     guitar: 'Гітара',
     hat: 'Капелюх',
     helmet: 'Шолом',
     lamp: 'Лампа',
     lobster: 'Омар',
+    mask: 'Маска',
     melon: 'Диня',
+    mirror: 'Дзеркало',
+    mop: 'Швабра',
     penguin: 'Пінгвін',
     phone: 'Телефон',
     pie: 'Пиріг',
+    pizza: 'Піца',
     radio: 'Радіо',
+    sandwich: 'Бутерброд',
     snowman: 'Сніговик',
     suitcase: 'Валіза',
     teapot: 'Чайник',
@@ -192,7 +203,7 @@ export const uk: Texts = {
     violin: 'Скрипка',
     watermelon: 'Кавун',
   },
-  places: { apartment: 'Квартира', cafe: 'Кафе' },
+  places: { apartment: 'Квартира', cafe: 'Кафе', museum: 'Музей', random: 'Випадкове' },
   home: {
     rules: 'Запам’ятай кімнату за 15 секунд. Потім постав усе, як було.',
     create: 'Створити гру',

@@ -7,6 +7,8 @@ import {
   type Profile,
   type Result,
   type Role,
+  PLACE_IDS,
+  type PlaceId,
   type RoomState,
   type RoundState,
   type Seat,
@@ -177,6 +179,24 @@ describe('лобі', () => {
     await vi.waitFor(() => expect(host.seen.room?.players.every((p) => p.isReady)).toBe(true))
     host.socket.emit('room:start')
     await vi.waitFor(() => expect(guest.seen.round).toMatchObject({ placeId: 'cafe' }))
+  })
+
+  it('випадкове місце до погляду не знає ніхто', async () => {
+    const host = await createRoom()
+    const states: unknown[] = []
+    host.socket.on('round:state', (round) => states.push(round))
+    host.socket.emit('room:place', { placeId: 'random' })
+    host.socket.emit('room:ready', { isReady: true })
+    const guest = await joinRoom(host.seat.room.code, 1)
+    guest.socket.emit('room:ready', { isReady: true })
+    await vi.waitFor(() => expect(host.seen.room?.players.filter((p) => p.isReady)).toHaveLength(2))
+    expect(host.seen.room?.placeId).toBe('random')
+    host.socket.emit('room:start')
+    await vi.waitFor(() => expect(host.seen.round?.phase).toBe('look'))
+    const role = states.filter((state) => (state as RoundState).phase === 'role')
+    expect(role.length).toBeGreaterThan(0)
+    expect(JSON.stringify(role)).not.toContain('placeId')
+    expect(PLACE_IDS).toContain((host.seen.round as { placeId: PlaceId }).placeId)
   })
 
   it('прибрати гравця може лише ведучий', async () => {
