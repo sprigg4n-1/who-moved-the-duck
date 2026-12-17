@@ -1,0 +1,65 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type RequestListener, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createSite } from './site.ts'
+
+let root: string
+let server: Server
+let address: string
+
+const start = async (listener: RequestListener) => {
+  const http = createServer(listener)
+  await new Promise<void>((resolve) => http.listen(0, resolve))
+  return http
+}
+
+beforeAll(async () => {
+  root = mkdtempSync(join(tmpdir(), 'duck-site-'))
+  mkdirSync(join(root, 'dist/assets'), { recursive: true })
+  writeFileSync(join(root, 'dist/index.html'), '<p>гра</p>')
+  writeFileSync(join(root, 'dist/assets/app-1a2b.js'), 'play()')
+  writeFileSync(join(root, 'secret.txt'), 'таємниця')
+  server = await start(createSite(join(root, 'dist')))
+  address = `http://localhost:${(server.address() as AddressInfo).port}`
+})
+
+afterAll(() => {
+  server.close()
+  rmSync(root, { recursive: true })
+})
+
+describe('сайт', () => {
+  it('віддає сторінку на головній і за посиланням на кімнату', async () => {
+    for (const path of ['/', '/r/AB23', '/r/AB23?x=1']) {
+      const response = await fetch(address + path)
+      expect(response.headers.get('content-type')).toContain('text/html')
+      expect(await response.text()).toBe('<p>гра</p>')
+    }
+  })
+
+  it('файли з хешем у назві браузер може не питати знову', async () => {
+    const response = await fetch(`${address}/assets/app-1a2b.js`)
+    expect(await response.text()).toBe('play()')
+    expect(response.headers.get('cache-control')).toContain('immutable')
+  })
+
+  it('немає файлу - 404, а не сторінка гри', async () => {
+    expect((await fetch(`${address}/assets/old.js`)).status).toBe(404)
+  })
+
+  it('не віддає нічого поза папкою', async () => {
+    for (const path of ['/%2e%2e/secret.txt', '/..%2fsecret.txt', '/assets/..%2f..%2fsecret.txt']) {
+      expect((await fetch(address + path)).status).toBe(404)
+    }
+  })
+
+  it('без зібраного клієнта не падає', async () => {
+    const empty = await start(createSite(join(root, 'nothing')))
+    const { port } = empty.address() as AddressInfo
+    expect((await fetch(`http://localhost:${port}/`)).status).toBe(404)
+    empty.close()
+  })
+})

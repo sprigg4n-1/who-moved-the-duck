@@ -1,0 +1,18 @@
+# Хостинг для тестів: один сервіс віддає і сторінку, і сервер гри.
+services:
+  - type: web
+    name: who-moved-the-duck
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: feat/client
+    # Render ставить NODE_ENV=production, а для збірки потрібні й devDependencies.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start -w @duck/server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # За правилами 4, для тестів з друзями вистачить 3.
+      - key: MIN_PLAYERS
+        value: "3"

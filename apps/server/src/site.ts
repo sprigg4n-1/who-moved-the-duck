@@ -1,0 +1,73 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import type { RequestListener } from 'node:http'
+import { extname, join, relative, sep } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+const TYPES: Record<string, string> = {
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+}
+
+const COMPRESSED = new Set(['.css', '.html', '.js', '.json', '.svg'])
+
+type File = { type: string; body: Buffer; gzip?: Buffer; cache: string }
+
+function readFiles(folder: string): Map<string, File> {
+  const files = new Map<string, File>()
+  if (!existsSync(folder)) return files
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const path = join(entry.parentPath, entry.name)
+    const url = `/${relative(folder, path).split(sep).join('/')}`
+    const extension = extname(entry.name)
+    const body = readFileSync(path)
+    files.set(url, {
+      type: TYPES[extension] ?? 'application/octet-stream',
+      body,
+      gzip: COMPRESSED.has(extension) ? gzipSync(body) : undefined,
+      // У назвах файлів з assets є хеш вмісту: змінився файл - змінилася й назва.
+      cache: url.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    })
+  }
+  return files
+}
+
+/**
+ * Віддає зібраний клієнт. Усі файли читаємо один раз на старті, тому запит не
+ * може дістати з диска нічого іншого. Адреси екранів, як-от /r/КОД, ведуть на
+ * index.html. Під час розробки папки немає: сторінку віддає Vite.
+ */
+export function createSite(folder: string): RequestListener {
+  const files = readFiles(folder)
+
+  return (request, response) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.writeHead(405).end()
+      return
+    }
+    const path = (request.url ?? '/').split('?')[0]
+    const file = files.get(path) ?? (extname(path) ? undefined : files.get('/index.html'))
+    if (!file) {
+      response.writeHead(404).end()
+      return
+    }
+    const isCompressed = file.gzip && /\bgzip\b/.test(String(request.headers['accept-encoding']))
+    const body = isCompressed ? file.gzip! : file.body
+    response.writeHead(200, {
+      'Content-Type': file.type,
+      'Content-Length': body.length,
+      'Cache-Control': file.cache,
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Accept-Encoding',
+      ...(isCompressed && { 'Content-Encoding': 'gzip' }),
+    })
+    response.end(request.method === 'HEAD' ? undefined : body)
+  }
+}
