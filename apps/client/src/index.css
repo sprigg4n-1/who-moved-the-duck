@@ -1,0 +1,12 @@
+:root {
+  --cork: #d9a66b;
+}
+
+body {
+  margin: 0;
+  background: var(--cork);
+}
+
+main {
+  min-height: 100dvh;
+}
