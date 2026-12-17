@@ -1,7 +1,8 @@
 import { cameraPosition, LOOK, SIDE_ANGLE, type Side } from '@duck/shared'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
-import { type ComponentProps, type ReactNode, useMemo } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { type ComponentProps, type ReactNode, useMemo, useRef } from 'react'
+import { prefersLessMotion } from './motion'
 import { Walls } from './Walls'
 
 type ControlsEvent = Parameters<NonNullable<ComponentProps<typeof OrbitControls>['onChange']>>[0]
@@ -70,18 +71,45 @@ function Camera({ side, onlyOwnSide }: { side: Side; onlyOwnSide: boolean }) {
   )
 }
 
-type Props = {
-  side: Side
-  /** Камера не виходить за межі свого боку. */
-  onlyOwnSide?: boolean
-  children: ReactNode
+/** Повний оберт за 50 секунд. */
+const SPIN_SPEED = (2 * Math.PI) / 50
+const SPIN_TILT = 1.1
+const MAX_STEP = 1 / 20
+
+/** Камера, яка сама повільно обходить кімнату. */
+function SpinningCamera() {
+  const aspect = useThree(({ size }) => size.width / size.height)
+  const angle = useRef(FREE_SHIFT)
+
+  useFrame(({ camera, invalidate }, delta) => {
+    camera.position.set(...cameraPosition(angle.current, SPIN_TILT, DISTANCE))
+    camera.lookAt(...LOOK.target)
+    if (prefersLessMotion()) return
+    angle.current += SPIN_SPEED * Math.min(delta, MAX_STEP)
+    invalidate()
+  })
+
+  return <PerspectiveCamera makeDefault fov={fovFor(aspect)} />
 }
 
+type Props = { children: ReactNode } & (
+  | {
+      side: Side
+      /** Камера не виходить за межі свого боку. */
+      onlyOwnSide?: boolean
+    }
+  | { isSpinning: true }
+)
+
 /** Порожня кімната з камерою і світлом. Що в ній стоїть, вирішує фаза гри. */
-export function RoomCanvas({ side, onlyOwnSide = false, children }: Props) {
+export function RoomCanvas({ children, ...view }: Props) {
   return (
     <Canvas shadows="percentage" frameloop="demand">
-      <Camera side={side} onlyOwnSide={onlyOwnSide} />
+      {'isSpinning' in view ? (
+        <SpinningCamera />
+      ) : (
+        <Camera side={view.side} onlyOwnSide={view.onlyOwnSide ?? false} />
+      )}
       <ambientLight intensity={1.4} />
       <directionalLight
         position={[3, 8, 4]}

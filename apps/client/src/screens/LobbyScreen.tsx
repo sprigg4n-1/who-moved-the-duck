@@ -7,9 +7,11 @@ import {
   type RoomState,
 } from '@duck/shared'
 import { Avatar } from '../avatars/Avatar'
+import { AVATAR_COLOR } from '../avatars/colors'
 import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
 import { LanguageButton } from '../components/LanguageButton'
+import { Photo } from '../components/Photo'
 import { RulesButton } from '../components/Rules'
 import { SoundButton } from '../components/SoundButton'
 import { texts } from '../i18n'
@@ -32,31 +34,47 @@ function getHint(room: RoomState, amHost: boolean): string {
   return amHost ? t.everyoneReady : t.waitingForHost
 }
 
-type SeatProps = { player: Player; isHost: boolean; isMe: boolean; onKick?: () => void }
+type SeatProps = { index: number; player: Player; isHost: boolean; isMe: boolean; onKick?: () => void }
 
-function PlayerCard({ player, isHost, isMe, onKick }: SeatProps) {
+function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
   const notes = [isMe && t.you, isHost && t.host].filter(Boolean).join(', ')
+  const isStamped = player.isReady && player.isOnline
   return (
-    <li
-      className={`relative flex flex-col items-center rounded-2xl bg-paper p-3 ${player.isOnline ? '' : 'opacity-60'}`}
-    >
-      <Avatar id={player.avatar} className="size-16" />
-      <p className="font-bold">{player.name}</p>
-      <p className="min-h-5 text-sm">{notes}</p>
-      <p className={`mt-1 rounded-full px-2 ${player.isReady && player.isOnline ? 'bg-sticker' : ''}`}>
-        {getStatus(player)}
-      </p>
-      {onKick && (
-        <button
-          type="button"
-          aria-label={t.kick(player.name)}
-          title={t.kick(player.name)}
-          onClick={onKick}
-          className="absolute top-0 right-0 size-10 cursor-pointer text-xl"
+    <li>
+      <Photo
+        index={index}
+        className={`flex h-full flex-col items-center p-2 text-center ${player.isOnline ? '' : 'opacity-60'}`}
+      >
+        <div
+          className="flex w-full justify-center rounded-sm pt-2"
+          style={{ background: `color-mix(in srgb, ${AVATAR_COLOR[player.avatar]} 30%, white)` }}
         >
-          ×
-        </button>
-      )}
+          <Avatar id={player.avatar} className="size-16" />
+        </div>
+        <p className="mt-1 font-bold">{player.name}</p>
+        <p className="min-h-5 text-sm">{notes}</p>
+        <p
+          key={String(isStamped)}
+          className={
+            isStamped
+              ? 'mt-1.5 mb-0.5 -rotate-3 rounded-md border-2 border-stamp px-2 font-extrabold text-stamp uppercase motion-safe:animate-stamp'
+              : 'mt-1'
+          }
+        >
+          {getStatus(player)}
+        </p>
+        {onKick && (
+          <button
+            type="button"
+            aria-label={t.kick(player.name)}
+            title={t.kick(player.name)}
+            onClick={onKick}
+            className="absolute top-0 right-0 size-10 cursor-pointer text-xl"
+          >
+            ×
+          </button>
+        )}
+      </Photo>
     </li>
   )
 }
@@ -75,7 +93,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 pt-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg">
-          {t.code}: <strong className="text-3xl tracking-widest">{room.code}</strong>
+          {t.code}: <strong className="font-display text-2xl font-extrabold tracking-wider">{room.code}</strong>
         </h1>
         <RulesButton className="px-3! sm:ml-auto" />
         <SoundButton />
@@ -83,10 +101,11 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         <LanguageButton />
       </header>
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {room.players.map((player) => (
+      <ul className="grid grid-cols-2 gap-4 pt-2 sm:grid-cols-3">
+        {room.players.map((player, index) => (
           <PlayerCard
             key={player.id}
+            index={index}
             player={player}
             isHost={player.id === room.hostId}
             isMe={player.id === myId}
@@ -96,7 +115,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         {Array.from({ length: emptySeats }, (_, index) => (
           <li
             key={index}
-            className="flex min-h-36 items-center justify-center rounded-2xl border-2 border-dashed border-ink/30"
+            className="flex min-h-36 items-center justify-center rounded-md border-2 border-dashed border-ink/40"
           >
             {t.emptySeat}
           </li>
@@ -104,7 +123,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
       </ul>
 
       {/* Кнопки видно завжди, навіть коли місця гравців не вміщаються на екран. */}
-      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 bg-cork px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
+      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 cork px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
         <p aria-live="polite" className="text-center text-lg font-bold">
           {getHint(room, amHost)}
         </p>

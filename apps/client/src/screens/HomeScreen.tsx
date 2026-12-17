@@ -8,6 +8,7 @@ import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { type RoomProblem, useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
+import { HomeBoard } from './HomeBoard'
 
 function CodeForm() {
   const checkCode = useRoom((state) => state.checkCode)
@@ -58,19 +59,30 @@ export function HomeScreen() {
   const [isEnteringCode, setIsEnteringCode] = useState(false)
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
       <LanguageButton className="absolute top-4 right-4" />
-      <h1 className="text-4xl font-bold text-balance">{texts.title}</h1>
-      <p className="mb-2 max-w-sm text-lg">{texts.home.rules}</p>
-      <Button onClick={() => setIsCreating(true)}>{texts.home.create}</Button>
-      {isEnteringCode ? (
-        <CodeForm />
-      ) : (
-        <Button look="plain" onClick={() => setIsEnteringCode(true)}>
-          {texts.home.join}
+      <div className="short:col-start-2 short:pt-12">
+        <h1 className="font-display text-2xl font-extrabold text-balance sm:text-4xl short:text-2xl">
+          {texts.title}
+        </h1>
+        <p className="mx-auto mt-2 max-w-sm text-lg leading-snug text-balance">{texts.home.rules}</p>
+      </div>
+      <HomeBoard className="min-h-48 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80" />
+      <div className="flex flex-col items-center gap-3 short:col-start-2">
+        <Button onClick={() => setIsCreating(true)} className="w-full max-w-72">
+          {texts.home.create}
         </Button>
-      )}
-      <RulesButton />
+        <div className="flex flex-wrap items-start justify-center gap-3">
+          {isEnteringCode ? (
+            <CodeForm />
+          ) : (
+            <Button look="plain" onClick={() => setIsEnteringCode(true)} className="px-4!">
+              {texts.home.join}
+            </Button>
+          )}
+          <RulesButton className="px-4!" />
+        </div>
+      </div>
       {isCreating && (
         <Dialog label={texts.profile.title} onCancel={() => setIsCreating(false)}>
           <ProfileForm onSubmit={createRoom} onCancel={() => setIsCreating(false)} />

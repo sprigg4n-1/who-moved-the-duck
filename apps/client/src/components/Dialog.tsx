@@ -21,7 +21,7 @@ export function Dialog({ label, onCancel, children }: Props) {
         // Esc у вкладеному вікні закриває лише його.
         if (event.target === event.currentTarget) onCancel()
       }}
-      className="m-auto w-full max-w-sm rounded-2xl bg-paper p-5 text-left text-ink backdrop:bg-ink/60"
+      className="m-auto w-full max-w-sm rounded-2xl bg-paper p-5 text-left text-ink backdrop:bg-ink/60 motion-safe:animate-appear"
     >
       {children}
     </dialog>
