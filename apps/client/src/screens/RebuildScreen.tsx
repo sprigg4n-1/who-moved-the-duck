@@ -32,7 +32,7 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
       <Flash kind="out" />
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3">
         <Timer endsAt={endsAt} />
-        <div className="max-sm:order-last max-sm:w-full">
+        <div className="max-sm:order-last max-sm:w-full sm:short:flex-1">
           <PlayersBar room={room} players={round.players} done={round.done} />
         </div>
         <div className="flex gap-2">

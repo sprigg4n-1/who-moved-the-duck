@@ -20,7 +20,7 @@ export function PlayersBar({ room, players, done }: Props) {
             className={`flex items-center gap-1 rounded-full border-3 bg-paper pr-2 ${isOnline(player.id) ? '' : 'opacity-50'}`}
           >
             <Avatar id={player.avatar} className="size-8" />
-            <span className="max-sm:sr-only">{player.name}</span>
+            <span className="max-sm:sr-only short:sr-only">{player.name}</span>
             <strong>{texts.rebuild.sides[player.side]}</strong>
             <PrintIcon print={player.print} />
             {done.includes(player.id) && (

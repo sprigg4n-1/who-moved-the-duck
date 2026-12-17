@@ -10,6 +10,8 @@ import { Furniture } from './Furniture'
 import { Marks } from './Marks'
 import { PlacedItems } from './PlacedItems'
 import { isTap } from './tap'
+import { Wardrobe } from './Wardrobe'
+import { isWardrobeHit } from './wardrobeHit'
 
 /** Кімната, у якій можна ставити, пересувати й прибирати предмети. */
 export function BuildScene() {
@@ -18,14 +20,17 @@ export function BuildScene() {
   const movedBy = useMovedBy()
   const myItem = useMyItem()
   const [hovered, setHovered] = useState<Cell | null>(null)
+  const [isWardrobeOpen, setIsWardrobeOpen] = useState(false)
 
   useEffect(() => resetCursor, [])
 
   // Меблі теж ловлять натиск, щоб він не проходив крізь них на підлогу позаду.
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
+    if (!isTap(event)) return
     const cell = cellAt(event.point)
-    if (cell && myItem && isTap(event)) place(cell)
+    if (cell && myItem) place(cell)
+    else if (isWardrobeHit(event)) setIsWardrobeOpen(!isWardrobeOpen)
   }
 
   const clearHover = () => {
@@ -39,6 +44,7 @@ export function BuildScene() {
     const isRotating = event.buttons !== 0
     if (!cell || !myItem || isRotating || !isFree(placed, cell)) {
       clearHover()
+      if (!isRotating && !(cell && myItem) && isWardrobeHit(event)) showPointer()
       return
     }
     showPointer()
@@ -50,8 +56,9 @@ export function BuildScene() {
       <group onClick={handleClick} onPointerMove={handleMove} onPointerOut={clearHover}>
         <Floor />
         <Furniture />
+        <Wardrobe isOpen={isWardrobeOpen} />
       </group>
-      <FreeCells hovered={hovered} />
+      <FreeCells hovered={hovered} isWardrobeOpen={isWardrobeOpen} />
       <Marks placement={placed} movedBy={movedBy} />
       <PlacedItems />
     </>

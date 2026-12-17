@@ -1,4 +1,4 @@
-import { type Cell, isSameCell } from './types.ts'
+import type { Cell } from './types.ts'
 
 export type Vec3 = [x: number, y: number, z: number]
 
@@ -25,7 +25,36 @@ const TABLE_TOP = 0.75
 const SOFA_SEAT = 0.4
 const SOFA_SEAT_SHIFT = -0.1
 
-const covers = (furniture: Cell[], cell: Cell) => furniture.some((c) => isSameCell(c, cell))
+/** Шафа порожниста: стінки, дно, полиця й дах. Відчинена спереду, з півдня. */
+export const WARDROBE_PANELS: { size: Vec3; at: Vec3 }[] = [
+  { size: [1.78, 2, 0.05], at: [0, 1, -1.875] },
+  { size: [0.06, 2, 0.8], at: [-0.92, 1, -1.5] },
+  { size: [0.06, 2, 0.8], at: [0.92, 1, -1.5] },
+  { size: [1.78, 0.06, 0.75], at: [0, 0.03, -1.475] },
+  { size: [1.78, 0.06, 0.75], at: [0, 0.99, -1.475] },
+  { size: [1.78, 0.06, 0.75], at: [0, 1.97, -1.475] },
+]
+
+/** Передній край шафи. */
+export const WARDROBE_FRONT = -1.1
+
+const SHELF_TOPS = [0.06, 1.02]
+const SHELF_Z = -1.475
+
+/** У шафі предмети менші, щоб уміщалися на полиці. */
+const SHELF_SCALE = 0.75
+
+export function scaleAt(cell: Cell): number {
+  return cell.shelf === undefined ? 1 : SHELF_SCALE
+}
+
+export const SHELF_CELLS: Cell[] = WARDROBE.flatMap(({ col, row }) => [
+  { col, row, shelf: 0 as const },
+  { col, row, shelf: 1 as const },
+])
+
+const covers = (furniture: Cell[], { col, row }: Cell) =>
+  furniture.some((cell) => cell.col === col && cell.row === row)
 
 export function isOnFurniture(cell: Cell): boolean {
   return covers(TABLE, cell) || covers(SOFA, cell)
@@ -38,12 +67,18 @@ export function isFloor(cell: Cell): boolean {
 
 /**
  * Точка, на якій стоятиме предмет, або null, якщо сюди ставити не можна.
- * Шафа зависока: предмет на ній погано видно.
+ * На шафу не можна: предмет там погано видно. А в шафі місця є, на полицях.
  */
 export function spotAt(cell: Cell): Vec3 | null {
-  if (!covers(CELLS, cell) || covers(WARDROBE, cell)) return null
   const { x, z } = cellToWorld(cell)
+  if (cell.shelf !== undefined) {
+    return covers(WARDROBE, cell) ? [x, SHELF_TOPS[cell.shelf], SHELF_Z] : null
+  }
+  if (!covers(CELLS, cell) || covers(WARDROBE, cell)) return null
   if (covers(TABLE, cell)) return [x, TABLE_TOP, z]
   if (covers(SOFA, cell)) return [x, SOFA_SEAT, z + SOFA_SEAT_SHIFT]
   return [x, 0, z]
 }
+
+/** Усі місця, де може стояти предмет: підлога, меблі й полиці шафи. */
+export const SPOT_CELLS: Cell[] = [...CELLS.filter((cell) => spotAt(cell)), ...SHELF_CELLS]

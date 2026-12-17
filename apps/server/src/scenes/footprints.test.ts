@@ -41,6 +41,12 @@ describe('сліди', () => {
     expect(cell).toEqual({ col: 0, row: 0 })
   })
 
+  it('біля шафи лишаються перед дверцятами, навіть якщо злодій з півдня', () => {
+    const shelf = { col: 2, row: 0, shelf: 1 } as const
+    const cell = findPrintCell({ cake: { col: 2, row: 1 } }, 'south', [shelf], keep)
+    expect(cell).toEqual({ col: 1, row: 1 })
+  })
+
   it('з півночі не видно сліду за шафою, а з півдня видно', () => {
     expect(isCellVisible({ col: 2, row: 1 }, 'south')).toBe(true)
     expect(isCellVisible({ col: 2, row: 0 }, 'north')).toBe(false)

@@ -212,6 +212,13 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       returnToLobby(seat.room)
     })
 
+    socket.on('round:open-wardrobe', () => {
+      const { seat } = socket.data
+      if (seat && rounds.get(seat.room)?.openWardrobe(seat.playerId)) {
+        sendRound(seat.room, seat.playerId)
+      }
+    })
+
     socket.on('round:trick', (data) => {
       const { seat } = socket.data
       const request = TrickSchema.safeParse(data)

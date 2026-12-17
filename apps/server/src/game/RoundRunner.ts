@@ -55,6 +55,11 @@ export class RoundRunner {
     return this.#round.viewFor(playerId, this.#getLeft())
   }
 
+  /** Повертає true, якщо гравець тепер бачить більше. Решті про це не кажемо. */
+  openWardrobe(playerId: string): boolean {
+    return this.#round.openWardrobe(playerId)
+  }
+
   planTrick(playerId: string, request: TrickRequest): void {
     if (this.#round.planTrick(playerId, request)) this.#onChange()
   }

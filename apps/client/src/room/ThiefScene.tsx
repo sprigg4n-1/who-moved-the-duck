@@ -1,13 +1,14 @@
 import {
   type Cell,
-  CELLS,
   type Footprint,
   isFloor,
   isFree,
   isInReach,
   type ItemId,
   type Placement,
+  scaleAt,
   type Side,
+  SPOT_CELLS,
   spotAt,
 } from '@duck/shared'
 import type { ThreeEvent } from '@react-three/fiber'
@@ -42,15 +43,22 @@ export function ThiefScene(props: Props) {
   return (
     <>
       <group onClick={handleClick}>
-        <StillScene placement={placement} outlined={outlined} onItemTap={onItemTap} />
+        <StillScene
+          placement={placement}
+          outlined={outlined}
+          startsOpen
+          isWardrobeFixed
+          onItemTap={onItemTap}
+        />
       </group>
       {footprint && <FloorPrint footprint={footprint} />}
       {cells !== 'none' &&
-        CELLS.map((cell) => {
+        SPOT_CELLS.map((cell) => {
           const spot = spotAt(cell)
           if (!spot || !isInReach(side, cell) || !isFree(placement, cell)) return null
           if (cells === 'floor' && !isFloor(cell)) return null
-          return <CellDot key={`${cell.col}-${cell.row}`} spot={spot} />
+          const key = `${cell.col}-${cell.row}-${cell.shelf}`
+          return <CellDot key={key} spot={spot} scale={scaleAt(cell)} />
         })}
     </>
   )

@@ -54,7 +54,7 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
       <div className="flex min-h-0 flex-1 landscape:flex-row portrait:flex-col">
         <div className="min-h-0 min-w-0 flex-1">
           <RoomCanvas side={round.side}>
-            <StillScene placement={round.placed} movedBy={round.movedBy} />
+            <StillScene startsOpen placement={round.placed} movedBy={round.movedBy} />
           </RoomCanvas>
         </div>
         <section className="flex flex-col gap-3 overflow-y-auto p-3 landscape:w-1/2 landscape:max-w-xl">

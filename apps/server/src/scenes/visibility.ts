@@ -8,7 +8,9 @@ import {
   SIDE_ANGLE,
   type Side,
   spotAt,
+  scaleAt,
   type Vec3,
+  WARDROBE_PANELS,
 } from '@duck/shared'
 
 type Box = { min: Vec3; max: Vec3 }
@@ -20,7 +22,7 @@ const box = ([x, y, z]: Vec3, [width, height, depth]: Vec3): Box => ({
 
 /** Меблі квартири, які щось затуляють. Ніжки столу надто тонкі. */
 const BLOCKERS: Box[] = [
-  box([0, 1, -1.5], [1.9, 2, 0.8]), // шафа
+  ...WARDROBE_PANELS.map(({ at, size }) => box(at, size)),
   box([-2.5, 0.7, 0], [0.9, 0.1, 1.9]), // стільниця
   box([1, 0.2, 0.5], [1.9, 0.4, 0.85]), // сидіння дивана
   box([1, 0.65, 0.825], [1.9, 0.5, 0.2]), // спинка
@@ -47,8 +49,9 @@ const SIZE: Record<ItemId, { radius: number; height: number }> = {
 }
 
 /** Точки на циліндрі, у який вміщається предмет. */
-function samplePoints(item: ItemId, [x, y, z]: Vec3): Vec3[] {
-  const { radius, height } = SIZE[item]
+function samplePoints(item: ItemId, [x, y, z]: Vec3, scale: number): Vec3[] {
+  const radius = SIZE[item].radius * scale
+  const height = SIZE[item].height * scale
   return [0.05, 0.35, 0.65, 1].flatMap((part) =>
     Array.from({ length: 8 }, (_, i): Vec3 => {
       const angle = (i * Math.PI) / 4
@@ -94,7 +97,7 @@ function isBlocked(from: Vec3, to: Vec3, { min, max }: Box): boolean {
 export function getVisibleShare(item: ItemId, cell: Cell, side: Side): number {
   const spot = spotAt(cell)
   if (!spot) return 0
-  const points = samplePoints(item, spot)
+  const points = samplePoints(item, spot, scaleAt(cell))
   const shares = CAMERAS[side].map((camera) => {
     const seen = points.filter((point) => !BLOCKERS.some((b) => isBlocked(camera, point, b)))
     return seen.length / points.length
@@ -102,10 +105,22 @@ export function getVisibleShare(item: ItemId, cell: Cell, side: Side): number {
   return Math.max(...shares)
 }
 
-/** Предмети, від яких з цього боку видно хоч щось. Решту клієнт не отримує взагалі. */
-export function getVisibleItems(placement: Placement, side: Side): Placement {
+/**
+ * Предмети, від яких з цього боку видно хоч щось. Решту клієнт не отримує взагалі,
+ * зокрема й те, що стоїть у зачиненій шафі.
+ */
+export function getVisibleItems(
+  placement: Placement,
+  side: Side,
+  isWardrobeOpen: boolean,
+): Placement {
   const entries = Object.entries(placement) as [ItemId, Cell][]
-  return Object.fromEntries(entries.filter(([item, cell]) => getVisibleShare(item, cell, side) > 0))
+  return Object.fromEntries(
+    entries.filter(([item, cell]) => {
+      const isShut = cell.shelf !== undefined && !isWardrobeOpen
+      return !isShut && getVisibleShare(item, cell, side) > 0
+    }),
+  )
 }
 
 const PRINT_RADIUS = 0.3

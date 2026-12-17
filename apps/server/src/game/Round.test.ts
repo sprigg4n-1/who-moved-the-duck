@@ -80,6 +80,49 @@ describe('Round', () => {
   })
 })
 
+describe('шафа', () => {
+  const room: Placement = { duck: { col: 2, row: 0, shelf: 1 }, ball: { col: 1, row: 3 } }
+  const look = (id: string) => {
+    const state = round.viewFor(id, 0)
+    if (state.phase !== 'look') throw new Error(state.phase)
+    return state.visible
+  }
+
+  beforeEach(() => {
+    round = new Round(PLAYERS, room, (list) => list)
+    round.nextPhase()
+  })
+
+  it('вміст отримує лише той, хто її відчинив і стоїть не з півночі', () => {
+    // c - південь, a - північ, d - захід.
+    expect(look('c')).toEqual({ ball: room.ball })
+    expect(round.openWardrobe('c')).toBe(true)
+    expect(look('c')).toEqual(room)
+    expect(look('d')).not.toHaveProperty('duck')
+    round.openWardrobe('a')
+    expect(look('a')).not.toHaveProperty('duck')
+  })
+
+  it('перед другим поглядом знову зачинена', () => {
+    round.openWardrobe('c')
+    round.nextPhase()
+    expect(round.openWardrobe('c')).toBe(false)
+    round.planTrick('a', { kind: 'bluff' })
+    round.nextPhase()
+    expect(look('c')).not.toHaveProperty('duck')
+    round.openWardrobe('c')
+    expect(look('c')).toHaveProperty('duck')
+  })
+
+  it('під час відновлення на кожну полицю стає один предмет', () => {
+    for (let i = 0; i < 2; i++) round.nextPhase()
+    expect(put('a', 'duck', { col: 2, row: 0, shelf: 1 })).toBe(true)
+    expect(put('b', 'cake', { col: 2, row: 0, shelf: 1 })).toBe(false)
+    expect(put('b', 'cake', { col: 2, row: 0, shelf: 0 })).toBe(true)
+    expect(put('b', 'pie', { col: 1, row: 0, shelf: 0 })).toBe(false)
+  })
+})
+
 describe('ролі та голосування', () => {
   const startVote = () => round.nextPhase()
   const reveal = () => {
@@ -309,6 +352,28 @@ describe('темрява', () => {
       expect(dark.planTrick('a', { kind: 'swap', items: ['ball', 'cake'] })).toBe(true)
       expect(view('a', 'dark').thiefTurn?.room).toEqual({ ball: full.cake, cake: full.ball })
       expect(finish()).toMatchObject({ actual: full, trick: { kind: 'swap' } })
+    })
+
+    it('злодій з півдня ховає предмет у шафу й лишає слід перед нею', () => {
+      // Список боків починаємо з півдня, решту не чіпаємо.
+      const fromSouth = <T>(list: T[]) =>
+        list[0] === 'north' ? [...list.slice(2), ...list.slice(0, 2)] : list
+      const room: Placement = { ball: { col: 1, row: 3 }, cake: { col: 2, row: 0, shelf: 0 } }
+      const shelf: Cell = { col: 3, row: 0, shelf: 1 }
+      dark = new Round(team, room, fromSouth)
+      dark.nextPhase()
+      dark.nextPhase()
+      expect(dark.planTrick('a', change('ball', { ...shelf, col: 1 }))).toBe(false)
+      expect(dark.planTrick('a', { kind: 'swap', items: ['ball', 'cake'] })).toBe(true)
+      dark.cancelTrick('a')
+      expect(dark.planTrick('a', change('cake', shelf))).toBe(true)
+      const { room: changed, footprint } = view('a', 'dark').thiefTurn!
+      expect(changed).toEqual({ ...room, cake: shelf })
+      expect(footprint?.cell.row).toBe(1)
+    })
+
+    it('злодій з півночі до шафи не дістає', () => {
+      expect(dark.planTrick('a', change('ball', { col: 2, row: 0, shelf: 0 }))).toBe(false)
     })
 
     it('чужий слід - лише той, що є в інших, і лише на підлозі своєї половини', () => {

@@ -1,4 +1,4 @@
-import type { Placement, RoundState } from '@duck/shared'
+import { isSameCell, type Placement, type RoundState } from '@duck/shared'
 import { useRound } from '../stores/round'
 import { play } from './player'
 
@@ -20,7 +20,7 @@ function scheduleTicks(round: RoundState | null, endsAt: number) {
 const isSomethingPlaced = (before: Placement, after: Placement) =>
   Object.entries(after).some(([item, cell]) => {
     const last = before[item as keyof Placement]
-    return last?.col !== cell.col || last?.row !== cell.row
+    return !last || !isSameCell(last, cell)
   })
 
 /**

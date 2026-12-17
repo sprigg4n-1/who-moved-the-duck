@@ -54,6 +54,8 @@ export class Round {
   #movedBy: ItemPlayers = {}
   #votes: Votes = {}
   readonly #done = new Set<string>()
+  /** Хто відчинив шафу під час цього погляду. */
+  readonly #openedWardrobe = new Set<string>()
   #isAborted = false
   #isSkipped = false
 
@@ -86,6 +88,14 @@ export class Round {
     // Сам себе гравець підозрювати не може, тож голосувати нема за кого.
     if (this.#phase === 'vote' && this.playerCount < 2) this.#phase = 'reveal'
     this.#heldBy = {}
+    this.#openedWardrobe.clear()
+  }
+
+  /** Кожен відчиняє шафу сам для себе. */
+  openWardrobe(playerId: string): boolean {
+    if (!this.#canAct(playerId, 'look') && !this.#canAct(playerId, 'again')) return false
+    this.#openedWardrobe.add(playerId)
+    return true
   }
 
   /** Злодій робить одну зміну. Щоб зробити іншу, цю треба скасувати. */
@@ -238,7 +248,7 @@ export class Round {
           phase: 'look',
           endsIn,
           side,
-          visible: getVisibleItems(room, side),
+          visible: getVisibleItems(room, side, this.#openedWardrobe.has(playerId)),
           isAgain,
           footprint: print && isCellVisible(print.cell, side) ? print : null,
         }

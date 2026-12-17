@@ -68,6 +68,7 @@ export type RoundState =
       phase: 'look'
       endsIn: number
       side: Side
+      /** Предмети в шафі є тут лише тоді, коли гравець її відчинив. */
       visible: Placement
       /** Другий погляд: злодій щось змінив або лише вдає. */
       isAgain: boolean

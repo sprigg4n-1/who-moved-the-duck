@@ -79,7 +79,9 @@ function describeTrick(trick: Trick): string {
     case 'change': {
       const name = texts.items[trick.item]
       if (!trick.from) return t.added(name)
-      return trick.to ? t.moved(name) : t.taken(name)
+      if (!trick.to) return t.taken(name)
+      const isHidden = trick.to.shelf !== undefined && trick.from.shelf === undefined
+      return isHidden ? t.hidden(name) : t.moved(name)
     }
   }
 }
@@ -130,12 +132,12 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
       <div className="flex min-h-0 min-w-0 flex-1 tall:flex-col">
         <Picture label={texts.reveal.yours} isShown>
           <RoomCanvas side={side}>
-            <StillScene placement={placed} verdicts={verdicts} movedBy={movedBy} />
+            <StillScene startsOpen placement={placed} verdicts={verdicts} movedBy={movedBy} />
           </RoomCanvas>
         </Picture>
         <Picture label={texts.reveal.actual} isShown={step > 0}>
           <RoomCanvas side={side}>
-            <StillScene placement={actual} />
+            <StillScene startsOpen placement={actual} />
           </RoomCanvas>
         </Picture>
       </div>

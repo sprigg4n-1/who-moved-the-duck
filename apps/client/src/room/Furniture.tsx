@@ -1,31 +1,11 @@
-import { type Cell, cellToWorld, SOFA, TABLE, type Vec3, WARDROBE } from '@duck/shared'
-
-function Box({ size, position, color }: { size: Vec3; position: Vec3; color: string }) {
-  return (
-    <mesh position={position} castShadow receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={color} />
-    </mesh>
-  )
-}
+import { type Cell, cellToWorld, SOFA, TABLE, type Vec3 } from '@duck/shared'
+import { Box } from './Box'
 
 /** Середина меблів, що займають дві сусідні клітинки. */
 function between([a, b]: [Cell, Cell]): Vec3 {
   const from = cellToWorld(a)
   const to = cellToWorld(b)
   return [(from.x + to.x) / 2, 0, (from.z + to.z) / 2]
-}
-
-function Wardrobe() {
-  return (
-    <group position={between(WARDROBE)}>
-      <Box size={[1.9, 2, 0.8]} position={[0, 1, 0]} color="#a8623a" />
-      <Box size={[0.9, 1.8, 0.04]} position={[-0.47, 1, 0.41]} color="#c47a4a" />
-      <Box size={[0.9, 1.8, 0.04]} position={[0.47, 1, 0.41]} color="#c47a4a" />
-      <Box size={[0.05, 0.3, 0.06]} position={[-0.1, 1, 0.45]} color="#ffd166" />
-      <Box size={[0.05, 0.3, 0.06]} position={[0.1, 1, 0.45]} color="#ffd166" />
-    </group>
-  )
 }
 
 const TABLE_LEGS: [x: number, z: number][] = [
@@ -57,10 +37,10 @@ function Sofa() {
   )
 }
 
+/** Стіл і диван. Шафа окремо: вона відчиняється. */
 export function Furniture() {
   return (
     <>
-      <Wardrobe />
       <Table />
       <Sofa />
     </>

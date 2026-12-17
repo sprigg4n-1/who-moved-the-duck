@@ -5,11 +5,13 @@ import { FloorPrint } from '../footprints/FloorPrint'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
+import { useRound } from '../stores/round'
 
 type Props = { round: Extract<RoundState, { phase: 'look' }>; endsAt: number }
 
 export function LookScreen({ round, endsAt }: Props) {
   const { visible, side, isAgain, footprint } = round
+  const openWardrobe = useRound((state) => state.openWardrobe)
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
       <Flash kind={isAgain ? 'light' : 'in'} />
@@ -18,7 +20,7 @@ export function LookScreen({ round, endsAt }: Props) {
       </header>
       <div className="min-h-0 flex-1">
         <RoomCanvas side={side} onlyOwnSide isFacingSide>
-          <StillScene placement={visible} />
+          <StillScene placement={visible} onWardrobeOpen={openWardrobe} />
           {footprint && <FloorPrint footprint={footprint} />}
         </RoomCanvas>
       </div>
@@ -27,6 +29,7 @@ export function LookScreen({ round, endsAt }: Props) {
           <p className="font-bold text-sticker">{texts.look.footprint(texts.prints[footprint.print])}</p>
         )}
         {isAgain && <p className="text-balance">{texts.look.changed}</p>}
+        {!isAgain && side !== 'north' && <p>{texts.look.wardrobe}</p>}
         <p className="text-lg font-bold">{texts.look.side(side)}</p>
       </footer>
     </main>

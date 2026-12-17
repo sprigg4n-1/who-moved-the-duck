@@ -30,7 +30,11 @@ export const KickSchema = z.object({ playerId: z.uuid() })
 const index = (count: number) => z.number().int().min(0).max(count - 1)
 
 export const HoldSchema = z.object({ item: z.enum(ITEM_IDS).nullable() })
-const CellSchema = z.object({ col: index(COLS), row: index(ROWS) })
+const CellSchema = z.object({
+  col: index(COLS),
+  row: index(ROWS),
+  shelf: z.literal([0, 1]).optional(),
+})
 
 export const PlaceSchema = z.object({ cell: CellSchema })
 export const TrickSchema = z.discriminatedUnion('kind', [

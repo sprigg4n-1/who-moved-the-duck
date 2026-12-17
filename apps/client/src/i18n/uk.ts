@@ -60,7 +60,12 @@ export type Texts = {
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
   prints: Record<Print, string>
-  look: { side: (side: Side) => string; changed: string; footprint: (print: string) => string }
+  look: {
+    side: (side: Side) => string
+    wardrobe: string
+    changed: string
+    footprint: (print: string) => string
+  }
   dark: {
     title: string
     note: string
@@ -111,6 +116,7 @@ export type Texts = {
     thiefLeft: string
     taken: (item: string) => string
     moved: (item: string) => string
+    hidden: (item: string) => string
     added: (item: string) => string
     swapped: (a: string, b: string) => string
     framed: string
@@ -169,7 +175,7 @@ export const uk: Texts = {
   },
   rules: {
     title: 'Як грати',
-    look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку.',
+    look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку. Зазирни й у шафу: там теж може щось стояти.',
     thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити й лишити слід. Такий самий слід є ще в когось.',
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
     vote: 'Проголосуйте, хто злодій. Щоб виграти, викрийте його або поставте правильно 4 предмети з 6.',
@@ -254,6 +260,7 @@ export const uk: Texts = {
   },
   look: {
     side: (side) => `Твій бік: ${sides[side]}`,
+    wardrobe: 'Шафу можна відчинити натиском',
     changed: 'Чи щось змінилося? Відновлювати треба кімнату, якою вона була до темряви',
     footprint: (print) => `На підлозі слід: ${print}`,
   },
@@ -302,6 +309,7 @@ export const uk: Texts = {
     thiefLeft: 'Злодій утік по-справжньому',
     taken: (item) => `У темряві забрали: ${item}`,
     moved: (item) => `У темряві переставили: ${item}`,
+    hidden: (item) => `У темряві сховали в шафу: ${item}`,
     added: (item) => `У темряві підкинули: ${item}`,
     swapped: (a, b) => `Поміняли місцями: ${a} і ${b}`,
     framed: 'У темряві лишили чужий слід',
@@ -318,7 +326,7 @@ export const uk: Texts = {
     pickItem: 'Віднови, як було спочатку',
     pickItemAfterDark: 'Віднови, як було до темряви',
     noted: 'позначено',
-    pickCell: 'Натисни клітинку',
+    pickCell: 'Натисни мітку або відчини шафу',
     moveOrRemove: 'Пересунь або прибери',
     full: 'Місць більше немає',
     remove: 'Прибрати',

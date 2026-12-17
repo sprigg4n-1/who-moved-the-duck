@@ -4,10 +4,11 @@ import {
   type ItemId,
   type ItemPlayers,
   type Placement,
+  scaleAt,
   spotAt,
 } from '@duck/shared'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
 import { createItemModel, createOutline } from '../items/model'
 import { resetCursor, showPointer } from './cursor'
@@ -16,11 +17,14 @@ import { Furniture } from './Furniture'
 import { Marks } from './Marks'
 import { prefersLessMotion } from './motion'
 import { isTap } from './tap'
+import { Wardrobe } from './Wardrobe'
 
 export type Verdict = 'correct' | 'wrong'
 
 const VERDICT_TIME = 0.9
 const FALL_TIME = 0.55
+/** На полиці високо не підстрибнеш. */
+const SHELF_HOP = 0.25
 const MAX_STEP = 1 / 30
 const OUTLINE_COLOR = '#e5383b'
 
@@ -60,6 +64,7 @@ function StillItem({ id, cell, verdict, isOutlined, onTap }: ItemProps) {
   // Падає до середини кімнати, щоб не провалитися крізь стіну.
   const spot = spotAt(cell)
   const direction = spot && spot[0] > 0 ? -1 : 1
+  const hop = cell.shelf === undefined ? 1 : SHELF_HOP
 
   useLayoutEffect(() => {
     if (!verdict) return
@@ -70,7 +75,7 @@ function StillItem({ id, cell, verdict, isOutlined, onTap }: ItemProps) {
   useFrame((_, delta) => {
     if (!body.current || !verdict || time.current >= VERDICT_TIME) return
     time.current = Math.min(VERDICT_TIME, time.current + Math.min(delta, MAX_STEP))
-    if (verdict === 'correct') body.current.position.y = hopHeight(time.current)
+    if (verdict === 'correct') body.current.position.y = hop * hopHeight(time.current)
     else body.current.rotation.z = -direction * fallAngle(time.current)
     invalidate()
   })
@@ -88,9 +93,10 @@ function StillItem({ id, cell, verdict, isOutlined, onTap }: ItemProps) {
 
   if (!spot) return null
   const [x, y, z] = spot
+  const scale = scaleAt(cell)
   const edge = direction * BASE_EDGE
   return (
-    <group position={[x + edge, y, z]} {...handlers}>
+    <group position={[x + edge * scale, y, z]} scale={scale} {...handlers}>
       <group ref={body}>
         <primitive object={model} position-x={-edge} />
         {outline && <primitive object={outline} position-x={-edge} />}
@@ -104,6 +110,11 @@ type Props = {
   verdicts?: Partial<Record<ItemId, Verdict>>
   movedBy?: ItemPlayers
   outlined?: ItemId[]
+  /** Чи шафа відчинена від самого початку. Далі її відчиняють і зачиняють натиском. */
+  startsOpen?: boolean
+  onWardrobeOpen?: () => void
+  /** Шафа не реагує на натиски: злодій натискає на полиці в ній. */
+  isWardrobeFixed?: boolean
   onItemTap?: (item: ItemId) => void
 }
 
@@ -113,12 +124,21 @@ export function StillScene({
   verdicts = {},
   movedBy = {},
   outlined = [],
+  startsOpen = false,
+  onWardrobeOpen,
+  isWardrobeFixed = false,
   onItemTap,
 }: Props) {
+  const [isOpen, setIsOpen] = useState(startsOpen)
+  const tapWardrobe = () => {
+    if (!isOpen) onWardrobeOpen?.()
+    setIsOpen(!isOpen)
+  }
   return (
     <>
       <Floor />
       <Furniture />
+      <Wardrobe isOpen={isOpen} onTap={isWardrobeFixed ? undefined : tapWardrobe} />
       <Marks placement={placement} movedBy={movedBy} />
       {ITEM_IDS.map((id) => {
         const cell = placement[id]

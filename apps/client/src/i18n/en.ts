@@ -28,7 +28,7 @@ export const en: Texts = {
   },
   rules: {
     title: 'How to play',
-    look: 'Memorise the room in 15 seconds. You only see it from your side.',
+    look: 'Memorise the room in 15 seconds. You only see it from your side. Check the wardrobe too: there may be something inside.',
     thief: 'One of you is the thief. When the lights go out, the thief can change something and leave a print. Someone else has the same print.',
     rebuild: 'Together, put everything back as it was at first. The colour under an item shows who moved it.',
     vote: 'Vote for the thief. To win, catch them or get 4 items out of 6 right.',
@@ -100,6 +100,7 @@ export const en: Texts = {
   prints: { big: 'big paws', small: 'little paws', odd: 'odd feet', smudged: 'smudged' },
   look: {
     side: (side) => `Your side: ${side}`,
+    wardrobe: 'Tap the wardrobe to open it',
     changed: 'Has anything changed? Rebuild the room as it was before the dark',
     footprint: (print) => `A print on the floor: ${print}`,
   },
@@ -147,6 +148,7 @@ export const en: Texts = {
     thiefLeft: 'The thief really ran away',
     taken: (item) => `Taken in the dark: ${item}`,
     moved: (item) => `Moved in the dark: ${item}`,
+    hidden: (item) => `Hidden in the wardrobe: ${item}`,
     added: (item) => `Planted in the dark: ${item}`,
     swapped: (a, b) => `Swapped: ${a} and ${b}`,
     framed: 'A false print was left in the dark',
@@ -163,7 +165,7 @@ export const en: Texts = {
     pickItem: 'Rebuild it as it was at first',
     pickItemAfterDark: 'Rebuild it as before the dark',
     noted: 'marked',
-    pickCell: 'Tap a cell',
+    pickCell: 'Tap a dot or open the wardrobe',
     moveOrRemove: 'Move or remove it',
     full: 'No room for more',
     remove: 'Remove',

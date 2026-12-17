@@ -265,6 +265,18 @@ describe('раунд', () => {
     expect(messages.at(-1)).toHaveProperty('actual')
   })
 
+  it('шафа відчиняється лише для того, хто її відчинив', async () => {
+    const { host, guest } = await startGame()
+    const opened = vi.fn()
+    const other = vi.fn()
+    host.socket.on('round:state', opened)
+    guest.socket.on('round:state', other)
+    host.socket.emit('round:open-wardrobe')
+    await vi.waitFor(() => expect(opened).toHaveBeenCalled())
+    expect(opened.mock.calls[0][0].phase).toBe('look')
+    expect(other).not.toHaveBeenCalled()
+  })
+
   /** Злодій пробує підкинути зайвий предмет у кожну клітинку: спрацює перша вільна. */
   function plantSomething(thief: Pick<ReturnType<typeof createClient>, 'socket'>) {
     const cells = Array.from({ length: 24 }, (_, i) => ({ col: i % 6, row: Math.floor(i / 6) }))

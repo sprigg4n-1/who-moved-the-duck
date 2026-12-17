@@ -1,4 +1,4 @@
-import { type Cell, ITEM_IDS, type ItemId, spotAt } from '@duck/shared'
+import { type Cell, ITEM_IDS, type ItemId, scaleAt, spotAt } from '@duck/shared'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
@@ -10,6 +10,9 @@ import { isTap } from './tap'
 
 const DROP_HEIGHT = 1.2
 const LIFT_HEIGHT = 0.25
+/** У шафі над предметом мало місця: і падає, і піднімається він нижче. */
+const SHELF_DROP = 0.15
+const SHELF_LIFT = 0.12
 const GRAVITY = 18
 const BOUNCE = 0.35
 const MIN_SPEED = 0.6
@@ -27,6 +30,7 @@ type Props = {
 
 function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
   const isHeld = holderColor !== undefined
+  const isOnShelf = cell.shelf !== undefined
   const invalidate = useThree((state) => state.invalidate)
   const model = useMemo(() => createItemModel(id), [id])
   const outline = useMemo(
@@ -38,10 +42,10 @@ function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
 
   useLayoutEffect(() => {
     if (!body.current) return
-    body.current.position.y = prefersLessMotion() ? 0 : DROP_HEIGHT
+    body.current.position.y = prefersLessMotion() ? 0 : isOnShelf ? SHELF_DROP : DROP_HEIGHT
     speed.current = 0
     invalidate()
-  }, [cell.col, cell.row, invalidate])
+  }, [cell.col, cell.row, cell.shelf, isOnShelf, invalidate])
 
   // Сцена малюється лише на вимогу, тому просимо наступний кадр, поки предмет рухається.
   useFrame((_, delta) => {
@@ -51,7 +55,7 @@ function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
 
     if (isHeld) {
       speed.current = 0
-      const gap = LIFT_HEIGHT - position.y
+      const gap = (isOnShelf ? SHELF_LIFT : LIFT_HEIGHT) - position.y
       if (Math.abs(gap) < 0.002) return
       position.y += gap * Math.min(1, step * 14)
     } else {
@@ -84,6 +88,7 @@ function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
   return (
     <group
       position={spot}
+      scale={scaleAt(cell)}
       onClick={handleClick}
       onPointerMove={handleMove}
       onPointerOut={resetCursor}

@@ -6,6 +6,7 @@ import {
   type ItemId,
   MAX_PLACED,
   type Placement,
+  SHELF_CELLS,
   SIDES,
   spotAt,
 } from '@duck/shared'
@@ -16,6 +17,8 @@ const WELL_SEEN = 0.5
 const MIN_HIDDEN = 2
 const MIN_SEEN_PER_SIDE = 3
 const MAX_TRIES = 500
+/** Найбільше предметів у шафі. Буває й порожня: відчиняти її - ризик змарнувати час. */
+const MAX_IN_WARDROBE = 2
 
 function pickRandom<T>(list: readonly T[], count: number): T[] {
   const pool = [...list]
@@ -43,9 +46,13 @@ export function isGoodRoom(placement: Placement): boolean {
 /** Справжня розстановка нового раунду: 6 випадкових предметів із набору. */
 export function arrange(): Placement {
   const cells = CELLS.filter((cell) => spotAt(cell))
+  const inWardrobe = randomInt(MAX_IN_WARDROBE + 1)
   let placement: Placement = {}
   for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
-    const spots = pickRandom(cells, MAX_PLACED)
+    const spots = [
+      ...pickRandom(SHELF_CELLS, inWardrobe),
+      ...pickRandom(cells, MAX_PLACED - inWardrobe),
+    ]
     placement = Object.fromEntries(pickRandom(ITEM_IDS, MAX_PLACED).map((id, i) => [id, spots[i]]))
     if (isGoodRoom(placement)) break
   }

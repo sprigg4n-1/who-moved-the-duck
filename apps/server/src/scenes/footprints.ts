@@ -52,7 +52,19 @@ export function findPrintCell(
   shuffle: <T>(list: T[]) => T[],
 ): Cell | null {
   const [origin] = shuffle(touched)
-  const cells = shuffle(CELLS.filter((cell) => canLeavePrint(room, side, cell)))
+  // До шафи підходять спереду, навіть якщо ця підлога не в половині злодія.
+  const front =
+    origin.shelf === undefined
+      ? []
+      : CELLS.filter(
+          (cell) =>
+            cell.row === origin.row + 1 &&
+            distance(cell, origin) === 1 &&
+            isFloor(cell) &&
+            isFree(room, cell),
+        )
+  const near = CELLS.filter((cell) => canLeavePrint(room, side, cell))
+  const cells = shuffle(front.length > 0 ? front : near)
     .filter((cell) => distance(cell, origin) > 0)
     .sort((a, b) => distance(a, origin) - distance(b, origin))
   return cells[0] ?? null

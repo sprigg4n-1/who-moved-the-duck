@@ -21,11 +21,17 @@ export type ItemId = (typeof ITEM_IDS)[number]
 /** Найбільше предметів, які можуть одночасно стояти в кімнаті. */
 export const MAX_PLACED = 6
 
-/** Клітинка підлоги: col росте із заходу на схід, row - з півночі на південь. */
-export type Cell = { col: number; row: number }
+/** Полиця шафи: 0 - нижня, 1 - верхня. */
+export type Shelf = 0 | 1
+
+/**
+ * Місце в кімнаті: col росте із заходу на схід, row - з півночі на південь.
+ * shelf є лише в місць усередині шафи.
+ */
+export type Cell = { col: number; row: number; shelf?: Shelf }
 
 export function isSameCell(a: Cell, b: Cell): boolean {
-  return a.col === b.col && a.row === b.row
+  return a.col === b.col && a.row === b.row && a.shelf === b.shelf
 }
 
 /** Розстановка: який предмет у якій клітинці. Чого немає в кімнаті, того немає і тут. */

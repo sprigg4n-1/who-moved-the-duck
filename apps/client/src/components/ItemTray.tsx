@@ -25,7 +25,7 @@ export function ItemTray() {
 
   return (
     <section aria-label={texts.tray.label} className="bg-paper pb-[env(safe-area-inset-bottom)]">
-      <div className="flex h-12 items-center gap-3 px-3">
+      <div className="flex h-12 items-center gap-3 px-3 short:h-10">
         <p aria-live="polite" className="font-bold">
           {hint}
         </p>
@@ -33,7 +33,7 @@ export function ItemTray() {
           <button
             type="button"
             onClick={remove}
-            className="h-10 cursor-pointer rounded-lg bg-ink px-3 font-bold text-paper"
+            className="h-10 short:h-8 cursor-pointer rounded-lg bg-ink px-3 font-bold text-paper"
           >
             {texts.tray.remove}
           </button>
@@ -42,7 +42,7 @@ export function ItemTray() {
           {texts.tray.placed(Object.keys(placed).length, MAX_PLACED)}
         </p>
       </div>
-      <ul className="flex gap-1.5 overflow-x-auto px-3 pb-3">
+      <ul className="flex gap-1.5 overflow-x-auto px-3 pb-3 short:pb-2">
         {ITEM_IDS.map((id) => {
           const isPlaced = placed[id] !== undefined
           const isMine = myItem === id
@@ -69,7 +69,7 @@ export function ItemTray() {
                   src={icons[id]}
                   alt=""
                   draggable={false}
-                  className={`size-16 ${isPlaced ? 'opacity-30' : ''}`}
+                  className={`size-16 short:size-10 ${isPlaced ? 'opacity-30' : ''}`}
                 />
                 {texts.items[id]}
               </button>

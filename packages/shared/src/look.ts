@@ -38,7 +38,9 @@ export function cameraPosition(angle: number, tilt: number, distance: number): V
  * Чи дістає злодій до клітинки: лише у своїй половині кімнати. Правило знають
  * усі, тому те, що змінилося в темряві, підказує, з якого боку стояв злодій.
  */
-export function isInReach(side: Side, { col, row }: Cell): boolean {
+export function isInReach(side: Side, { col, row, shelf }: Cell): boolean {
+  // Дверцята шафи дивляться на південь: звідти видно все, а з півночі не дістати.
+  if (shelf !== undefined && (side === 'north' || side === 'south')) return side === 'south'
   switch (side) {
     case 'north':
       return row < ROWS / 2
