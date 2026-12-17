@@ -1,6 +1,7 @@
 import type { RoomState, RoundState } from '@duck/shared'
 import { Avatar } from '../avatars/Avatar'
 import { AVATAR_COLOR } from '../avatars/colors'
+import { MenuGap } from '../components/GameMenu'
 import { Timer } from '../components/Timer'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
@@ -22,10 +23,13 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
     <main className="flex h-dvh flex-col">
       <header className="flex items-center justify-between gap-3 px-3 pt-3">
         <Timer endsAt={endsAt} />
-        <h1 className="text-2xl font-bold">{texts.vote.title}</h1>
-        <p className="tabular-nums">
-          {texts.vote.voted(round.voted.length, round.players.filter((p) => !p.hasLeft).length)}
-        </p>
+        <div className="flex flex-col items-center short:flex-row short:items-baseline short:gap-4">
+          <h1 className="text-2xl font-bold">{texts.vote.title}</h1>
+          <p className="tabular-nums">
+            {texts.vote.voted(round.voted.length, round.players.filter((p) => !p.hasLeft).length)}
+          </p>
+        </div>
+        <MenuGap />
       </header>
       <div className="flex min-h-0 flex-1 landscape:flex-row portrait:flex-col">
         <div className="min-h-0 min-w-0 flex-1">

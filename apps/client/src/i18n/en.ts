@@ -107,6 +107,16 @@ export const en: Texts = {
     planned: 'All set. Wait for the dark',
     missed: 'Too late: the lights stay on this time',
   },
+  menu: {
+    title: 'Menu',
+    notPaused: 'The game does not stop.',
+    resume: 'Back to the game',
+    leave: 'Leave the game',
+    leaveQuestion: 'Leave the game?',
+    leaveWarning:
+      'You cannot come back to this round, only join the next one. If the thief leaves, the round ends with no winner.',
+    stay: 'Stay',
+  },
   waiting: 'A round is on. You will join the next one',
   leave: 'Leave',
   rebuild: {

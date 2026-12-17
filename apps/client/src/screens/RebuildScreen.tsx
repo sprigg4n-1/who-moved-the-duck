@@ -1,6 +1,7 @@
 import type { RoomState, RoundState } from '@duck/shared'
 import { Button } from '../components/Button'
 import { Flash } from '../components/Flash'
+import { MenuGap } from '../components/GameMenu'
 import { ItemTray } from '../components/ItemTray'
 import { PlayersBar } from '../components/PlayersBar'
 import { Timer } from '../components/Timer'
@@ -34,13 +35,16 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
         <div className="max-sm:order-last max-sm:w-full">
           <PlayersBar room={room} players={round.players} done={round.done} />
         </div>
-        <Button
-          look={amDone ? 'plain' : 'main'}
-          aria-pressed={amDone}
-          onClick={() => setDone(!amDone)}
-        >
-          {texts.rebuild.done(doneCount, active.length)}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            look={amDone ? 'plain' : 'main'}
+            aria-pressed={amDone}
+            onClick={() => setDone(!amDone)}
+          >
+            {texts.rebuild.done(doneCount, active.length)}
+          </Button>
+          <MenuGap />
+        </div>
       </header>
       <div className="min-h-0 flex-1">
         <RoomCanvas side={round.side}>

@@ -7,8 +7,14 @@ const NAMES = {
   en: { short: 'EN', full: 'English' },
 }
 
+type Props = {
+  /** Писати назву мови повністю. */
+  isFull?: boolean
+  className?: string
+}
+
 /** На кнопці мова, яка ввімкнеться після натиску. */
-export function LanguageButton({ className = '' }: { className?: string }) {
+export function LanguageButton({ isFull = false, className = '' }: Props) {
   const { short, full } = NAMES[otherLanguage]
   return (
     <Button
@@ -19,7 +25,7 @@ export function LanguageButton({ className = '' }: { className?: string }) {
       onClick={switchLanguage}
       className={`px-3! ${className}`}
     >
-      {short}
+      {isFull ? full : short}
     </Button>
   )
 }

@@ -1,5 +1,6 @@
-import type { RoomState } from '@duck/shared'
+import type { RoomState, RoundState } from '@duck/shared'
 import { Button } from '../components/Button'
+import { GameMenu } from '../components/GameMenu'
 import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { useRound } from '../stores/round'
@@ -9,7 +10,34 @@ import { RevealScreen } from './RevealScreen'
 import { RoleScreen } from './RoleScreen'
 import { VoteScreen } from './VoteScreen'
 
-export function GameScreen({ room, myId }: { room: RoomState; myId: string }) {
+/** На ролі меню немає: вона триває 6 секунд. Хто чекає на раунд, має кнопку «Вийти» на екрані. */
+function getMenu(round: RoundState | null, endsAt: number) {
+  switch (round?.phase) {
+    case 'look':
+      return <GameMenu endsAt={round.light === 'dark' ? null : endsAt} />
+    case 'rebuild':
+    case 'vote':
+      return <GameMenu endsAt={endsAt} />
+    case 'reveal':
+      return <GameMenu endsAt={null} className="top-2 right-2 size-10 short:top-auto short:right-auto short:bottom-2 short:left-2" />
+    default:
+      return null
+  }
+}
+
+type Props = { room: RoomState; myId: string }
+
+export function GameScreen(props: Props) {
+  const { round, endsAt } = useRound()
+  return (
+    <>
+      <Phase {...props} />
+      {getMenu(round, endsAt)}
+    </>
+  )
+}
+
+function Phase({ room, myId }: Props) {
   const { round, endsAt } = useRound()
   const goHome = useRoute((state) => state.goHome)
 

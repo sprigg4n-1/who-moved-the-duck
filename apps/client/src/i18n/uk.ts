@@ -76,6 +76,15 @@ export type Texts = {
     hasVoted: string
     voted: (count: number, total: number) => string
   }
+  menu: {
+    title: string
+    notPaused: string
+    resume: string
+    leave: string
+    leaveQuestion: string
+    leaveWarning: string
+    stay: string
+  }
   waiting: string
   leave: string
   rebuild: {
@@ -232,6 +241,17 @@ export const uk: Texts = {
     take: (item) => `Забрати: ${item}`,
     planned: 'Задумано. Чекай на темряву',
     missed: 'Не встиг: цього разу світло не згасне',
+  },
+  menu: {
+    title: 'Меню',
+    notPaused: 'Гра не зупиняється.',
+    resume: 'Назад до гри',
+    leave: 'Вийти з гри',
+    leaveQuestion: 'Вийти з гри?',
+    // Однаково для всіх: текст не має видати роль тому, хто сидить поруч.
+    leaveWarning:
+      'Повернутися в цей раунд не можна, лише зайти в наступний. Якщо виходить злодій, раунд закінчується без переможця.',
+    stay: 'Лишитися',
   },
   waiting: 'Раунд триває. Зайдеш у наступному',
   leave: 'Вийти',
