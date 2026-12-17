@@ -6,14 +6,13 @@ import {
   type Player,
   type RoomState,
 } from '@duck/shared'
-import { Avatar } from '../avatars/Avatar'
-import { AVATAR_COLOR } from '../avatars/colors'
 import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
 import { LanguageButton } from '../components/LanguageButton'
-import { Photo } from '../components/Photo'
+import { Photo, Portrait } from '../components/Photo'
 import { RulesButton } from '../components/Rules'
 import { SoundButton } from '../components/SoundButton'
+import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
@@ -45,23 +44,15 @@ function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
         index={index}
         className={`flex h-full flex-col items-center p-2 text-center ${player.isOnline ? '' : 'opacity-60'}`}
       >
-        <div
-          className="flex w-full justify-center rounded-sm pt-2"
-          style={{ background: `color-mix(in srgb, ${AVATAR_COLOR[player.avatar]} 30%, white)` }}
-        >
-          <Avatar id={player.avatar} className="size-16" />
-        </div>
+        <Portrait avatar={player.avatar} size="size-16" className="w-full" />
         <p className="mt-1 font-bold">{player.name}</p>
         <p className="min-h-5 text-sm">{notes}</p>
-        <p
-          key={String(isStamped)}
-          className={
-            isStamped
-              ? 'mt-1.5 mb-0.5 -rotate-3 rounded-md border-2 border-stamp px-2 font-extrabold text-stamp uppercase motion-safe:animate-stamp'
-              : 'mt-1'
-          }
-        >
-          {getStatus(player)}
+        <p className="mt-1.5 flex min-h-8 items-center justify-center">
+          {isStamped ? (
+            <Stamp className="-rotate-3 border-2 px-2">{getStatus(player)}</Stamp>
+          ) : (
+            getStatus(player)
+          )}
         </p>
         {onKick && (
           <button

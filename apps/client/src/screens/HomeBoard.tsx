@@ -1,7 +1,5 @@
 import type { AvatarId, Placement } from '@duck/shared'
-import { Avatar } from '../avatars/Avatar'
-import { AVATAR_COLOR } from '../avatars/colors'
-import { Photo } from '../components/Photo'
+import { Photo, Portrait } from '../components/Photo'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
 
@@ -50,12 +48,7 @@ export function HomeBoard({ className = '' }: { className?: string }) {
           style={{ left: `${x}%`, top: `${y}%` }}
         >
           <Photo index={index} isSwinging className="p-1 pb-2 sm:p-1.5 sm:pb-4">
-            <span
-              className="block rounded-sm px-0.5 pt-1"
-              style={{ background: `color-mix(in srgb, ${AVATAR_COLOR[avatar]} 30%, white)` }}
-            >
-              <Avatar id={avatar} className="size-10 sm:size-16" />
-            </span>
+            <Portrait avatar={avatar} size="size-10 sm:size-16" className="px-0.5" />
           </Photo>
         </div>
       ))}

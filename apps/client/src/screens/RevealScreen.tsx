@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react'
 import { play } from '../audio/player'
 import { Button } from '../components/Button'
+import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene, type Verdict } from '../room/StillScene'
@@ -18,6 +19,9 @@ import { useRoute } from '../stores/route'
 import { Suspects } from './Suspects'
 
 const STEP_TIME = 1300
+
+/** На телефоні, поверненому набік, три кнопки мають стати в один рядок. */
+const COMPACT = 'short:px-3! short:text-base!'
 
 function Picture({ label, isShown, children }: { label: string; isShown: boolean; children: ReactNode }) {
   return (
@@ -39,17 +43,17 @@ function Actions({ room, isHost }: { room: RoomState; isHost: boolean }) {
     <div className="flex flex-wrap items-center justify-center gap-2">
       {isHost ? (
         <>
-          <Button disabled={onlineCount < room.minPlayers} onClick={start}>
+          <Button disabled={onlineCount < room.minPlayers} onClick={start} className={COMPACT}>
             {texts.reveal.again}
           </Button>
-          <Button look="plain" onClick={returnToLobby}>
+          <Button look="plain" onClick={returnToLobby} className={COMPACT}>
             {texts.reveal.toLobby}
           </Button>
         </>
       ) : (
         <p>{texts.reveal.waitingForHost}</p>
       )}
-      <Button look="plain" onClick={goHome}>
+      <Button look="plain" onClick={goHome} className={COMPACT}>
         {texts.leave}
       </Button>
     </div>
@@ -126,7 +130,13 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
       </div>
       <footer className="flex min-h-64 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:w-80 short:justify-center short:gap-2 short:py-2">
         <div aria-live="polite">
-          {isOver && <p className="text-3xl font-bold text-balance short:text-xl">{getTitle(round)}</p>}
+          {isOver && (
+            <p className="mb-2 short:mb-1">
+              <Stamp className="-rotate-3 border-4 bg-paper px-4 py-1 font-display text-xl text-balance sm:text-3xl short:px-3 short:py-0.5 short:text-base">
+                {getTitle(round)}
+              </Stamp>
+            </p>
+          )}
           <p className="text-xl tabular-nums">
             {texts.reveal.correct(count, Object.keys(actual).length)}
           </p>

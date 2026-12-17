@@ -53,6 +53,7 @@
   --color-night: #1f2a44;
   /* Темніша нитка: нею пишемо дрібний текст на папері. */
   --color-stamp: #b8232a;
+  --color-folder: #f7cf86;
 
   --animate-flash-in: flash-in 700ms ease-out both;
   --animate-flash-out: flash-out 1400ms ease-in-out both;

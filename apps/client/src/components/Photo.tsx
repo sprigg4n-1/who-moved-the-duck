@@ -1,4 +1,7 @@
+import type { AvatarId } from '@duck/shared'
 import type { ReactNode } from 'react'
+import { Avatar } from '../avatars/Avatar'
+import { AVATAR_COLOR } from '../avatars/colors'
 
 /** Фото висять трохи криво, але для того самого місця завжди однаково. */
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1]
@@ -9,6 +12,32 @@ export function Pin({ className = '' }: { className?: string }) {
       aria-hidden="true"
       className={`size-4 rounded-full bg-thread shadow-[inset_-2px_-2px_0_rgb(0_0_0/0.2),0_3px_3px_rgb(43_33_24/0.35)] ${className}`}
     />
+  )
+}
+
+type PortraitProps = {
+  avatar: AvatarId
+  /** Розмір самого аватара. */
+  size: string
+  /** Рамка кольору гравця: за нею картку впізнають біля міток у кімнаті. */
+  hasFrame?: boolean
+  className?: string
+  children?: ReactNode
+}
+
+/** Знімок: аватар на світлому тлі свого кольору. */
+export function Portrait({ avatar, size, hasFrame = false, className = '', children }: PortraitProps) {
+  const color = AVATAR_COLOR[avatar]
+  return (
+    <span
+      className={`flex justify-center rounded-sm pt-1 ${hasFrame ? 'border-3' : ''} ${className}`}
+      style={{ background: `color-mix(in srgb, ${color} 30%, white)`, borderColor: color }}
+    >
+      <span className={`relative ${size}`}>
+        <Avatar id={avatar} className="size-full" />
+        {children}
+      </span>
+    </span>
   )
 }
 

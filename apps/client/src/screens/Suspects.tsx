@@ -1,6 +1,8 @@
 import type { RoundPlayer, Votes } from '@duck/shared'
 import { Avatar } from '../avatars/Avatar'
 import { Mask } from '../avatars/Mask'
+import { Portrait } from '../components/Photo'
+import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
 
 type Props = {
@@ -14,19 +16,23 @@ type Props = {
 /** Картки підозрюваних у розв'язці: хто за кого голосував і хто насправді злодій. */
 export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
   return (
-    <ul className="flex flex-wrap justify-center gap-2">
+    <ul className="mt-3 flex flex-wrap justify-center gap-2 short:mt-2 short:gap-1.5">
       {players.map((player) => {
         const isThief = isUnmasked && player.id === thiefId
         const voters = players.filter((voter) => votes[voter.id] === player.id)
         return (
           <li
             key={player.id}
-            className={`flex w-24 flex-col short:w-22 short:p-1 items-center rounded-xl p-1.5 text-ink transition-all duration-700 motion-reduce:transition-none ${isThief ? 'z-10 scale-110 bg-sticker' : 'bg-paper'} ${isUnmasked && !isThief ? 'opacity-60' : ''}`}
+            className={`relative flex w-24 flex-col items-center rounded-md p-1.5 text-ink shadow-md short:w-22 short:p-1 transition-all duration-700 motion-reduce:transition-none ${isThief ? 'z-10 mx-2 scale-115 bg-sticker' : 'bg-white'} ${isUnmasked && !isThief ? 'scale-95 opacity-50' : ''}`}
           >
-            <span className="relative size-12 short:size-9">
-              <Avatar id={player.avatar} className="size-full" />
+            <Portrait avatar={player.avatar} size="size-12 short:size-9" className="w-full">
               <Mask isOff={isThief} />
-            </span>
+            </Portrait>
+            {isThief && (
+              <Stamp className="absolute -top-3 -rotate-6 border-2 bg-paper px-1.5 text-sm">
+                {texts.reveal.thief}
+              </Stamp>
+            )}
             <span className="max-w-full truncate font-bold">{player.name}</span>
             <span className="flex h-6 items-center" aria-label={texts.reveal.votes(voters.length)}>
               {voters.map((voter) => (

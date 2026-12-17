@@ -84,7 +84,8 @@ export const en: Texts = {
   },
   playerLeft: (name) => `${name} left the game`,
   role: {
-    folder: 'Secret file',
+    stamp: 'Top secret',
+    folder: 'The duck case',
     hold: 'Hold to see your role. Do not show it to anyone',
     witness: { title: 'You are a witness', task: 'Remember the room. If the lights go out, the thief has changed something' },
     thief: { title: 'You are the thief', task: 'You have 7 seconds to change something. Then spoil the rebuild and do not get caught' },
@@ -93,7 +94,7 @@ export const en: Texts = {
     title: 'Who is the thief?',
     pick: 'Tap the card of the one you suspect',
     canChange: 'Vote counted. You can still change it',
-    hasVoted: 'has voted',
+    hasVoted: 'voted',
     voted: (count, total) => `Votes: ${count}/${total}`,
   },
   look: {
@@ -128,7 +129,7 @@ export const en: Texts = {
   },
   reveal: {
     yours: 'Your version',
-    actual: 'What it was',
+    actual: 'Original',
     correct: (count, total) => `${count} of ${total} correct`,
     teamWins: 'Case solved',
     thiefWins: 'The thief got away',
@@ -137,9 +138,10 @@ export const en: Texts = {
     moved: (item) => `Moved in the dark: ${item}`,
     added: (item) => `Planted in the dark: ${item}`,
     votes: (count) => `Votes: ${count}`,
+    thief: 'thief',
     skip: 'Skip',
     again: 'Play again',
-    toLobby: 'To the lobby',
+    toLobby: 'Lobby',
     waitingForHost: 'Waiting for the host',
   },
   tray: {

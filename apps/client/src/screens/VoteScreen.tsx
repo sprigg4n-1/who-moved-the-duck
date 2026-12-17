@@ -1,12 +1,31 @@
 import type { RoomState, RoundState } from '@duck/shared'
-import { Avatar } from '../avatars/Avatar'
-import { AVATAR_COLOR } from '../avatars/colors'
 import { MenuGap } from '../components/GameMenu'
+import { Photo, Portrait } from '../components/Photo'
 import { Timer } from '../components/Timer'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
 import { useRound } from '../stores/round'
+
+/** Червона нитка, намотана довкола фото обраного підозрюваного. */
+function ThreadLoop() {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute -inset-2 size-[calc(100%+1rem)] motion-safe:animate-stamp"
+    >
+      <path
+        d="M50 2 C12 1 2 6 3 50 C4 95 10 98 50 97 C92 98 98 92 97 50 C98 6 90 3 50 2 C18 4 5 12 5 46 C2 90 16 99 54 99 C94 96 95 88 95 54 C96 12 88 5 50 2"
+        fill="none"
+        stroke="var(--color-thread)"
+        strokeWidth="3"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
 
 type Props = {
   room: RoomState
@@ -24,7 +43,7 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
       <header className="flex items-center justify-between gap-3 px-3 pt-3">
         <Timer endsAt={endsAt} />
         <div className="flex flex-col items-center short:flex-row short:items-baseline short:gap-4">
-          <h1 className="text-2xl font-bold">{texts.vote.title}</h1>
+          <h1 className="font-display text-lg font-extrabold sm:text-2xl short:text-xl">{texts.vote.title}</h1>
           <p className="tabular-nums">
             {texts.vote.voted(round.voted.length, round.players.filter((p) => !p.hasLeft).length)}
           </p>
@@ -41,28 +60,38 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
           <p aria-live="polite" className="mt-auto text-center font-bold">
             {round.myVote ? texts.vote.canChange : texts.vote.pick}
           </p>
-          <ul className="mb-auto grid grid-cols-3 gap-2">
+          <ul className="mb-auto grid grid-cols-3 gap-x-3 gap-y-4 pt-1">
             {round.players
               .filter((player) => !player.hasLeft)
-              .map((player) => {
+              .map((player, index) => {
                 const isMe = player.id === myId
+                const isPicked = round.myVote === player.id
                 return (
                   <li key={player.id}>
-                    <button
-                      type="button"
-                      disabled={isMe}
-                      aria-pressed={round.myVote === player.id}
-                      onClick={() => vote(player.id)}
-                      style={{ borderColor: AVATAR_COLOR[player.avatar] }}
-                      className={`flex w-full cursor-pointer flex-col items-center rounded-xl border-4 bg-paper p-2 disabled:cursor-default aria-pressed:bg-sticker aria-pressed:outline-4 aria-pressed:outline-ink ${isOnline(player.id) ? '' : 'opacity-60'}`}
-                    >
-                      <Avatar id={player.avatar} className="size-14 short:size-9" />
-                      <strong className="max-w-full truncate">{player.name}</strong>
-                      <span>{isMe ? texts.lobby.you : texts.rebuild.sides[player.side]}</span>
-                      <span className="min-h-5 text-sm">
-                        {round.voted.includes(player.id) && texts.vote.hasVoted}
-                      </span>
-                    </button>
+                    <Photo index={index} className={isOnline(player.id) ? '' : 'opacity-60'}>
+                      <button
+                        type="button"
+                        disabled={isMe}
+                        aria-pressed={isPicked}
+                        onClick={() => vote(player.id)}
+                        className="flex w-full cursor-pointer flex-col items-center rounded-md p-1.5 pb-1 disabled:cursor-default aria-pressed:bg-sticker short:pb-0"
+                      >
+                        <Portrait
+                          avatar={player.avatar}
+                          size="size-14 short:size-9"
+                          hasFrame
+                          className="w-full"
+                        />
+                        <strong className="max-w-full truncate">{player.name}</strong>
+                        <span className="short:leading-tight">
+                          {isMe ? texts.lobby.you : texts.rebuild.sides[player.side]}
+                        </span>
+                        <span className="min-h-5 text-sm">
+                          {round.voted.includes(player.id) && texts.vote.hasVoted}
+                        </span>
+                      </button>
+                      {isPicked && <ThreadLoop />}
+                    </Photo>
                   </li>
                 )
               })}

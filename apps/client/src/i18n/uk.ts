@@ -57,7 +57,7 @@ export type Texts = {
     everyoneReady: string
   }
   playerLeft: (name: string) => string
-  role: { folder: string; hold: string } & Record<Role, { title: string; task: string }>
+  role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
   look: {
     side: (side: Side) => string
     note: (max: number) => string
@@ -105,6 +105,7 @@ export type Texts = {
     moved: (item: string) => string
     added: (item: string) => string
     votes: (count: number) => string
+    thief: string
     skip: string
     again: string
     toLobby: string
@@ -217,7 +218,8 @@ export const uk: Texts = {
   },
   playerLeft: (name) => `${name} більше не грає`,
   role: {
-    folder: 'Таємна справа',
+    stamp: 'Таємно',
+    folder: 'Справа про качку',
     hold: 'Утримуй, щоб побачити свою роль. Нікому не показуй',
     witness: {
       title: 'Ти свідок',
@@ -228,8 +230,8 @@ export const uk: Texts = {
   vote: {
     title: 'Хто злодій?',
     pick: 'Натисни картку того, кого підозрюєш',
-    canChange: 'Голос прийнято. Ще можна передумати',
-    hasVoted: 'проголосовано',
+    canChange: 'Голос є. Ще можна передумати',
+    hasVoted: 'голос є',
     voted: (count, total) => `Голоси: ${count}/${total}`,
   },
   look: {
@@ -274,6 +276,7 @@ export const uk: Texts = {
     moved: (item) => `У темряві переставили: ${item}`,
     added: (item) => `У темряві підкинули: ${item}`,
     votes: (count) => `Голосів: ${count}`,
+    thief: 'злодій',
     skip: 'Пропустити',
     again: 'Ще раунд',
     toLobby: 'У лобі',
