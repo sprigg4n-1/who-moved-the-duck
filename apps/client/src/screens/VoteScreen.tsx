@@ -1,4 +1,4 @@
-import type { RoomState, RoundState } from '@duck/shared'
+import { type RoomState, type RoundState, ROUNDS } from '@duck/shared'
 import { MenuGap } from '../components/GameMenu'
 import { Photo, Portrait } from '../components/Photo'
 import { Timer } from '../components/Timer'
@@ -58,9 +58,12 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
           </RoomCanvas>
         </div>
         <section className="flex flex-col gap-3 overflow-y-auto p-3 landscape:w-1/2 landscape:max-w-xl">
-          <p aria-live="polite" className="mt-auto text-center font-bold">
-            {round.myVote ? texts.vote.canChange : texts.vote.pick}
-          </p>
+          <div className="mt-auto text-center">
+            <p aria-live="polite" className="font-bold short:sr-only">
+              {round.myVote ? texts.vote.canChange : texts.vote.pick}
+            </p>
+            <p className="text-sm">{texts.vote.needed(round.round, ROUNDS, round.votesNeeded)}</p>
+          </div>
           <ul className="mb-auto grid grid-cols-3 gap-x-3 gap-y-4 pt-1">
             {round.players
               .filter((player) => !player.hasLeft)

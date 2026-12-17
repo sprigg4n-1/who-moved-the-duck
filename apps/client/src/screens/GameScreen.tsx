@@ -4,6 +4,7 @@ import { GameMenu } from '../components/GameMenu'
 import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { useRound } from '../stores/round'
+import { BreakScreen } from './BreakScreen'
 import { DarkScreen } from './DarkScreen'
 import { LookScreen } from './LookScreen'
 import { RebuildScreen } from './RebuildScreen'
@@ -19,6 +20,7 @@ function getMenu(round: RoundState | null, endsAt: number) {
     case 'look':
     case 'rebuild':
     case 'vote':
+    case 'break':
       return <GameMenu endsAt={endsAt} />
     case 'reveal':
       return <GameMenu endsAt={null} className="top-2 right-2 size-10 short:top-auto short:right-auto short:bottom-2 short:left-2" />
@@ -54,6 +56,8 @@ function Phase({ room, myId }: Props) {
       return <RebuildScreen room={room} myId={myId} round={round} endsAt={endsAt} />
     case 'vote':
       return <VoteScreen room={room} myId={myId} round={round} endsAt={endsAt} />
+    case 'break':
+      return <BreakScreen round={round} endsAt={endsAt} />
     case 'reveal':
       return <RevealScreen room={room} myId={myId} round={round} />
     case 'waiting':

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getCorrectItems, getTopSuspect, getWinner } from './scoring.ts'
+import { getCorrectItems, getVotesNeeded, getWinner, isCaught } from './scoring.ts'
 import type { Placement } from './types.ts'
 
 // Вигадана розстановка. Справжні лежать лише на сервері.
@@ -43,9 +43,9 @@ describe('getCorrectItems', () => {
 
 describe('getWinner', () => {
   it.each([
-    { correctCount: 6, thiefCaught: false, winner: 'team' },
-    { correctCount: 4, thiefCaught: false, winner: 'team' },
-    { correctCount: 3, thiefCaught: false, winner: 'thief' },
+    { correctCount: 18, thiefCaught: false, winner: 'team' },
+    { correctCount: 12, thiefCaught: false, winner: 'team' },
+    { correctCount: 11, thiefCaught: false, winner: 'thief' },
     { correctCount: 0, thiefCaught: false, winner: 'thief' },
     { correctCount: 3, thiefCaught: true, winner: 'team' },
     { correctCount: 0, thiefCaught: true, winner: 'team' },
@@ -54,21 +54,14 @@ describe('getWinner', () => {
   })
 })
 
-describe('getTopSuspect', () => {
-  it('називає того, хто набрав найбільше голосів', () => {
-    expect(getTopSuspect({ a: 'b', b: 'c', c: 'b', d: 'a' })).toBe('b')
+describe('викриття злодія', () => {
+  it('потрібно більше половини голосів, а вдвох - один', () => {
+    expect([1, 2, 3, 4, 5, 6].map(getVotesNeeded)).toEqual([1, 1, 2, 3, 3, 4])
   })
 
-  it('вистачає одного голосу, якщо решта не голосувала', () => {
-    expect(getTopSuspect({ a: 'b' })).toBe('b')
-  })
-
-  it('нікого не називає, коли перше місце поділили', () => {
-    expect(getTopSuspect({ a: 'b', b: 'a' })).toBeNull()
-    expect(getTopSuspect({ a: 'b', b: 'a', c: 'b', d: 'a', e: 'c' })).toBeNull()
-  })
-
-  it('нікого не називає, коли ніхто не голосував', () => {
-    expect(getTopSuspect({})).toBeNull()
+  it('просто найбільшої кількості голосів замало', () => {
+    expect(isCaught({ a: 'b', b: 'c', c: 'b', d: 'a' }, 'b', 4)).toBe(false)
+    expect(isCaught({ a: 'b', b: 'c', c: 'b', d: 'b' }, 'b', 4)).toBe(true)
+    expect(isCaught({}, 'b', 4)).toBe(false)
   })
 })

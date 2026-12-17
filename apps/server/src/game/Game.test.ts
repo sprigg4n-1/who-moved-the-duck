@@ -1,6 +1,6 @@
 import type { Cell, ItemId, Placement, RoundState } from '@duck/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { type Participant, Round } from './Round.ts'
+import { Game, type Participant } from './Game.ts'
 
 // Без перемішування злодій - перший, тобто a.
 const PLAYERS = ['a', 'b', 'c', 'd', 'e', 'f'].map(
@@ -9,7 +9,7 @@ const PLAYERS = ['a', 'b', 'c', 'd', 'e', 'f'].map(
 const FREE: Cell[] = [0, 1, 2, 3, 4, 5].map((col) => ({ col, row: 3 }))
 const actual: Placement = { ball: { col: 0, row: 0 } }
 
-let round: Round
+let round: Game
 const view = () => {
   const state = round.viewFor('a', 0)
   if (state.phase !== 'rebuild') throw new Error(state.phase)
@@ -20,12 +20,12 @@ const put = (player: string, item: ItemId, cell: Cell) =>
   round.hold(player, item) && round.place(player, cell)
 
 beforeEach(() => {
-  round = new Round(PLAYERS, actual, (list) => list)
+  round = new Game(PLAYERS, () => actual, (list) => list)
   // Роль, погляд, темрява. Злодій нічого не змінив, тож другого погляду немає.
   for (let i = 0; i < 3; i++) round.nextPhase()
 })
 
-describe('Round', () => {
+describe('Game', () => {
   it('роздає всі чотири боки, а зайві гравці ділять їх', () => {
     expect(view().players.map((player) => player.side)).toEqual([
       'north',
@@ -38,7 +38,7 @@ describe('Round', () => {
   })
 
   it('не дає рухати предмети під час погляду', () => {
-    const early = new Round(PLAYERS, actual, (list) => list)
+    const early = new Game(PLAYERS, () => actual, (list) => list)
     expect(early.hold('a', 'duck')).toBe(false)
   })
 
@@ -89,7 +89,7 @@ describe('шафа', () => {
   }
 
   beforeEach(() => {
-    round = new Round(PLAYERS, room, (list) => list)
+    round = new Game(PLAYERS, () => room, (list) => list)
     round.nextPhase()
   })
 
@@ -126,14 +126,14 @@ describe('шафа', () => {
 describe('ролі та голосування', () => {
   const startVote = () => round.nextPhase()
   const reveal = () => {
-    round.nextPhase()
+    while (round.phase !== 'reveal') round.nextPhase()
     const state = round.viewFor('b', 0)
     if (state.phase !== 'reveal') throw new Error(state.phase)
     return state
   }
 
   it('злодій один, і свою роль бачить лише він сам', () => {
-    const fresh = new Round(PLAYERS, actual, (list) => list)
+    const fresh = new Game(PLAYERS, () => actual, (list) => list)
     const roles = PLAYERS.map(({ id }) => fresh.viewFor(id, 0))
     expect(roles[0]).toEqual({ phase: 'role', endsIn: 0, role: 'thief' })
     for (const state of roles.slice(1)) {
@@ -156,22 +156,59 @@ describe('ролі та голосування', () => {
     expect(round.vote('b', 'b')).toBe(false)
     round.vote('b', 'c')
     round.vote('b', 'a')
-    expect(reveal().votes).toEqual({ b: 'a' })
+    expect(round.viewFor('b', 0)).toMatchObject({ voted: ['b'], myVote: 'a' })
   })
 
-  it('команда виграє, якщо злодія викрито', () => {
+  it('більше половини голосів викривають злодія, і гра закінчується одразу', () => {
     startVote()
-    round.vote('b', 'a')
-    round.vote('c', 'a')
-    round.vote('a', 'b')
-    expect(reveal()).toMatchObject({ winner: 'team', thiefId: 'a' })
+    for (const voter of ['b', 'c', 'd', 'e']) round.vote(voter, 'a')
+    round.nextPhase()
+    expect(round.viewFor('b', 0)).toMatchObject({
+      phase: 'reveal',
+      winner: 'team',
+      thiefId: 'a',
+      isCaught: true,
+    })
   })
 
-  it('нічия рятує злодія', () => {
+  it('не викрили - перерва, яка нічого не видає, і новий раунд з тим самим злодієм', () => {
+    put('a', 'duck', FREE[0])
     startVote()
-    round.vote('b', 'a')
-    round.vote('a', 'b')
-    expect(reveal().winner).toBe('thief')
+    // Троє з шести - ще не більше половини.
+    for (const voter of ['b', 'c', 'd']) round.vote(voter, 'a')
+    round.nextPhase()
+    expect(round.viewFor('b', 5)).toEqual({ phase: 'break', endsIn: 5, nextRound: 2 })
+    round.nextPhase()
+    expect(round.viewFor('b', 0)).toMatchObject({ phase: 'look', isAgain: false })
+    round.nextPhase()
+    expect(round.isThiefTurn('a')).toBe(true)
+    round.nextPhase()
+    expect(view()).toMatchObject({ placed: {}, movedBy: {}, done: [] })
+    round.nextPhase()
+    expect(round.viewFor('b', 0)).toMatchObject({ phase: 'vote', round: 2, votesNeeded: 4, voted: [] })
+  })
+
+  it('після третього раунду рахує предмети з усіх раундів', () => {
+    const cells = [0, 1, 4, 5].map((col): Cell => ({ col, row: 0 }))
+    const items: ItemId[] = ['ball', 'basket', 'bucket', 'cactus']
+    const four: Placement = Object.fromEntries(items.map((item, i) => [item, cells[i]]))
+    const play = (correct: number[]) => {
+      round = new Game(PLAYERS, () => four, (list) => list)
+      for (const count of correct) {
+        while (round.phase !== 'rebuild') round.nextPhase()
+        items.slice(0, count).forEach((item, i) => put('b', item, cells[i]))
+        startVote()
+        round.nextPhase()
+      }
+      return reveal()
+    }
+    expect(play([4, 4, 4])).toMatchObject({
+      winner: 'team',
+      total: { correct: 12, possible: 12 },
+      isCaught: false,
+    })
+    expect(reveal().rounds.map(({ correct }) => correct.length)).toEqual([4, 4, 4])
+    expect(play([4, 4, 3])).toMatchObject({ winner: 'thief', total: { correct: 11 } })
   })
 
   it('після голосування проголосувати не можна', () => {
@@ -186,9 +223,9 @@ describe('ролі та голосування', () => {
     round.vote('c', 'b')
     round.removePlayer('b')
     expect(round.vote('d', 'b')).toBe(false)
-    const state = reveal()
-    expect(state.votes).toEqual({})
-    expect(state.players[1]).toMatchObject({ id: 'b', hasLeft: true })
+    const state = round.viewFor('c', 0)
+    expect(state).toMatchObject({ phase: 'vote', voted: [], votesNeeded: 3 })
+    expect(reveal().players[1]).toMatchObject({ id: 'b', hasLeft: true })
   })
 
   it('вихід злодія закінчує раунд без переможця', () => {
@@ -203,10 +240,33 @@ describe('ролі та голосування', () => {
     expect(round.viewFor('b', 0)).toMatchObject({ winner: 'thief' })
   })
 
+  it('хто виходить у розв’язці, переможця вже не змінить', () => {
+    const voteAndFinish = () => {
+      while (round.phase !== 'vote') round.nextPhase()
+      // Троє з шести: злодія не викрито, але з п'ятьох вистачило б.
+      for (const voter of ['b', 'c', 'd']) round.vote(voter, 'a')
+      round.nextPhase()
+    }
+    for (let i = 0; i < 3; i++) voteAndFinish()
+    round.removePlayer('e')
+    expect(reveal()).toMatchObject({ winner: 'thief', isCaught: false })
+    expect(reveal().rounds).toHaveLength(3)
+  })
+
+  it('злодій вийшов посеред другого раунду: розв’язка показує обидва', () => {
+    startVote()
+    round.nextPhase()
+    round.removePlayer('b')
+    round.nextPhase()
+    round.removePlayer('a')
+    expect(reveal()).toMatchObject({ winner: null })
+    expect(reveal().rounds).toHaveLength(2)
+  })
+
   it('наодинці голосування пропускає', () => {
-    const solo = new Round(PLAYERS.slice(0, 1), actual, (list) => list)
+    const solo = new Game(PLAYERS.slice(0, 1), () => actual, (list) => list)
     for (let i = 0; i < 4; i++) solo.nextPhase()
-    expect(solo.phase).toBe('reveal')
+    expect(solo.phase).toBe('break')
   })
 })
 
@@ -214,10 +274,10 @@ describe('темрява', () => {
   // Злодій a стоїть з півночі й дістає лише до рядів 0 та 1.
   const room: Placement = { ball: { col: 1, row: 1 }, cake: { col: 1, row: 3 } }
   const near: Cell = { col: 4, row: 1 }
-  let dark: Round
+  let dark: Game
 
   const startDark = (placement: Placement) => {
-    const fresh = new Round(PLAYERS, placement, (list) => list)
+    const fresh = new Game(PLAYERS, () => placement, (list) => list)
     fresh.nextPhase()
     fresh.nextPhase()
     return fresh
@@ -228,8 +288,10 @@ describe('темрява', () => {
     return state as Extract<RoundState, { phase: P }>
   }
   const finish = () => {
-    while (dark.phase !== 'reveal') dark.nextPhase()
-    return view('b', 'reveal')
+    while (dark.phase !== 'vote') dark.nextPhase()
+    for (const voter of ['b', 'c', 'd', 'e']) dark.vote(voter, 'a')
+    dark.nextPhase()
+    return view('b', 'reveal').rounds[0]
   }
 
   beforeEach(() => {
@@ -258,7 +320,7 @@ describe('темрява', () => {
   it('усю кімнату бачить лише злодій і лише в темряві', () => {
     // М'яч у шафі з півночі не видно. Злодій a та свідок e стоять там обоє.
     const hidden: Placement = { ball: { col: 2, row: 0 } }
-    const look = new Round(PLAYERS, hidden, (list) => list)
+    const look = new Game(PLAYERS, () => hidden, (list) => list)
     look.nextPhase()
     expect(look.viewFor('a', 0)).toEqual({
       phase: 'look',
@@ -274,7 +336,7 @@ describe('темрява', () => {
   })
 
   it('під час першого погляду злодій нічого не змінює', () => {
-    const look = new Round(PLAYERS, room, (list) => list)
+    const look = new Game(PLAYERS, () => room, (list) => list)
     look.nextPhase()
     expect(look.planTrick('a', change('ball', null))).toBe(false)
   })
@@ -325,7 +387,7 @@ describe('темрява', () => {
     const full: Placement = { ball: { col: 1, row: 1 }, cake: { col: 4, row: 1 } }
 
     beforeEach(() => {
-      dark = new Round(team, full, (list) => list)
+      dark = new Game(team, () => full, (list) => list)
       dark.nextPhase()
       dark.nextPhase()
     })
@@ -360,7 +422,7 @@ describe('темрява', () => {
         list[0] === 'north' ? [...list.slice(2), ...list.slice(0, 2)] : list
       const room: Placement = { ball: { col: 1, row: 3 }, cake: { col: 2, row: 0, shelf: 0 } }
       const shelf: Cell = { col: 3, row: 0, shelf: 1 }
-      dark = new Round(team, room, fromSouth)
+      dark = new Game(team, () => room, fromSouth)
       dark.nextPhase()
       dark.nextPhase()
       expect(dark.planTrick('a', change('ball', { ...shelf, col: 1 }))).toBe(false)

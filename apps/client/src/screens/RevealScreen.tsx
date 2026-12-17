@@ -1,7 +1,7 @@
 import {
-  getCorrectItems,
   ITEM_IDS,
   type ItemId,
+  type PastRound,
   type RoomState,
   type RoundState,
   type Trick,
@@ -19,9 +19,11 @@ import { useRoute } from '../stores/route'
 import { Suspects } from './Suspects'
 
 const STEP_TIME = 1300
+/** Предмети перевіряємо швидше: раундів може бути три. */
+const CHECK_TIME = 700
 
-/** На телефоні, поверненому набік, три кнопки мають стати в один рядок. */
-const COMPACT = 'short:px-3! short:text-base!'
+/** На телефоні три кнопки мають стати в один рядок. */
+const COMPACT = 'max-sm:px-3! max-sm:text-base! short:px-3! short:min-h-10! short:text-base!'
 
 function Picture({ label, isShown, children }: { label: string; isShown: boolean; children: ReactNode }) {
   return (
@@ -62,13 +64,15 @@ function Actions({ room, isHost }: { room: RoomState; isHost: boolean }) {
 
 type Reveal = Extract<RoundState, { phase: 'reveal' }>
 
-function getTitle({ winner }: Reveal): string {
+function getTitle({ winner, isCaught }: Reveal): string {
   if (winner === null) return texts.reveal.thiefLeft
-  return winner === 'team' ? texts.reveal.teamWins : texts.reveal.thiefWins
+  if (isCaught) return texts.reveal.teamWins
+  return winner === 'team' ? texts.reveal.roomsRestored : texts.reveal.thiefWins
 }
 
-function describeTrick(trick: Trick): string {
+function describeTrick(trick: Trick | null): string {
   const t = texts.reveal
+  if (!trick) return t.untouched
   switch (trick.kind) {
     case 'bluff':
       return t.bluffed
@@ -86,62 +90,116 @@ function describeTrick(trick: Trick): string {
   }
 }
 
+type Step = {
+  kind: 'rooms' | 'check' | 'votes' | 'unmask' | 'over'
+  /** Номер раунду, який видно на цьому кроці, починаючи з 0. */
+  round: number
+  /** Скільки предметів цього раунду вже перевірено. */
+  checked: number
+}
+
+const getPlacedItems = ({ placed }: PastRound) => ITEM_IDS.filter((id) => placed[id])
+
 /**
- * Кроки розв'язки: 0 - видно лише кімнату команди, 1 - з'являється справжня, далі
- * предмети перевіряються по одному, потім голоси, злодій без маски і підсумок.
+ * Кроки розв'язки: у кожному раунді з'являються кімнати й предмети перевіряються по
+ * одному, потім голоси останнього раунду, злодій без маски і підсумок.
  */
+function getSteps(rounds: PastRound[]): Step[] {
+  const last = { round: rounds.length - 1, checked: ITEM_IDS.length }
+  return [
+    ...rounds.flatMap((past, round): Step[] => [
+      { kind: 'rooms', round, checked: 0 },
+      ...getPlacedItems(past).map((_, i): Step => ({ kind: 'check', round, checked: i + 1 })),
+    ]),
+    { kind: 'votes', ...last },
+    { kind: 'unmask', ...last },
+    { kind: 'over', ...last },
+  ]
+}
+
+type TabsProps = { rounds: PastRound[]; selected: number; onSelect: (round: number) => void }
+
+/** Бали кожного раунду, вони ж перемикають кімнати. */
+function RoundTabs({ rounds, selected, onSelect }: TabsProps) {
+  const t = texts.reveal
+  return (
+    <div className="flex justify-center gap-1">
+      {rounds.map(({ correct, actual }, index) => (
+        <button
+          key={index}
+          type="button"
+          aria-pressed={index === selected}
+          onClick={() => onSelect(index)}
+          className="cursor-pointer rounded-lg border-2 border-paper/40 px-1.5 py-1 text-sm whitespace-nowrap tabular-nums short:py-0.5 aria-pressed:border-sticker aria-pressed:bg-sticker aria-pressed:text-ink"
+        >
+          {t.score(index + 1, correct.length, Object.keys(actual).length)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function RevealScreen({ room, myId, round }: { room: RoomState; myId: string; round: Reveal }) {
-  const { placed, actual, movedBy, side, players, votes, thiefId, trick } = round
+  const { rounds, side, players, thiefId, total, winner } = round
   const skip = useRound((state) => state.skip)
-  const [playedStep, setPlayedStep] = useState(0)
+  const [played, setPlayed] = useState(0)
+  const [selected, setSelected] = useState(rounds.length - 1)
 
-  const items = ITEM_IDS.filter((id) => placed[id])
-  const correct = getCorrectItems(placed, actual)
-  const votesStep = items.length + 2
-  const unmaskStep = votesStep + 1
-  const lastStep = unmaskStep + 1
-
+  const steps = getSteps(rounds)
   // Без злодія перевіряти нічого: одразу показуємо, чим усе скінчилося.
-  const step = round.isSkipped || round.winner === null ? lastStep : playedStep
-  const isOver = step === lastStep
+  const index = round.isSkipped || winner === null ? steps.length - 1 : played
+  const step = steps[index]
+  const { kind } = step
+  const isOver = kind === 'over'
   const isHost = room.hostId === myId
+
+  const shown = isOver ? selected : step.round
+  const { placed, actual, movedBy, correct, trick, votes } = rounds[shown]
+  const checked = getPlacedItems(rounds[shown]).slice(0, step.checked)
 
   useEffect(() => {
     if (isOver) return
-    const timer = setTimeout(() => setPlayedStep(step + 1), STEP_TIME)
+    const time = kind === 'check' ? CHECK_TIME : STEP_TIME
+    const timer = setTimeout(() => setPlayed(index + 1), time)
     return () => clearTimeout(timer)
-  }, [step, isOver])
+  }, [index, kind, isOver])
 
-  // Звук належить саме цьому кроку, тому решта даних раунду повторити його не має.
-  const checkedNow = items[step - 2]
-  const isLastCorrect = checkedNow !== undefined && correct.includes(checkedNow)
-  const { winner } = round
+  // Звук належить саме цьому кроку, тому решта даних гри повторити його не має.
+  const checkedNow = checked.at(-1)
+  const isLastCorrect =
+    kind === 'check' && checkedNow !== undefined && correct.includes(checkedNow)
   useEffect(() => {
-    if (step === lastStep) play(winner === 'team' ? 'teamWins' : 'thiefWins')
-    else if (step === votesStep) play('drumroll')
-    else if (step > 1 && step < votesStep) play(isLastCorrect ? 'correct' : 'wrong')
-  }, [step, votesStep, lastStep, isLastCorrect, winner])
+    if (kind === 'over') play(winner === 'team' ? 'teamWins' : 'thiefWins')
+    else if (kind === 'votes') play('drumroll')
+    else if (kind === 'check') play(isLastCorrect ? 'correct' : 'wrong')
+  }, [index, kind, isLastCorrect, winner])
 
-  const checked = items.slice(0, Math.max(0, step - 1))
   const verdicts: Partial<Record<ItemId, Verdict>> = {}
   for (const id of checked) verdicts[id] = correct.includes(id) ? 'correct' : 'wrong'
   const count = checked.filter((id) => correct.includes(id)).length
+  const hasTabs = isOver && rounds.length > 1
 
   return (
     <main className="flex h-dvh flex-col short:flex-row bg-night text-center text-paper">
       <div className="flex min-h-0 min-w-0 flex-1 tall:flex-col">
         <Picture label={texts.reveal.yours} isShown>
           <RoomCanvas side={side}>
-            <StillScene startsOpen placement={placed} verdicts={verdicts} movedBy={movedBy} />
+            <StillScene
+              key={shown}
+              startsOpen
+              placement={placed}
+              verdicts={verdicts}
+              movedBy={movedBy}
+            />
           </RoomCanvas>
         </Picture>
-        <Picture label={texts.reveal.actual} isShown={step > 0}>
+        <Picture label={texts.reveal.actual} isShown={index > 0}>
           <RoomCanvas side={side}>
-            <StillScene startsOpen placement={actual} />
+            <StillScene key={shown} startsOpen placement={actual} />
           </RoomCanvas>
         </Picture>
       </div>
-      <footer className="flex min-h-64 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:w-80 short:justify-center short:gap-2 short:py-2">
+      <footer className="flex min-h-64 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:w-80 short:justify-center short:gap-1.5 short:py-1">
         <div aria-live="polite">
           {isOver && (
             <p className="mb-2 short:mb-1">
@@ -150,17 +208,28 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
               </Stamp>
             </p>
           )}
-          <p className="text-xl tabular-nums">
-            {texts.reveal.correct(count, Object.keys(actual).length)}
-          </p>
-          {isOver && trick && <p>{describeTrick(trick)}</p>}
+          {hasTabs && winner && (
+            <p className="font-bold text-sticker">
+              {texts.reveal.total(total.correct, total.possible)}
+            </p>
+          )}
+          {!isOver && rounds.length > 1 && (
+            <p className="text-lg font-bold text-sticker">{texts.reveal.round(shown + 1)}</p>
+          )}
+          {!hasTabs && (
+            <p className="text-xl tabular-nums">
+              {texts.reveal.correct(count, Object.keys(actual).length)}
+            </p>
+          )}
         </div>
-        {step >= votesStep && (
+        {hasTabs && <RoundTabs rounds={rounds} selected={shown} onSelect={setSelected} />}
+        {isOver && <p className="-mt-2 short:-mt-1 short:text-sm">{describeTrick(trick)}</p>}
+        {(kind === 'votes' || kind === 'unmask' || isOver) && (
           <Suspects
             players={players}
             votes={votes}
             thiefId={thiefId}
-            isUnmasked={step >= unmaskStep}
+            isUnmasked={kind !== 'votes'}
           />
         )}
         {isOver && <Actions room={room} isHost={isHost} />}

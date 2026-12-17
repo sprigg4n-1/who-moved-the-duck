@@ -2,16 +2,19 @@ import {
   type Cell,
   type Footprint,
   getCorrectItems,
-  getTopSuspect,
+  getVotesNeeded,
   getWinner,
+  isCaught,
   isFree,
   isFull,
   type ItemId,
   type ItemPlayers,
+  type PastRound,
   type Placement,
   type Print,
   type Profile,
   type RoundPlayer,
+  ROUNDS,
   type RoundState,
   SIDES,
   spotAt,
@@ -19,13 +22,14 @@ import {
   type Trick,
   type TrickRequest,
   type Votes,
+  type Winner,
 } from '@duck/shared'
 import { canLeavePrint, findPrintCell, getPrints } from '../scenes/footprints.ts'
 import { applyTrick, getTouchedCells, resolveTrick } from '../scenes/tricks.ts'
 import { getVisibleItems, isCellVisible } from '../scenes/visibility.ts'
 
 /** again - другий погляд, він буває лише тоді, коли злодій щось зробив. */
-type Phase = 'role' | 'look' | 'dark' | 'again' | 'rebuild' | 'vote' | 'reveal'
+type Phase = 'role' | 'look' | 'dark' | 'again' | 'rebuild' | 'vote' | 'break' | 'reveal'
 type Shuffle = <T>(list: T[]) => T[]
 
 const NEXT: Record<Phase, Phase> = {
@@ -34,16 +38,20 @@ const NEXT: Record<Phase, Phase> = {
   dark: 'again',
   again: 'rebuild',
   rebuild: 'vote',
-  vote: 'reveal',
+  // Після останнього раунду або викриття замість перерви йде розв'язка.
+  vote: 'break',
+  break: 'look',
   reveal: 'reveal',
 }
 
 export type Participant = Profile & { id: string }
 
-/** Правила одного раунду. Про час і мережу не знає: ними керує RoundRunner. */
-export class Round {
+/** Правила гри: до трьох раундів з одним злодієм. Про час і мережу не знає: ними керує GameRunner. */
+export class Game {
   #phase: Phase = 'role'
-  readonly #actual: Placement
+  #number = 1
+  #actual: Placement
+  readonly #arrange: () => Placement
   readonly #players: RoundPlayer[]
   readonly #thief: RoundPlayer
   readonly #shuffle: Shuffle
@@ -56,20 +64,26 @@ export class Round {
   readonly #done = new Set<string>()
   /** Хто відчинив шафу під час цього погляду. */
   readonly #openedWardrobe = new Set<string>()
-  #isAborted = false
+  readonly #past: PastRound[] = []
+  #isCaught = false
+  /** null і після кінця гри, якщо злодій вийшов. */
+  #winner: Winner | null = null
   #isSkipped = false
 
-  constructor(participants: Participant[], actual: Placement, shuffle: Shuffle) {
-    this.#actual = actual
+  constructor(participants: Participant[], arrange: () => Placement, shuffle: Shuffle) {
+    this.#arrange = arrange
+    this.#actual = arrange()
     this.#shuffle = shuffle
-    // Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось.
-    const sides = shuffle([...SIDES])
-    const order = shuffle([...participants])
     const prints = getPrints(participants.map(({ avatar }) => avatar))
-    this.#players = participants.map(({ id, name, avatar }, index) => {
-      const side = sides[order.findIndex((player) => player.id === id) % sides.length]
-      return { id, name, avatar, side, print: prints[index], hasLeft: false }
-    })
+    this.#players = participants.map(({ id, name, avatar }, index) => ({
+      id,
+      name,
+      avatar,
+      side: SIDES[0],
+      print: prints[index],
+      hasLeft: false,
+    }))
+    this.#dealSides()
     this.#thief = shuffle([...this.#players])[0]
   }
 
@@ -83,10 +97,12 @@ export class Round {
   }
 
   nextPhase(): void {
+    if (this.#phase === 'break') this.#startRound()
     this.#phase = NEXT[this.#phase]
     if (this.#phase === 'again' && !this.#trick) this.#phase = 'rebuild'
     // Сам себе гравець підозрювати не може, тож голосувати нема за кого.
-    if (this.#phase === 'vote' && this.playerCount < 2) this.#phase = 'reveal'
+    if (this.#phase === 'vote' && this.playerCount < 2) this.#phase = 'break'
+    if (this.#phase === 'break') this.#finishRound()
     this.#heldBy = {}
     this.#openedWardrobe.clear()
   }
@@ -216,7 +232,8 @@ export class Round {
       if (suspect === playerId) delete this.#votes[voter]
     }
     if (playerId === this.#thief.id) {
-      this.#isAborted = true
+      // Під час перерви раунд уже записано.
+      if (this.#phase !== 'break') this.#recordRound()
       this.#phase = 'reveal'
     }
   }
@@ -275,16 +292,21 @@ export class Round {
           endsIn,
           voted: Object.keys(this.#votes),
           myVote: this.#votes[playerId] ?? null,
+          round: this.#number,
+          votesNeeded: getVotesNeeded(this.playerCount),
         }
+      case 'break':
+        return { phase: 'break', endsIn, nextRound: this.#number + 1 }
       case 'reveal':
         return {
-          ...shared,
           phase: 'reveal',
-          actual: this.#actual,
-          trick: this.#trick,
-          votes: this.#votes,
+          players: this.#players,
+          side,
+          rounds: this.#past,
+          total: this.#getTotal(),
           thiefId: this.#thief.id,
-          winner: this.#getWinner(),
+          isCaught: this.#isCaught,
+          winner: this.#winner,
           isSkipped: this.#isSkipped,
         }
     }
@@ -311,12 +333,55 @@ export class Round {
     return [...prints]
   }
 
-  #getWinner() {
-    if (this.#isAborted) return null
-    return getWinner({
-      correctCount: getCorrectItems(this.#placed, this.#actual).length,
-      thiefCaught: getTopSuspect(this.#votes) === this.#thief.id,
+  #getTotal() {
+    const count = (list: object[]) => list.reduce((sum, one) => sum + Object.keys(one).length, 0)
+    return {
+      correct: count(this.#past.map(({ correct }) => correct)),
+      possible: count(this.#past.map(({ actual }) => actual)),
+    }
+  }
+
+  /** Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось. */
+  #dealSides(): void {
+    const sides = this.#shuffle([...SIDES])
+    const order = this.#shuffle(this.#players.filter((player) => !player.hasLeft))
+    for (const [index, player] of order.entries()) player.side = sides[index % sides.length]
+  }
+
+  #recordRound(): void {
+    this.#past.push({
+      placed: this.#placed,
+      movedBy: this.#movedBy,
+      actual: this.#actual,
+      correct: getCorrectItems(this.#placed, this.#actual),
+      trick: this.#trick,
+      votes: { ...this.#votes },
     })
+  }
+
+  #finishRound(): void {
+    this.#recordRound()
+    this.#isCaught = isCaught(this.#votes, this.#thief.id, this.playerCount)
+    if (this.#number < ROUNDS && !this.#isCaught) return
+    // Переможця визначаємо один раз: хто вийде під час розв'язки, того вже не змінить.
+    this.#winner = getWinner({
+      correctCount: this.#getTotal().correct,
+      thiefCaught: this.#isCaught,
+    })
+    this.#phase = 'reveal'
+  }
+
+  /** Нова кімната й нові боки, а злодій і сліди ті самі. */
+  #startRound(): void {
+    this.#number += 1
+    this.#actual = this.#arrange()
+    this.#trick = null
+    this.#footprint = null
+    this.#placed = {}
+    this.#movedBy = {}
+    this.#votes = {}
+    this.#done.clear()
+    this.#dealSides()
   }
 
   #isActive(playerId: string): boolean {

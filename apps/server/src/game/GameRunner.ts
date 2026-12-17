@@ -1,9 +1,9 @@
 import { randomInt } from 'node:crypto'
 import type { Cell, ItemId, RoundState, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
-import { type Participant, Round } from './Round.ts'
+import { Game, type Participant } from './Game.ts'
 
-export type RoundTiming = {
+export type GameTiming = {
   roleMs: number
   lookMs: number
   /** Запобіжник: злодій відволікся, і гра йде далі без нього. */
@@ -14,6 +14,8 @@ export type RoundTiming = {
   voteMs: number
   /** Скільки ще можна передумати, коли проголосували всі. */
   lastVoteMs: number
+  /** Перерва між раундами. */
+  breakMs: number
   /** Через скільки бездіяльності предмет звільняється. */
   holdMs: number
 }
@@ -27,92 +29,92 @@ function shuffle<T>(list: T[]): T[] {
   return result
 }
 
-/** Веде раунд за годинником: перемикає фази й відпускає забуті предмети. */
-export class RoundRunner {
-  readonly #round: Round
-  readonly #timing: RoundTiming
+/** Веде гру за годинником: перемикає фази й відпускає забуті предмети. */
+export class GameRunner {
+  readonly #game: Game
+  readonly #timing: GameTiming
   readonly #onChange: () => void
   #endsAt = 0
   #phaseTimer: NodeJS.Timeout | undefined
   readonly #holdTimers = new Map<string, NodeJS.Timeout>()
 
-  constructor(players: Participant[], timing: RoundTiming, onChange: () => void) {
-    this.#round = new Round(players, arrange(), shuffle)
+  constructor(players: Participant[], timing: GameTiming, onChange: () => void) {
+    this.#game = new Game(players, arrange, shuffle)
     this.#timing = timing
     this.#onChange = onChange
     this.#schedule()
   }
 
   get playerCount(): number {
-    return this.#round.playerCount
+    return this.#game.playerCount
   }
 
   get isOver(): boolean {
-    return this.#round.phase === 'reveal'
+    return this.#game.phase === 'reveal'
   }
 
   viewFor(playerId: string): RoundState {
-    return this.#round.viewFor(playerId, this.#getLeft())
+    return this.#game.viewFor(playerId, this.#getLeft())
   }
 
   /** Повертає true, якщо гравець тепер бачить більше. Решті про це не кажемо. */
   openWardrobe(playerId: string): boolean {
-    return this.#round.openWardrobe(playerId)
+    return this.#game.openWardrobe(playerId)
   }
 
   planTrick(playerId: string, request: TrickRequest): void {
-    if (this.#round.planTrick(playerId, request)) this.#onChange()
+    if (this.#game.planTrick(playerId, request)) this.#onChange()
   }
 
   cancelTrick(playerId: string): void {
-    if (this.#round.cancelTrick(playerId)) this.#onChange()
+    if (this.#game.cancelTrick(playerId)) this.#onChange()
   }
 
   finishTrick(playerId: string): void {
-    if (this.#round.isThiefTurn(playerId)) this.#nextPhase()
+    if (this.#game.isThiefTurn(playerId)) this.#nextPhase()
   }
 
   hold(playerId: string, item: ItemId | null): void {
-    const before = this.#round.getHeldItem(playerId)
+    const before = this.#game.getHeldItem(playerId)
     if (item === null) this.#release(playerId)
-    else if (this.#round.hold(playerId, item)) this.#restartHoldTimer(playerId)
-    if (this.#round.getHeldItem(playerId) !== before) this.#onChange()
+    else if (this.#game.hold(playerId, item)) this.#restartHoldTimer(playerId)
+    if (this.#game.getHeldItem(playerId) !== before) this.#onChange()
   }
 
   place(playerId: string, cell: Cell): void {
-    if (this.#round.place(playerId, cell)) this.#finishHold(playerId)
+    if (this.#game.place(playerId, cell)) this.#finishHold(playerId)
   }
 
   remove(playerId: string): void {
-    if (this.#round.remove(playerId)) this.#finishHold(playerId)
+    if (this.#game.remove(playerId)) this.#finishHold(playerId)
   }
 
   setDone(playerId: string, isDone: boolean, onlineIds: string[]): void {
-    this.#round.setDone(playerId, isDone)
+    this.#game.setDone(playerId, isDone)
     this.update(onlineIds)
   }
 
   vote(playerId: string, suspectId: string, onlineIds: string[]): void {
-    if (this.#round.vote(playerId, suspectId)) this.update(onlineIds)
+    if (this.#game.vote(playerId, suspectId)) this.update(onlineIds)
   }
 
   skipReveal(): void {
-    this.#round.skipReveal()
+    this.#game.skipReveal()
     this.#onChange()
   }
 
   /** Гравець вийшов назовсім. */
   removePlayer(playerId: string, onlineIds: string[]): void {
     this.#release(playerId)
-    this.#round.removePlayer(playerId)
+    this.#game.removePlayer(playerId)
     if (this.isOver) this.stop()
     this.update(onlineIds)
   }
 
   /** Перевіряє, чи не час закінчити фазу раніше: хтось закінчив або зник. */
   update(onlineIds: string[]): void {
-    const isFinished = this.#round.isEveryoneFinished(onlineIds)
-    if (isFinished && this.#round.phase === 'rebuild') return this.#nextPhase()
+    const isFinished = this.#game.isEveryoneFinished(onlineIds)
+    if (isFinished && this.#game.phase === 'rebuild') return this.#nextPhase()
 
     const { lastVoteMs } = this.#timing
     if (isFinished && this.#getLeft() > lastVoteMs) this.#endIn(lastVoteMs)
@@ -136,8 +138,8 @@ export class RoundRunner {
   }
 
   #schedule(): void {
-    const { roleMs, lookMs, darkMs, againMs, rebuildMs, voteMs } = this.#timing
-    const { phase } = this.#round
+    const { roleMs, lookMs, darkMs, againMs, rebuildMs, voteMs, breakMs } = this.#timing
+    const { phase } = this.#game
     if (phase === 'reveal') return
     const durations = {
       role: roleMs,
@@ -146,13 +148,14 @@ export class RoundRunner {
       again: againMs,
       rebuild: rebuildMs,
       vote: voteMs,
+      break: breakMs,
     }
     this.#endIn(durations[phase])
   }
 
   #nextPhase(): void {
     this.stop()
-    this.#round.nextPhase()
+    this.#game.nextPhase()
     this.#schedule()
     this.#onChange()
   }
@@ -169,7 +172,7 @@ export class RoundRunner {
   #release(playerId: string): void {
     clearTimeout(this.#holdTimers.get(playerId))
     this.#holdTimers.delete(playerId)
-    this.#round.release(playerId)
+    this.#game.release(playerId)
   }
 
   #finishHold(playerId: string): void {

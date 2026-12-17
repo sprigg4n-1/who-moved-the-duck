@@ -28,6 +28,7 @@ const TIMING = {
   rebuildMs: 1000,
   voteMs: 800,
   lastVoteMs: 100,
+  breakMs: 100,
   holdMs: 200,
 }
 
@@ -149,6 +150,8 @@ describe('лобі', () => {
 
     host.socket.emit('room:ready', { isReady: true })
     host.socket.emit('room:start')
+    // З'єднання різні, тож чекаємо, поки сервер обробить спробу ведучого.
+    await host.socket.emitWithAck('room:peek', { code })
     guest.socket.emit('room:ready', { isReady: true })
     guest.socket.emit('room:start')
     await vi.waitFor(() => expect(host.seen.room?.players.every((p) => p.isReady)).toBe(true))
@@ -254,15 +257,25 @@ describe('раунд', () => {
   const untilPhase = (player: Player, phase: RoundState['phase']) =>
     vi.waitFor(() => expect(player.seen.round?.phase).toBe(phase), { timeout: 3000 })
 
+  type Seated = Awaited<ReturnType<typeof startGame>>['host']
+
+  /** Свідок одразу викриває злодія: удвох вистачає одного голосу. */
+  async function catchThief(host: Seated, guest: Seated) {
+    await untilPhase(host, 'vote')
+    host.socket.emit('round:vote', { playerId: guest.seat.playerId })
+    guest.socket.emit('round:vote', { playerId: host.seat.playerId })
+    await untilPhase(host, 'reveal')
+  }
+
   it('до розв’язки не надсилає справжню розстановку', async () => {
-    const { host } = await startGame()
+    const { host, guest } = await startGame()
     const messages: RoundState[] = []
     host.socket.on('round:state', (round) => messages.push(round))
-    await untilPhase(host, 'reveal')
+    await catchThief(host, guest)
     const before = messages.filter((round) => round.phase !== 'reveal')
     expect(before.length).toBeGreaterThan(0)
-    expect(JSON.stringify(before)).not.toMatch(/actual|thiefId|votes/)
-    expect(messages.at(-1)).toHaveProperty('actual')
+    expect(JSON.stringify(before)).not.toMatch(/"(actual|thiefId|votes|total|rounds)":/)
+    expect(messages.at(-1)).toHaveProperty('rounds.0.actual')
   })
 
   it('шафа відчиняється лише для того, хто її відчинив', async () => {
@@ -360,13 +373,13 @@ describe('раунд', () => {
     await vi.waitFor(() => expect(guest.seen.round?.phase).toBe('vote'), { timeout: 500 })
   })
 
-  it('хто зайшов посеред гри, чекає і грає в наступному раунді', async () => {
-    const { host, code } = await startGame()
+  it('хто зайшов посеред гри, чекає і грає в наступній грі', async () => {
+    const { host, guest, code } = await startGame()
     const late = await joinRoom(code, 2)
     unwrap(late.result)
     await untilPhase(late, 'waiting')
     late.socket.emit('room:start')
-    await untilPhase(host, 'reveal')
+    await catchThief(host, guest)
     host.socket.emit('room:start')
     await untilPhase(late, 'look')
   })
@@ -395,7 +408,7 @@ describe('раунд', () => {
     const { host, guest } = await startGame()
     guest.socket.emit('room:lobby')
     host.socket.emit('room:lobby')
-    await untilPhase(host, 'reveal')
+    await catchThief(host, guest)
     expect(host.seen.room?.phase).toBe('playing')
     host.socket.emit('room:lobby')
     await vi.waitFor(() => expect(guest.seen.room?.phase).toBe('lobby'))
@@ -409,10 +422,19 @@ describe('раунд', () => {
     guest.socket.emit('round:vote', { playerId: host.seat.playerId })
     await untilPhase(host, 'reveal')
     expect(Date.now() - started).toBeLessThan(TIMING.voteMs / 2)
-    expect(host.seen.round).toMatchObject({ winner: 'thief', isSkipped: false })
+    expect(host.seen.round).toMatchObject({ winner: 'team', isSkipped: false })
   })
 
-  it('злодій вийшов: раунд закінчено без переможця, решта про це дізнається', async () => {
+  it('якщо злодія не викрито, після перерви починається новий раунд', async () => {
+    const { host, guest } = await startGame()
+    await untilPhase(host, 'break')
+    expect(Object.keys(host.seen.round!).sort()).toEqual(['endsIn', 'nextRound', 'phase'])
+    await untilPhase(guest, 'look')
+    await untilPhase(guest, 'vote')
+    expect(guest.seen.round).toMatchObject({ round: 2 })
+  })
+
+  it('злодій вийшов: гру закінчено без переможця, решта про це дізнається', async () => {
     const { host, guest } = await startGame()
     const [thief, witness] = guest.role === 'thief' ? [guest, host] : [host, guest]
     thief.socket.emit('room:leave')
@@ -423,7 +445,7 @@ describe('раунд', () => {
 
   it('пропустити розв’язку може лише ведучий', async () => {
     const { host, guest } = await startGame()
-    await untilPhase(host, 'reveal')
+    await catchThief(host, guest)
     guest.socket.emit('round:skip')
     await guest.socket.emitWithAck('room:peek', { code: 'ZZZZ' })
     expect(host.seen.round).toMatchObject({ isSkipped: false })

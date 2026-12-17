@@ -36,7 +36,7 @@ type RoundStore = {
 
 export const useRound = create<RoundStore>()((set) => {
   socket.on('round:state', (round) => {
-    if (round.phase === 'role') useNotes.getState().clear()
+    if (round.phase === 'role' || round.phase === 'break') useNotes.getState().clear()
     set({ round, endsAt: 'endsIn' in round ? Date.now() + round.endsIn : 0 })
   })
   socket.on('room:state', ({ phase }) => {

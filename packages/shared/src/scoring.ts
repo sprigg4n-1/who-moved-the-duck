@@ -1,7 +1,10 @@
 import { ITEM_IDS, type ItemId, isSameCell, type Placement } from './types.ts'
 
-/** Скільки предметів має стояти правильно, щоб команда виграла. */
-export const CORRECT_TO_WIN = 4
+/** Найбільше раундів у грі. Якщо злодія викрито, вона закінчується раніше. */
+export const ROUNDS = 3
+
+/** Скільки предметів за всі раунди має стояти правильно, щоб команда виграла й без викриття. */
+export const CORRECT_TO_WIN = 12
 
 export type Winner = 'team' | 'thief'
 
@@ -14,15 +17,24 @@ export function getCorrectItems(placed: Placement, actual: Placement): ItemId[] 
   })
 }
 
-export function getWinner(round: { correctCount: number; thiefCaught: boolean }): Winner {
-  return round.correctCount >= CORRECT_TO_WIN || round.thiefCaught ? 'team' : 'thief'
+/** Хто виграв гру. correctCount - сума за всі раунди. */
+export function getWinner(game: { correctCount: number; thiefCaught: boolean }): Winner {
+  return game.correctCount >= CORRECT_TO_WIN || game.thiefCaught ? 'team' : 'thief'
 }
 
-/** Гравець із найбільшою кількістю голосів або null, якщо перше місце поділили. */
-export function getTopSuspect(votes: Record<string, string>): string | null {
-  const counts = new Map<string, number>()
-  for (const suspect of Object.values(votes)) counts.set(suspect, (counts.get(suspect) ?? 0) + 1)
-  const [first, second] = [...counts].sort(([, a], [, b]) => b - a)
-  if (!first || first[1] === second?.[1]) return null
-  return first[0]
+/**
+ * Скільки голосів викривають злодія: більше половини гравців. За себе голосувати не
+ * можна, тому вдвох вистачає одного.
+ */
+export function getVotesNeeded(playerCount: number): number {
+  return Math.max(1, Math.min(playerCount - 1, Math.floor(playerCount / 2) + 1))
+}
+
+export function isCaught(
+  votes: Record<string, string>,
+  suspectId: string,
+  playerCount: number,
+): boolean {
+  const count = Object.values(votes).filter((id) => id === suspectId).length
+  return count >= getVotesNeeded(playerCount)
 }

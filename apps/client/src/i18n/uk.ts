@@ -88,7 +88,9 @@ export type Texts = {
     canChange: string
     hasVoted: string
     voted: (count: number, total: number) => string
+    needed: (round: number, rounds: number, votes: number) => string
   }
+  break: { title: string; round: (round: number, rounds: number) => string; note: string }
   sound: { volume: string; close: string }
   menu: {
     title: string
@@ -111,7 +113,11 @@ export type Texts = {
     yours: string
     actual: string
     correct: (count: number, total: number) => string
+    total: (count: number, total: number) => string
+    round: (round: number) => string
+    score: (round: number, count: number, total: number) => string
     teamWins: string
+    roomsRestored: string
     thiefWins: string
     thiefLeft: string
     taken: (item: string) => string
@@ -120,6 +126,7 @@ export type Texts = {
     added: (item: string) => string
     swapped: (a: string, b: string) => string
     framed: string
+    untouched: string
     bluffed: string
     votes: (count: number) => string
     thief: string
@@ -178,7 +185,7 @@ export const uk: Texts = {
     look: 'Запам’ятай кімнату за 15 секунд. Ти бачиш її лише зі свого боку. Зазирни й у шафу: там теж може щось стояти.',
     thief: 'Один із вас злодій. Коли гасне світло, він може щось змінити й лишити слід. Такий самий слід є ще в когось.',
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
-    vote: 'Проголосуйте, хто злодій. Щоб виграти, викрийте його або поставте правильно 4 предмети з 6.',
+    vote: 'Проголосуйте, хто злодій. Є 3 раунди. Щоб виграти, викрийте його або поставте правильно 12 предметів із 18.',
     close: 'Зрозуміло',
   },
   profile: {
@@ -251,6 +258,13 @@ export const uk: Texts = {
     canChange: 'Голос є. Ще можна передумати',
     hasVoted: 'голос є',
     voted: (count, total) => `Голоси: ${count}/${total}`,
+    needed: (round, rounds, votes) =>
+      `Раунд ${round} з ${rounds}. Злодія викриють ${votes} ${votes === 1 ? 'голос' : 'голоси'}`,
+  },
+  break: {
+    title: 'Злодія не викрито',
+    round: (round, rounds) => `Раунд ${round} з ${rounds}`,
+    note: 'Злодій той самий і досі серед вас. Зараз буде нова кімната, а твій бік може змінитися',
   },
   prints: {
     big: 'великі лапи',
@@ -304,7 +318,11 @@ export const uk: Texts = {
     yours: 'Як вийшло',
     actual: 'Як було',
     correct: (count, total) => `Правильно ${count} з ${total}`,
+    total: (count, total) => `За всю гру правильно ${count} з ${total}`,
+    round: (round) => `Раунд ${round}`,
+    score: (round, count, total) => `Раунд ${round}: ${count}/${total}`,
     teamWins: 'Справу розкрито',
+    roomsRestored: 'Усе на місці',
     thiefWins: 'Злодій утік',
     thiefLeft: 'Злодій утік по-справжньому',
     taken: (item) => `У темряві забрали: ${item}`,
@@ -313,11 +331,12 @@ export const uk: Texts = {
     added: (item) => `У темряві підкинули: ${item}`,
     swapped: (a, b) => `Поміняли місцями: ${a} і ${b}`,
     framed: 'У темряві лишили чужий слід',
+    untouched: 'У темряві нічого не чіпали',
     bluffed: 'У темряві була лише обманка',
     votes: (count) => `Голосів: ${count}`,
     thief: 'злодій',
     skip: 'Пропустити',
-    again: 'Ще раунд',
+    again: 'Нова гра',
     toLobby: 'У лобі',
     waitingForHost: 'Чекаємо на ведучого',
   },

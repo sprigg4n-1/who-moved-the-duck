@@ -52,10 +52,22 @@ export type ThiefTurn = {
   fakePrints: Print[]
 }
 
+/** Закінчений раунд. До розв'язки його не бачить ніхто. */
+export type PastRound = {
+  placed: Placement
+  movedBy: ItemPlayers
+  /** Як було до темряви. */
+  actual: Placement
+  correct: ItemId[]
+  /** null - злодій нічого не зробив. */
+  trick: Trick | null
+  votes: Votes
+}
+
 type SharedRoom = { players: RoundPlayer[]; side: Side; placed: Placement; movedBy: ItemPlayers }
 
 /**
- * Раунд очима одного гравця. Сервер надсилає кожному своє: роль - лише власну,
+ * Гра очима одного гравця. Сервер надсилає кожному своє: роль - лише власну,
  * під час погляду - лише предмети, видимі з його боку. Усю кімнату бачить тільки
  * злодій, коли він у ній сам. Решті справжня розстановка,
  * голоси та злодій з'являються тільки в розв'язці.
@@ -90,17 +102,38 @@ export type RoundState =
       /** Був другий погляд: відновлювати треба те, що було до темряви. */
       wasChanged: boolean
     })
-  | (SharedRoom & { phase: 'vote'; endsIn: number; voted: string[]; myVote: string | null })
   | (SharedRoom & {
+      phase: 'vote'
+      endsIn: number
+      voted: string[]
+      myVote: string | null
+      /** Який це раунд, починаючи з 1. */
+      round: number
+      /** Скільки голосів викриють злодія. */
+      votesNeeded: number
+    })
+  | {
+      /**
+       * Злодія не викрито, далі новий раунд. Більше нічого не кажемо: ні голосів,
+       * ні скільки предметів стоїть правильно.
+       */
+      phase: 'break'
+      endsIn: number
+      nextRound: number
+    }
+  | {
       phase: 'reveal'
-      /** Як було до темряви. */
-      actual: Placement
-      /** null - злодій нічого не змінив. */
-      trick: Trick | null
-      votes: Votes
+      players: RoundPlayer[]
+      side: Side
+      /** Усі зіграні раунди по порядку. */
+      rounds: PastRound[]
+      /** Правильні предмети за всі раунди. */
+      total: { correct: number; possible: number }
       thiefId: string
+      /** Злодія викрили голосуванням. */
+      isCaught: boolean
       /** null - злодій вийшов із гри, і переможця немає. */
       winner: Winner | null
       /** Ведучий пропустив анімацію. */
       isSkipped: boolean
-    })
+    }

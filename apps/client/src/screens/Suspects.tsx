@@ -16,7 +16,7 @@ type Props = {
 /** Картки підозрюваних у розв'язці: хто за кого голосував і хто насправді злодій. */
 export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
   return (
-    <ul className="mt-3 flex flex-wrap justify-center gap-2 short:mt-2 short:gap-1.5">
+    <ul className="mt-3 flex flex-wrap justify-center gap-2 short:mt-3 short:gap-1.5">
       {players.map((player) => {
         const isThief = isUnmasked && player.id === thiefId
         const voters = players.filter((voter) => votes[voter.id] === player.id)
@@ -25,7 +25,7 @@ export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
             key={player.id}
             className={`relative flex w-24 flex-col items-center rounded-md p-1.5 text-ink shadow-md short:w-22 short:p-1 transition-all duration-700 motion-reduce:transition-none ${isThief ? 'z-10 mx-2 scale-115 bg-sticker' : 'bg-white'} ${isUnmasked && !isThief ? 'scale-95 opacity-50' : ''}`}
           >
-            <Portrait avatar={player.avatar} size="size-12 short:size-9" className="w-full">
+            <Portrait avatar={player.avatar} size="size-12 short:size-8" className="w-full">
               <Mask isOff={isThief} />
             </Portrait>
             {isThief && (
@@ -33,8 +33,8 @@ export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
                 {texts.reveal.thief}
               </Stamp>
             )}
-            <span className="max-w-full truncate font-bold">{player.name}</span>
-            <span className="flex h-6 items-center" aria-label={texts.reveal.votes(voters.length)}>
+            <span className="max-w-full truncate font-bold short:leading-tight">{player.name}</span>
+            <span className="flex h-6 items-center short:h-5" aria-label={texts.reveal.votes(voters.length)}>
               {voters.map((voter) => (
                 <Avatar key={voter.id} id={voter.avatar} className="-mx-0.5 size-5" />
               ))}

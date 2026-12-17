@@ -25,6 +25,7 @@ registerRooms(io, {
     rebuildMs: 180_000,
     voteMs: 45_000,
     lastVoteMs: 5_000,
+    breakMs: 8_000,
     holdMs: 5_000,
   },
 })

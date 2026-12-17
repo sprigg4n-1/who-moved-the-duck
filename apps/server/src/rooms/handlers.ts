@@ -6,7 +6,7 @@ import type {
   ServerToClientEvents,
 } from '@duck/shared'
 import type { Server, Socket } from 'socket.io'
-import { RoundRunner, type RoundTiming } from '../game/RoundRunner.ts'
+import { GameRunner, type GameTiming } from '../game/GameRunner.ts'
 import { createCode } from './code.ts'
 import { type Member, Room } from './Room.ts'
 import {
@@ -33,7 +33,7 @@ type Options = {
   minPlayers: number
   /** Скільки тримати місце гравця, у якого зник зв'язок. */
   seatHoldMs: number
-  timing: RoundTiming
+  timing: GameTiming
 }
 
 /** Якщо в раунді лишилося менше гравців, грати вже нема з ким. */
@@ -48,7 +48,7 @@ function safe<T>(reply: (result: Result<T>) => void): (result: Result<T>) => voi
 
 export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }: Options): void {
   const rooms = new Map<string, Room>()
-  const rounds = new Map<Room, RoundRunner>()
+  const games = new Map<Room, GameRunner>()
   const connections = new Map<string, GameSocket>()
   const seatTimers = new Map<string, NodeJS.Timeout>()
 
@@ -56,8 +56,8 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
 
   /** Кожному гравцеві - лише його погляд на раунд. */
   const sendRound = (room: Room, playerId: string) => {
-    const round = rounds.get(room)
-    if (round) connections.get(playerId)?.emit('round:state', round.viewFor(playerId))
+    const game = games.get(room)
+    if (game) connections.get(playerId)?.emit('round:state', game.viewFor(playerId))
   }
 
   const broadcastRound = (room: Room) => {
@@ -65,15 +65,15 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
   }
 
   const startRound = (room: Room) => {
-    rounds.get(room)?.stop()
-    rounds.set(room, new RoundRunner(room.onlinePlayers, timing, () => broadcastRound(room)))
+    games.get(room)?.stop()
+    games.set(room, new GameRunner(room.onlinePlayers, timing, () => broadcastRound(room)))
     broadcast(room)
     broadcastRound(room)
   }
 
   const endRound = (room: Room) => {
-    rounds.get(room)?.stop()
-    rounds.delete(room)
+    games.get(room)?.stop()
+    games.delete(room)
   }
 
   const returnToLobby = (room: Room) => {
@@ -108,11 +108,11 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
     broadcast(room)
     if (name) io.to(room.code).emit('room:left', name)
 
-    const round = rounds.get(room)
-    if (!round) return
-    round.removePlayer(playerId, room.onlineIds)
+    const game = games.get(room)
+    if (!game) return
+    game.removePlayer(playerId, room.onlineIds)
     const needed = Math.min(MIN_TO_CONTINUE, minPlayers)
-    if (!round.isOver && round.playerCount < needed) returnToLobby(room)
+    if (!game.isOver && game.playerCount < needed) returnToLobby(room)
   }
 
   const leaveCurrentRoom = (socket: GameSocket) => {
@@ -202,19 +202,19 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       const { seat } = socket.data
       if (!seat) return
       const { room, playerId } = seat
-      const isNextRound = rounds.get(room)?.isOver && room.canPlayAgain(playerId)
+      const isNextRound = games.get(room)?.isOver && room.canPlayAgain(playerId)
       if (isNextRound || room.start(playerId)) startRound(room)
     })
 
     socket.on('room:lobby', () => {
       const { seat } = socket.data
-      if (!seat?.room.isHost(seat.playerId) || !rounds.get(seat.room)?.isOver) return
+      if (!seat?.room.isHost(seat.playerId) || !games.get(seat.room)?.isOver) return
       returnToLobby(seat.room)
     })
 
     socket.on('round:open-wardrobe', () => {
       const { seat } = socket.data
-      if (seat && rounds.get(seat.room)?.openWardrobe(seat.playerId)) {
+      if (seat && games.get(seat.room)?.openWardrobe(seat.playerId)) {
         sendRound(seat.room, seat.playerId)
       }
     })
@@ -222,34 +222,34 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
     socket.on('round:trick', (data) => {
       const { seat } = socket.data
       const request = TrickSchema.safeParse(data)
-      if (seat && request.success) rounds.get(seat.room)?.planTrick(seat.playerId, request.data)
+      if (seat && request.success) games.get(seat.room)?.planTrick(seat.playerId, request.data)
     })
 
     socket.on('round:untrick', () => {
       const { seat } = socket.data
-      if (seat) rounds.get(seat.room)?.cancelTrick(seat.playerId)
+      if (seat) games.get(seat.room)?.cancelTrick(seat.playerId)
     })
 
     socket.on('round:trick-done', () => {
       const { seat } = socket.data
-      if (seat) rounds.get(seat.room)?.finishTrick(seat.playerId)
+      if (seat) games.get(seat.room)?.finishTrick(seat.playerId)
     })
 
     socket.on('round:hold', (data) => {
       const { seat } = socket.data
       const request = HoldSchema.safeParse(data)
-      if (seat && request.success) rounds.get(seat.room)?.hold(seat.playerId, request.data.item)
+      if (seat && request.success) games.get(seat.room)?.hold(seat.playerId, request.data.item)
     })
 
     socket.on('round:place', (data) => {
       const { seat } = socket.data
       const request = PlaceSchema.safeParse(data)
-      if (seat && request.success) rounds.get(seat.room)?.place(seat.playerId, request.data.cell)
+      if (seat && request.success) games.get(seat.room)?.place(seat.playerId, request.data.cell)
     })
 
     socket.on('round:remove', () => {
       const { seat } = socket.data
-      if (seat) rounds.get(seat.room)?.remove(seat.playerId)
+      if (seat) games.get(seat.room)?.remove(seat.playerId)
     })
 
     socket.on('round:done', (data) => {
@@ -257,7 +257,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       const request = DoneSchema.safeParse(data)
       if (!seat || !request.success) return
       const { room, playerId } = seat
-      rounds.get(room)?.setDone(playerId, request.data.isDone, room.onlineIds)
+      games.get(room)?.setDone(playerId, request.data.isDone, room.onlineIds)
     })
 
     socket.on('round:vote', (data) => {
@@ -265,13 +265,13 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       const request = VoteSchema.safeParse(data)
       if (!seat || !request.success) return
       const { room, playerId } = seat
-      rounds.get(room)?.vote(playerId, request.data.playerId, room.onlineIds)
+      games.get(room)?.vote(playerId, request.data.playerId, room.onlineIds)
     })
 
     socket.on('round:skip', () => {
       const { seat } = socket.data
-      const round = seat && rounds.get(seat.room)
-      if (round?.isOver && seat?.room.isHost(seat.playerId)) round.skipReveal()
+      const game = seat && games.get(seat.room)
+      if (game?.isOver && seat?.room.isHost(seat.playerId)) game.skipReveal()
     })
 
     socket.on('room:leave', () => leaveCurrentRoom(socket))
@@ -284,7 +284,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
       room.setOnline(playerId, false)
       broadcast(room)
       // Решта могла чекати лише на нього.
-      rounds.get(room)?.update(room.onlineIds)
+      games.get(room)?.update(room.onlineIds)
       seatTimers.set(
         playerId,
         setTimeout(() => removePlayer(room, playerId), seatHoldMs),
