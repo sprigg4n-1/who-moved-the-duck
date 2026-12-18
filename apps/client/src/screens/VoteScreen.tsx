@@ -3,6 +3,7 @@ import { MenuGap } from '../components/GameMenu'
 import { Photo, Portrait } from '../components/Photo'
 import { Timer } from '../components/Timer'
 import { PrintIcon } from '../footprints/PrintIcon'
+import { PrintLegend } from '../footprints/PrintLegend'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
@@ -41,15 +42,17 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
 
   return (
     <main className="flex h-dvh flex-col">
-      <header className="flex items-center justify-between gap-3 px-3 pt-3">
-        <Timer endsAt={endsAt} />
-        <div className="flex flex-col items-center short:flex-row short:items-baseline short:gap-4">
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3">
+        <div className="flex flex-col items-start short:flex-row short:items-baseline short:gap-3">
           <h1 className="font-display text-lg font-extrabold sm:text-2xl short:text-xl">{texts.vote.title}</h1>
           <p className="tabular-nums">
             {texts.vote.voted(round.voted.length, round.players.filter((p) => !p.hasLeft).length)}
           </p>
         </div>
-        <MenuGap />
+        <Timer endsAt={endsAt} look="board" />
+        <span className="justify-self-end">
+          <MenuGap />
+        </span>
       </header>
       <div className="flex min-h-0 flex-1 landscape:flex-row portrait:flex-col">
         <div className="min-h-0 min-w-0 flex-1">
@@ -63,6 +66,7 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
               {round.myVote ? texts.vote.canChange : texts.vote.pick}
             </p>
             <p className="text-sm">{texts.vote.needed(round.round, ROUNDS, round.votesNeeded)}</p>
+            <PrintLegend className="mt-1" />
           </div>
           <ul className="mb-auto grid grid-cols-3 gap-x-3 gap-y-4 pt-1">
             {round.players

@@ -86,7 +86,11 @@ export type Texts = {
   }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
-  prints: Record<Print, string>
+  prints: Record<Print, string> & {
+    /** Підпис значка сліду біля імені. */
+    wouldLeave: (print: string) => string
+    legend: string
+  }
   look: {
     side: (side: Side) => string
     wardrobe: string
@@ -369,6 +373,8 @@ export const uk: Texts = {
     small: 'маленькі лапки',
     odd: 'незвичайні лапи',
     smudged: 'змазаний',
+    wouldLeave: (print) => `Такий слід лишив би: ${print}`,
+    legend: 'біля імені - слід, який лишив би гравець, якби був злодієм. Це ще не доказ',
   },
   look: {
     side: (side) => `Твій бік: ${sides[side]}`,

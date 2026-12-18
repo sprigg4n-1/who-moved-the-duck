@@ -21,7 +21,7 @@ export function LookScreen({ round, endsAt }: Props) {
       <div className="min-h-0 flex-1">
         <RoomCanvas placeId={placeId} side={side} onlyOwnSide isFacingSide>
           <StillScene placement={visible} onWardrobeOpen={openWardrobe} />
-          {footprint && <FloorPrint footprint={footprint} />}
+          {footprint && <FloorPrint footprint={footprint} isNew />}
         </RoomCanvas>
       </div>
       <footer className="flex min-h-24 flex-col items-center justify-end gap-1 px-3 pb-4 short:min-h-0 short:pb-3">

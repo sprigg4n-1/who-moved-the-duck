@@ -172,7 +172,14 @@ export const en: Texts = {
     round: (round, rounds) => `Round ${round} of ${rounds}`,
     note: 'It is the same thief, still among you. A new room is next, and your side may change',
   },
-  prints: { big: 'big paws', small: 'little paws', odd: 'odd feet', smudged: 'smudged' },
+  prints: {
+    big: 'big paws',
+    small: 'little paws',
+    odd: 'odd feet',
+    smudged: 'smudged',
+    wouldLeave: (print) => `Would leave this print: ${print}`,
+    legend: 'next to a name is the print that player would leave as the thief. It is not proof yet',
+  },
   look: {
     side: (side) => `Your side: ${side}`,
     wardrobe: 'Tap the wardrobe to open it',

@@ -4,6 +4,7 @@ import { Flash } from '../components/Flash'
 import { MenuGap } from '../components/GameMenu'
 import { ItemTray } from '../components/ItemTray'
 import { PlayersBar } from '../components/PlayersBar'
+import { PrintLegend } from '../footprints/PrintLegend'
 import { Timer } from '../components/Timer'
 import { texts } from '../i18n'
 import { BuildScene } from '../room/BuildScene'
@@ -34,6 +35,7 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
         <Timer endsAt={endsAt} />
         <div className="max-sm:order-last max-sm:w-full sm:short:flex-1">
           <PlayersBar room={room} players={round.players} done={round.done} />
+          <PrintLegend className="mt-1 short:sr-only" />
         </div>
         <div className="flex gap-2">
           <Button
