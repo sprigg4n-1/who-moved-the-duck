@@ -28,6 +28,7 @@ import {
   type Winner,
 } from '@duck/shared'
 import type { Scene } from '../scenes/arrange.ts'
+import { type GameRecord, getTrickKind } from './report.ts'
 import { canLeavePrint, findPrintCell, getPrints } from '../scenes/footprints.ts'
 import { applyTrick, getTouchedCells, resolveTrick } from '../scenes/tricks.ts'
 import { getVisibleItems, isCellVisible } from '../scenes/visibility.ts'
@@ -257,6 +258,26 @@ export class Game {
       // Під час перерви раунд уже записано.
       if (this.#phase !== 'break') this.#recordRound()
       this.#phase = 'reveal'
+    }
+  }
+
+  /** Підсумок для балансу. До розв'язки гра вважається покинутою. */
+  getRecord(): GameRecord {
+    const ending = this.#phase !== 'reveal' ? 'abandoned' : (this.#winner ?? 'thiefLeft')
+    const thiefId = this.#thief.id
+    return {
+      players: this.#players.length,
+      left: this.#players.filter((player) => player.hasLeft).length,
+      ending,
+      caughtRound: this.#isCaught ? this.#past.length : null,
+      rounds: this.#past.map(({ placeId, correct, actual, trick, votes }) => ({
+        place: placeId,
+        correct: correct.length,
+        possible: Object.keys(actual).length,
+        trick: getTrickKind(trick),
+        thiefVotes: Object.values(votes).filter((suspect) => suspect === thiefId).length,
+        voters: Object.keys(votes).length,
+      })),
     }
   }
 

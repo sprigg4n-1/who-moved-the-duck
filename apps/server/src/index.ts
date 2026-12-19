@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import { config } from './config.ts'
+import { formatReport } from './game/report.ts'
 import { type GameServer, registerRooms } from './rooms/handlers.ts'
 import { createSite } from './site.ts'
 
@@ -17,6 +18,8 @@ const io: GameServer = new Server(http, { maxHttpBufferSize: MAX_MESSAGE })
 registerRooms(io, {
   minPlayers: config.MIN_PLAYERS,
   seatHoldMs: SEAT_HOLD_MS,
+  version: config.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local',
+  onGameEnd: (report) => console.log(formatReport(report)),
   timing: {
     roleMs: 6_000,
     secondMs: 1_000,

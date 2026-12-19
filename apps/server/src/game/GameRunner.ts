@@ -3,6 +3,7 @@ import type { Cell, ItemId, PlaceChoice, RoundState, Rules, TrickRequest } from 
 import { arrange } from '../scenes/arrange.ts'
 import { createRoute } from '../scenes/route.ts'
 import { Game, type Participant } from './Game.ts'
+import type { GameReport } from './report.ts'
 
 export type GameTiming = {
   roleMs: number
@@ -36,6 +37,10 @@ export class GameRunner {
   readonly #timing: GameTiming
   readonly #rules: Rules
   readonly #onChange: () => void
+  readonly #onEnd: (report: GameReport) => void
+  readonly #choice: PlaceChoice
+  readonly #version: string
+  #isReported = false
   #endsAt = 0
   #phaseTimer: NodeJS.Timeout | undefined
   readonly #holdTimers = new Map<string, NodeJS.Timeout>()
@@ -46,6 +51,9 @@ export class GameRunner {
     rules: Rules,
     timing: GameTiming,
     onChange: () => void,
+    /** Раз за гру: коли вона закінчилась або її покинули. */
+    onEnd: (report: GameReport) => void = () => {},
+    version = 'local',
   ) {
     const nextPlace = createRoute(place, shuffle)
     this.#game = new Game(
@@ -57,6 +65,9 @@ export class GameRunner {
     this.#rules = rules
     this.#timing = timing
     this.#onChange = onChange
+    this.#onEnd = onEnd
+    this.#choice = place
+    this.#version = version
     this.#schedule()
   }
 
@@ -122,7 +133,10 @@ export class GameRunner {
   removePlayer(playerId: string, onlineIds: string[]): void {
     this.#release(playerId)
     this.#game.removePlayer(playerId)
-    if (this.isOver) this.stop()
+    if (this.isOver) {
+      this.stop()
+      this.#report()
+    }
     this.update(onlineIds)
   }
 
@@ -134,6 +148,12 @@ export class GameRunner {
     const { lastVoteMs } = this.#timing
     if (isFinished && this.#getLeft() > lastVoteMs) this.#endIn(lastVoteMs)
     this.#onChange()
+  }
+
+  /** Гру зупинили до розв'язки: усі пішли або гравців замало. */
+  abandon(): void {
+    this.stop()
+    this.#report()
   }
 
   stop(): void {
@@ -172,8 +192,21 @@ export class GameRunner {
   #nextPhase(): void {
     this.stop()
     this.#game.nextPhase()
+    if (this.isOver) this.#report()
     this.#schedule()
     this.#onChange()
+  }
+
+  #report(): void {
+    if (this.#isReported) return
+    this.#isReported = true
+    this.#onEnd({
+      at: new Date().toISOString(),
+      version: this.#version,
+      choice: this.#choice,
+      rules: this.#rules,
+      ...this.#game.getRecord(),
+    })
   }
 
   #restartHoldTimer(playerId: string): void {

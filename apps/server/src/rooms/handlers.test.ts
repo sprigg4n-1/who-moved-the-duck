@@ -18,6 +18,7 @@ import {
 import { Server } from 'socket.io'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { GameReport } from '../game/report.ts'
 import { type GameServer, registerRooms } from './handlers.ts'
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>
@@ -37,11 +38,16 @@ const TIMING = {
 let http: HttpServer
 let io: GameServer
 let clients: Client[] = []
+let reports: GameReport[] = []
 
 beforeEach(async () => {
   http = createServer()
   io = new Server(http)
-  registerRooms(io, { minPlayers: 2, seatHoldMs: SEAT_HOLD_MS, timing: TIMING })
+  // Ігри з попередніх тестів ще можуть доходити до кінця: кожен тест пише у свій список.
+  const mine: GameReport[] = []
+  reports = mine
+  const onGameEnd = (report: GameReport) => mine.push(report)
+  registerRooms(io, { minPlayers: 2, seatHoldMs: SEAT_HOLD_MS, timing: TIMING, onGameEnd, version: 'test' })
   await new Promise<void>((resolve) => http.listen(0, resolve))
 })
 
@@ -465,6 +471,7 @@ describe('раунд', () => {
     witness.socket.emit('room:leave')
     await vi.waitFor(() => expect(thief.seen.room?.phase).toBe('lobby'))
     expect(thief.seen.room?.players[0].isReady).toBe(false)
+    expect(reports).toMatchObject([{ ending: 'abandoned', players: 2, version: 'test' }])
   })
 
   it('після розв’язки ведучий може повернути всіх у лобі', async () => {
@@ -488,6 +495,27 @@ describe('раунд', () => {
     expect(host.seen.round).toMatchObject({ winner: 'team', isSkipped: false })
   })
 
+  it('після кінця гри записує один підсумок без імен і коду кімнати', async () => {
+    const { host, guest, code } = await startGame()
+    await catchThief(host, guest)
+    // Повернення в лобі після розв'язки - не покинута гра, другого запису немає.
+    host.socket.emit('room:lobby')
+    await vi.waitFor(() => expect(guest.seen.room?.phase).toBe('lobby'))
+    expect(reports).toHaveLength(1)
+    expect(reports[0]).toMatchObject({
+      version: 'test',
+      choice: 'apartment',
+      rules: DEFAULT_RULES,
+      players: 2,
+      left: 0,
+      ending: 'team',
+      caughtRound: 1,
+      rounds: [{ place: 'apartment', thiefVotes: 1, voters: 2, trick: 'none' }],
+    })
+    const line = JSON.stringify(reports[0])
+    for (const secret of [code, 'Гравець', host.seat.playerId, AVATAR_IDS[0]]) expect(line).not.toContain(secret)
+  })
+
   it('якщо злодія не викрито, після перерви починається новий раунд', async () => {
     const { host, guest } = await startGame()
     await untilPhase(host, 'break')
@@ -504,6 +532,7 @@ describe('раунд', () => {
     await untilPhase(witness, 'reveal')
     expect(witness.seen.round).toMatchObject({ winner: null })
     expect(witness.seen.left).toHaveLength(1)
+    expect(reports).toMatchObject([{ ending: 'thiefLeft', left: 1 }])
   })
 
   it('пропустити розв’язку може лише ведучий', async () => {

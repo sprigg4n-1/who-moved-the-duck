@@ -7,6 +7,7 @@ import type {
 } from '@duck/shared'
 import type { Server, Socket } from 'socket.io'
 import { GameRunner, type GameTiming } from '../game/GameRunner.ts'
+import type { GameReport } from '../game/report.ts'
 import { createCode } from './code.ts'
 import { type Member, Room } from './Room.ts'
 import {
@@ -36,6 +37,10 @@ type Options = {
   /** Скільки тримати місце гравця, у якого зник зв'язок. */
   seatHoldMs: number
   timing: GameTiming
+  /** Підсумок кожної гри для балансу. */
+  onGameEnd?: (report: GameReport) => void
+  /** Версія гри в підсумку: коміт або local. */
+  version?: string
 }
 
 /** Якщо в раунді лишилося менше гравців, грати вже нема з ким. */
@@ -48,7 +53,7 @@ function safe<T>(reply: (result: Result<T>) => void): (result: Result<T>) => voi
   return typeof reply === 'function' ? reply : () => {}
 }
 
-export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }: Options): void {
+export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, onGameEnd, version }: Options): void {
   const rooms = new Map<string, Room>()
   const games = new Map<Room, GameRunner>()
   const connections = new Map<string, GameSocket>()
@@ -69,13 +74,14 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing }
   const startRound = (room: Room) => {
     games.get(room)?.stop()
     const onChange = () => broadcastRound(room)
-    games.set(room, new GameRunner(room.onlinePlayers, room.placeId, room.rules, timing, onChange))
+    const game = new GameRunner(room.onlinePlayers, room.placeId, room.rules, timing, onChange, onGameEnd, version)
+    games.set(room, game)
     broadcast(room)
     broadcastRound(room)
   }
 
   const endRound = (room: Room) => {
-    games.get(room)?.stop()
+    games.get(room)?.abandon()
     games.delete(room)
   }
 
