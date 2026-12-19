@@ -1,0 +1,29 @@
+# Перевірка на кожен пуш у dev і main: лінтер, типи, збірка, тести.
+# Render оновлює гру з main, тому зламане краще побачити ще в dev.
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+
+# Новий пуш у ту саму гілку скасовує стару перевірку: важливий лише останній стан.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # build спершу перевіряє типи в усіх пакетах, потім збирає клієнт.
+      - run: npm run build
+      - run: npm test
