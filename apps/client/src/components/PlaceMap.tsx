@@ -9,8 +9,6 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { Photo } from './Photo'
 
-const t = texts.map
-
 /** Нитка між кнопками фото, у відсотках дошки: для двох рядів і для одного. */
 const THREAD_IN_TWO_ROWS = '25,1 75,1 25,52 75,52'
 const THREAD_IN_ONE_ROW = '12.5,2 37.5,12 62.5,2 87.5,12'
@@ -56,6 +54,7 @@ function Picture({ place }: { place: PlaceChoice }) {
 type Props = { selected: PlaceChoice; onSelect: (place: PlaceChoice) => void; onClose: () => void }
 
 function MapDialog({ selected, onSelect, onClose }: Props) {
+  const t = texts.map
   const [picked, setPicked] = useState(selected)
   const choose = () => {
     onSelect(picked)
@@ -115,6 +114,7 @@ type PickerProps = {
 
 /** Де буде гра, а для ведучого ще й кнопка, яка відкриває мапу. */
 export function PlacePicker({ selected, onSelect }: PickerProps) {
+  const t = texts.map
   const [isOpen, setIsOpen] = useState(false)
   return (
     <div className="flex min-h-11 items-center gap-3 text-lg">

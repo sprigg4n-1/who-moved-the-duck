@@ -6,11 +6,11 @@ import { Choice } from './Choice'
 import { Dialog } from './Dialog'
 import { VolumeSlider } from './VolumeSlider'
 
-const t = texts.settings
 const LANGUAGES: Language[] = ['uk', 'en']
 
 /** Усе, що гравець налаштовує під себе. Діє одразу, кнопки «Зберегти» немає. */
 function SettingsDialog({ onClose }: { onClose: () => void }) {
+  const t = texts.settings
   const { isMuted, cameraSpeed, quality, motion, change } = useSettings()
   return (
     <Dialog label={t.title} onCancel={onClose}>
@@ -75,6 +75,7 @@ type Props = {
 
 /** Кнопка з шестернею разом із вікном налаштувань. */
 export function SettingsButton({ isFull = false, className = '' }: Props) {
+  const t = texts.settings
   const [isOpen, setIsOpen] = useState(false)
   return (
     <>

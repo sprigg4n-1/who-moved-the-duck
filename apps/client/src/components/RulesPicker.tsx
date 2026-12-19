@@ -11,8 +11,6 @@ import { Button } from './Button'
 import { Choice } from './Choice'
 import { Dialog } from './Dialog'
 
-const t = texts.roomRules
-
 type Props = {
   rules: Rules
   /** Якщо не передати, правила лише видно: змінює їх ведучий. */
@@ -21,6 +19,7 @@ type Props = {
 
 /** Правила кімнати: що в них змінено, а для ведучого ще й вікно з варіантами. */
 export function RulesPicker({ rules, onChange }: Props) {
+  const t = texts.roomRules
   const [isOpen, setIsOpen] = useState(false)
   const close = () => setIsOpen(false)
   const changed = getChangedRules(rules)

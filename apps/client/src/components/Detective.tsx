@@ -15,11 +15,11 @@ import { Button } from './Button'
 import { describeCheck } from './describeCheck'
 import { Magnifier } from './Magnifier'
 
-const t = texts.detective
 const KINDS: CheckKind[] = ['item', 'set']
 
 /** Хто з якого боку дивиться: детектив розпитуватиме саме їх. */
 function Witnesses({ players }: { players: RoundPlayer[] }) {
+  const t = texts.detective
   return (
     <ul className="flex flex-wrap justify-center gap-2">
       {players
@@ -41,6 +41,7 @@ function Witnesses({ players }: { players: RoundPlayer[] }) {
 
 /** Замість кімнати під час погляду й темряви: детектив її не бачить. */
 export function DeskBoard({ desk, note }: { desk: Desk; note: string }) {
+  const t = texts.detective
   const left = KINDS.filter((kind) => !desk.checks.some((check) => check.kind === kind)).length
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-2 short:gap-2">
@@ -56,6 +57,7 @@ type PickerProps = { kind: CheckKind; items: ItemId[]; onDone: () => void }
 
 /** Вибір предметів для картки. Відкрити її можна лише один раз, тож спершу підтвердження. */
 function Picker({ kind, items, onDone }: PickerProps) {
+  const t = texts.detective
   const check = useRound((state) => state.check)
   const [picked, setPicked] = useState<ItemId[]>([])
   const icons = getItemIcons()
@@ -104,6 +106,7 @@ function Picker({ kind, items, onDone }: PickerProps) {
 
 /** Дві картки детектива: що вже відкрито й що ще можна відкрити. */
 export function CheckPanel({ desk, items }: { desk: Desk; items: ItemId[] }) {
+  const t = texts.detective
   const [picking, setPicking] = useState<CheckKind | null>(null)
   if (picking) return <Picker kind={picking} items={items} onDone={() => setPicking(null)} />
   return (

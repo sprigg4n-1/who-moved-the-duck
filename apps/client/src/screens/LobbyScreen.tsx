@@ -18,15 +18,15 @@ import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
 
-const t = texts.lobby
-
 function getStatus(player: Player): string {
+  const t = texts.lobby
   if (!player.isOnline) return t.offline
   return player.isReady ? t.ready : t.notReady
 }
 
 /** Чого бракує, щоб почати. */
 function getHint(room: RoomState, amHost: boolean): string {
+  const t = texts.lobby
   const missing = getMissingCount(room)
   if (missing > 0) return t.needPlayers(missing)
   const unready = getUnreadyPlayers(room)
@@ -37,6 +37,7 @@ function getHint(room: RoomState, amHost: boolean): string {
 type SeatProps = { index: number; player: Player; isHost: boolean; isMe: boolean; onKick?: () => void }
 
 function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
+  const t = texts.lobby
   const notes = [isMe && t.you, isHost && t.host].filter(Boolean).join(', ')
   const isStamped = player.isReady && player.isOnline
   return (
@@ -72,6 +73,7 @@ function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
 }
 
 export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
+  const t = texts.lobby
   const { setReady, setPlace, setRules, kick, start } = useRoom()
   const goHome = useRoute((state) => state.goHome)
   const amHost = room.hostId === myId

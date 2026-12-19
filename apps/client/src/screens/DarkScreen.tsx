@@ -23,12 +23,11 @@ import { useRound } from '../stores/round'
 
 type Dark = Extract<RoundState, { phase: 'dark' }>
 
-const t = texts.dark
-
 type ThiefProps = { place: Place; side: Dark['side']; turn: NonNullable<Dark['thiefTurn']> }
 
 /** Злодій сам у кімнаті: бачить її всю і може зробити щось одне. */
 function ThiefTurn({ place, side, turn }: ThiefProps) {
+  const t = texts.dark
   const { room, footprint, trick, fakePrints } = turn
   const { playTrick, cancelTrick, finishTrick } = useRound()
   const [picked, setPicked] = useState<ItemId | null>(null)
@@ -141,6 +140,7 @@ function ThiefTurn({ place, side, turn }: ThiefProps) {
  * ще в екран тицяють усі, і злодія не видно збоку.
  */
 function WitnessNotes({ items }: { items: ItemId[] }) {
+  const t = texts.dark
   const { notes, toggle } = useNotes()
   const icons = getItemIcons()
   return (
@@ -167,6 +167,7 @@ function WitnessNotes({ items }: { items: ItemId[] }) {
 
 /** Світло згасло: злодій у кімнаті, решта чекає. Часу на екрані немає. */
 export function DarkScreen({ round }: { round: Dark }) {
+  const t = texts.dark
   const place = PLACES[round.placeId]
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">

@@ -22,16 +22,37 @@ function pickLanguage(): Language {
   return navigator.language.toLowerCase().startsWith('uk') ? 'uk' : 'en'
 }
 
-export const language = pickLanguage()
+export let language = pickLanguage()
 
-export const texts = dictionaries[language]
+/**
+ * Один спільний об'єкт: зміна мови переписує його вміст, тому старі посилання
+ * на `texts` бачать нові рядки. Брати `texts.щось` треба під час рендеру, не при завантаженні модуля.
+ */
+export const texts = { ...dictionaries[language] }
 
-document.documentElement.lang = language
-document.title = texts.title
+const listeners = new Set<() => void>()
 
-/** Тексти беруться один раз на старті, тому сторінку перезавантажуємо. Місце в кімнаті зберігається. */
+/** Для useSyncExternalStore: корінь застосунку перемальовується, коли мова змінилася. */
+export function subscribeLanguage(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export const getLanguage = () => language
+
+function apply() {
+  Object.assign(texts, dictionaries[language])
+  document.documentElement.lang = language
+  document.title = texts.title
+}
+
+apply()
+
+/** Без перезавантаження: гра, кімната й з'єднання лишаються як були. */
 export function switchLanguage(to: Language) {
   if (to === language) return
+  language = to
   saveLanguage(to)
-  location.reload()
+  apply()
+  for (const listener of listeners) listener()
 }
