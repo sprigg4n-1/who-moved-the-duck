@@ -8,7 +8,6 @@ import {
 } from '@duck/shared'
 import { Button } from '../components/Button'
 import { CopyLink } from '../components/CopyLink'
-import { LanguageButton } from '../components/LanguageButton'
 import { Photo, Portrait } from '../components/Photo'
 import { PlacePicker } from '../components/PlaceMap'
 import { RulesButton } from '../components/Rules'
@@ -91,7 +90,6 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         <RulesButton className="px-3! sm:ml-auto" />
         <SettingsButton />
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
-        <LanguageButton />
       </header>
 
       <div className="flex flex-wrap gap-x-6 gap-y-2">

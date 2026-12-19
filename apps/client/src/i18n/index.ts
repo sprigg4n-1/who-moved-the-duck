@@ -24,15 +24,13 @@ function pickLanguage(): Language {
 
 export const language = pickLanguage()
 
-export const otherLanguage: Language = language === 'uk' ? 'en' : 'uk'
-
 export const texts = dictionaries[language]
 
 document.documentElement.lang = language
 document.title = texts.title
 
 /** Тексти беруться один раз на старті, тому сторінку перезавантажуємо. Місце в кімнаті зберігається. */
-export function switchLanguage(to: Language = otherLanguage) {
+export function switchLanguage(to: Language) {
   if (to === language) return
   saveLanguage(to)
   location.reload()
