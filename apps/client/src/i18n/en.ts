@@ -249,8 +249,8 @@ export const en: Texts = {
     cameraSpeeds: { slow: 'Slow', normal: 'Medium', fast: 'Fast' },
     quality: 'Graphics',
     qualities: { high: 'High', low: 'Low' },
-    motion: 'Less motion',
-    motions: { system: 'Like the system', less: 'On', more: 'Off' },
+    motion: 'Animation',
+    motions: { system: 'Auto', less: 'Reduced', more: 'Full' },
     done: 'Done',
   },
   menu: {

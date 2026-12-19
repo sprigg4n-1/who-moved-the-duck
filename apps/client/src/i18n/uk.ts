@@ -487,8 +487,8 @@ export const uk: Texts = {
     cameraSpeeds: { slow: 'Повільно', normal: 'Середньо', fast: 'Швидко' },
     quality: 'Графіка',
     qualities: { high: 'Висока', low: 'Низька' },
-    motion: 'Менше руху',
-    motions: { system: 'Як у системі', less: 'Так', more: 'Ні' },
+    motion: 'Анімація',
+    motions: { system: 'Авто', less: 'Менше', more: 'Повна' },
     done: 'Готово',
   },
   menu: {
