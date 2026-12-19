@@ -1,6 +1,10 @@
 import {
   type Cell,
+  type Check,
+  type CheckRequest,
   DEFAULT_RULES,
+  type Desk,
+  DETECTIVE_FROM,
   type Footprint,
   getCorrectItems,
   getVotesNeeded,
@@ -16,6 +20,7 @@ import {
   PLACES,
   type Print,
   type Profile,
+  type Role,
   type RoundPlayer,
   ROUNDS,
   type RoundState,
@@ -25,6 +30,7 @@ import {
   type Trick,
   type TrickRequest,
   type Votes,
+  SET_CHECK_SIZE,
   type Winner,
 } from '@duck/shared'
 import type { Scene } from '../scenes/arrange.ts'
@@ -62,6 +68,9 @@ export class Game {
   readonly #correctToWin: number
   readonly #players: RoundPlayer[]
   readonly #thief: RoundPlayer
+  /** Від DETECTIVE_FROM гравців, інакше null. */
+  readonly #detective: RoundPlayer | null
+  readonly #checks: Check[] = []
   readonly #shuffle: Shuffle
   #trick: Trick | null = null
   #footprint: Footprint | null = null
@@ -88,17 +97,26 @@ export class Game {
     this.#correctToWin = correctToWin
     this.#setScene()
     this.#shuffle = shuffle
-    const prints = getPrints(participants.map(({ avatar }) => avatar))
-    this.#players = participants.map(({ id, name, avatar }, index) => ({
+    this.#players = participants.map(({ id, name, avatar }) => ({
       id,
       name,
       avatar,
       side: SIDES[0],
-      print: prints[index],
+      print: 'smudged',
       hasLeft: false,
+      isDetective: false,
     }))
-    this.#dealSides()
     this.#thief = shuffle([...this.#players])[0]
+    const others = this.#players.filter((player) => player !== this.#thief)
+    this.#detective = this.#players.length >= DETECTIVE_FROM ? (shuffle(others).at(-1) ?? null) : null
+    if (this.#detective) this.#detective.isDetective = true
+    // Детектив поза підозрою, тож сліди діляться без нього: інакше спільний з ним слід видав би злодія.
+    const suspects = this.#players.filter((player) => !player.isDetective)
+    const prints = getPrints(suspects.map(({ avatar }) => avatar))
+    suspects.forEach((player, index) => {
+      player.print = prints[index]
+    })
+    this.#dealSides()
   }
 
   get phase(): Phase {
@@ -123,6 +141,7 @@ export class Game {
 
   /** Кожен відчиняє шафу сам для себе. */
   openWardrobe(playerId: string): boolean {
+    if (this.#isDetective(playerId)) return false
     if (!this.#canAct(playerId, 'look') && !this.#canAct(playerId, 'again')) return false
     this.#openedWardrobe.add(playerId)
     return true
@@ -182,7 +201,8 @@ export class Game {
 
   /** Гравець тримає щонайбільше один предмет, а чужий взяти не може. */
   hold(playerId: string, item: ItemId): boolean {
-    if (!this.#canAct(playerId, 'rebuild')) return false
+    // Детектив лише радить: ставлять предмети інші.
+    if (!this.#canAct(playerId, 'rebuild') || this.#isDetective(playerId)) return false
     if (!this.#items.includes(item)) return false
     const holder = this.#heldBy[item]
     if (holder && holder !== playerId) return false
@@ -232,6 +252,27 @@ export class Game {
     return true
   }
 
+  /** Детектив відкриває картку: кожну один раз за гру, під час відновлення або голосування. */
+  check(playerId: string, request: CheckRequest): boolean {
+    if (!this.#isDetective(playerId)) return false
+    if (!this.#canAct(playerId, 'rebuild') && !this.#canAct(playerId, 'vote')) return false
+    if (this.#checks.some(({ kind }) => kind === request.kind)) return false
+    const round = this.#number
+    if (request.kind === 'item') {
+      if (!this.#items.includes(request.item)) return false
+      this.#checks.push({ kind: 'item', round, item: request.item, wasTouched: this.#wasTouched(request.item) })
+      return true
+    }
+    const items = [...new Set(request.items)]
+    if (items.length !== SET_CHECK_SIZE || !items.every((item) => this.#items.includes(item))) return false
+    this.#checks.push({
+      kind: 'set',
+      round,
+      items: items.map((item) => ({ item, wasInRoom: this.#actual[item] !== undefined })),
+    })
+    return true
+  }
+
   /** Чи зробили своє в цій фазі всі, хто зараз на зв'язку: «Готово» або голос. */
   isEveryoneFinished(onlineIds: string[]): boolean {
     const players = onlineIds.filter((id) => this.#isActive(id))
@@ -270,6 +311,8 @@ export class Game {
       left: this.#players.filter((player) => player.hasLeft).length,
       ending,
       caughtRound: this.#isCaught ? this.#past.length : null,
+      hasDetective: this.#detective !== null,
+      checks: this.#checks.map(({ kind, round }) => ({ kind, round })),
       rounds: this.#past.map(({ placeId, correct, actual, trick, votes }) => ({
         place: placeId,
         correct: correct.length,
@@ -291,6 +334,7 @@ export class Game {
     if (!me) return { phase: 'waiting' }
     const { side } = me
     const placeId = this.#place.id
+    const desk: Desk | null = me.isDetective ? { players: this.#players, checks: this.#checks } : null
     const shared = {
       placeId,
       players: this.#players,
@@ -300,10 +344,12 @@ export class Game {
     }
     switch (this.#phase) {
       case 'role':
-        return { phase: 'role', endsIn, role: playerId === this.#thief.id ? 'thief' : 'witness' }
+        return { phase: 'role', endsIn, role: this.#getRole(playerId) }
       case 'look':
       case 'again': {
         const isAgain = this.#phase === 'again'
+        // Детектив кімнати не бачить: йому не надсилаємо з неї нічого.
+        if (desk) return { phase: 'look', placeId, endsIn, side, visible: {}, isAgain, footprint: null, desk }
         const room = isAgain ? this.#getChangedRoom() : this.#actual
         const print = isAgain ? this.#footprint : null
         return {
@@ -314,6 +360,7 @@ export class Game {
           visible: getVisibleItems(this.#place, room, side, this.#openedWardrobe.has(playerId)),
           isAgain,
           footprint: print && isCellVisible(this.#place, print.cell, side) ? print : null,
+          desk: null,
         }
       }
       case 'dark':
@@ -323,6 +370,7 @@ export class Game {
           side,
           items: this.#items,
           thiefTurn: this.isThiefTurn(playerId) ? this.#getThiefTurn() : null,
+          desk,
         }
       case 'rebuild':
         return {
@@ -333,6 +381,7 @@ export class Game {
           heldBy: this.#heldBy,
           done: [...this.#done],
           wasChanged: this.#trick !== null,
+          desk,
         }
       case 'vote':
         return {
@@ -343,6 +392,8 @@ export class Game {
           myVote: this.#votes[playerId] ?? null,
           round: this.#number,
           votesNeeded: getVotesNeeded(this.playerCount),
+          items: this.#items,
+          desk,
         }
       case 'break':
         return { phase: 'break', endsIn, nextRound: this.#number + 1 }
@@ -357,6 +408,7 @@ export class Game {
           isCaught: this.#isCaught,
           winner: this.#winner,
           isSkipped: this.#isSkipped,
+          checks: this.#checks,
         }
     }
   }
@@ -377,7 +429,7 @@ export class Game {
 
   /** Лише сліди, які справді лишає хтось із гравців: інший одразу видав би обман. */
   #getFakePrints(): Print[] {
-    const prints = new Set(this.#players.map(({ print }) => print))
+    const prints = new Set(this.#players.filter((player) => !player.isDetective).map(({ print }) => print))
     prints.delete(this.#thief.print)
     return [...prints]
   }
@@ -401,7 +453,8 @@ export class Game {
   /** Боки діляться порівну: п'ятий і шостий гравці стоять поруч із кимось. */
   #dealSides(): void {
     const sides = this.#shuffle([...SIDES])
-    const order = this.#shuffle(this.#players.filter((player) => !player.hasLeft))
+    // Детектив не дивиться, тож бока не забирає.
+    const order = this.#shuffle(this.#players.filter((player) => !player.hasLeft && !player.isDetective))
     for (const [index, player] of order.entries()) player.side = sides[index % sides.length]
   }
 
@@ -441,6 +494,23 @@ export class Game {
     this.#votes = {}
     this.#done.clear()
     this.#dealSides()
+  }
+
+  #getRole(playerId: string): Role {
+    if (playerId === this.#thief.id) return 'thief'
+    return playerId === this.#detective?.id ? 'detective' : 'witness'
+  }
+
+  #isDetective(playerId: string): boolean {
+    return playerId === this.#detective?.id
+  }
+
+  /** Чи стосувалася предмета зміна злодія в цьому раунді. Чужий слід і обманка предметів не чіпають. */
+  #wasTouched(item: ItemId): boolean {
+    const trick = this.#trick
+    if (trick?.kind === 'change') return trick.item === item
+    if (trick?.kind === 'swap') return trick.items.includes(item)
+    return false
   }
 
   #isActive(playerId: string): boolean {

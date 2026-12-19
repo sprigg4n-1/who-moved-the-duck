@@ -1,6 +1,7 @@
 import { PLACES, type RoundState } from '@duck/shared'
 import { Flash } from '../components/Flash'
 import { Timer } from '../components/Timer'
+import { DeskBoard } from '../components/Detective'
 import { FloorPrint } from '../footprints/FloorPrint'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
@@ -10,7 +11,7 @@ import { useRound } from '../stores/round'
 type Props = { round: Extract<RoundState, { phase: 'look' }>; endsAt: number }
 
 export function LookScreen({ round, endsAt }: Props) {
-  const { placeId, visible, side, isAgain, footprint } = round
+  const { placeId, visible, side, isAgain, footprint, desk } = round
   const openWardrobe = useRound((state) => state.openWardrobe)
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
@@ -18,19 +19,23 @@ export function LookScreen({ round, endsAt }: Props) {
       <header className="pt-4">
         <Timer endsAt={endsAt} />
       </header>
-      <div className="min-h-0 flex-1">
-        <RoomCanvas placeId={placeId} side={side} onlyOwnSide isFacingSide>
-          <StillScene placement={visible} onWardrobeOpen={openWardrobe} />
-          {footprint && <FloorPrint footprint={footprint} isNew />}
-        </RoomCanvas>
-      </div>
+      {desk ? (
+        <DeskBoard desk={desk} note={isAgain ? texts.detective.againNote : texts.detective.lookNote} />
+      ) : (
+        <div className="min-h-0 flex-1">
+          <RoomCanvas placeId={placeId} side={side} onlyOwnSide isFacingSide>
+            <StillScene placement={visible} onWardrobeOpen={openWardrobe} />
+            {footprint && <FloorPrint footprint={footprint} isNew />}
+          </RoomCanvas>
+        </div>
+      )}
       <footer className="flex min-h-24 flex-col items-center justify-end gap-1 px-3 pb-4 short:min-h-0 short:pb-3">
         {footprint && (
           <p className="font-bold text-sticker">{texts.look.footprint(texts.prints[footprint.print])}</p>
         )}
-        {isAgain && <p className="text-balance">{texts.look.changed}</p>}
-        {!isAgain && side !== 'north' && PLACES[placeId].cabinet.hasDoors && <p>{texts.look.wardrobe}</p>}
-        <p className="text-lg font-bold">{texts.look.side(side)}</p>
+        {isAgain && !desk && <p className="text-balance">{texts.look.changed}</p>}
+        {!isAgain && !desk && side !== 'north' && PLACES[placeId].cabinet.hasDoors && <p>{texts.look.wardrobe}</p>}
+        <p className="text-lg font-bold">{desk ? texts.detective.you : texts.look.side(side)}</p>
       </footer>
     </main>
   )

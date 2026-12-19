@@ -1,5 +1,10 @@
 import { type RoomState, type RoundState, ROUNDS } from '@duck/shared'
+import { useState } from 'react'
+import { Button } from '../components/Button'
+import { CheckPanel } from '../components/Detective'
+import { Dialog } from '../components/Dialog'
 import { MenuGap } from '../components/GameMenu'
+import { Magnifier } from '../components/Magnifier'
 import { Photo, Portrait } from '../components/Photo'
 import { Timer } from '../components/Timer'
 import { PrintIcon } from '../footprints/PrintIcon'
@@ -36,6 +41,34 @@ type Props = {
   endsAt: number
 }
 
+/** Картки детектива під час голосування: у вікні, бо картки гравців займають усе місце. */
+function DeskButton({ round }: { round: Props['round'] }) {
+  const [isOpen, setIsOpen] = useState(false)
+  if (!round.desk) return null
+  const close = () => setIsOpen(false)
+  return (
+    <>
+      <Button look="plain" onClick={() => setIsOpen(true)} className="mt-1 min-h-10! px-4! text-base!">
+        <span className="flex items-center gap-2">
+          <Magnifier isDecorative />
+          {texts.detective.cardsTitle}
+        </span>
+      </Button>
+      {isOpen && (
+        <Dialog label={texts.detective.cardsTitle} onCancel={close}>
+          <h2 tabIndex={-1} className="mb-2 text-2xl font-bold outline-none short:text-xl">
+            {texts.detective.cardsTitle}
+          </h2>
+          <CheckPanel desk={round.desk} items={round.items} />
+          <Button look="plain" onClick={close} className="mt-3 w-full">
+            {texts.detective.close}
+          </Button>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
 export function VoteScreen({ room, myId, round, endsAt }: Props) {
   const vote = useRound((state) => state.vote)
   const isOnline = (id: string) => room.players.some((player) => player.id === id && player.isOnline)
@@ -67,6 +100,7 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
             </p>
             <p className="text-sm">{texts.vote.needed(round.round, ROUNDS, round.votesNeeded)}</p>
             <PrintLegend className="mt-1" />
+            <DeskButton round={round} />
           </div>
           <ul className="mb-auto grid grid-cols-3 gap-x-3 gap-y-4 pt-1 short:gap-y-3">
             {round.players
@@ -93,8 +127,9 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
                         />
                         <strong className="max-w-full truncate">{player.name}</strong>
                         <span className="flex items-center gap-1.5 short:leading-tight">
-                          {isMe ? texts.lobby.you : texts.rebuild.sides[player.side]}
-                          <PrintIcon print={player.print} />
+                          {isMe && texts.lobby.you}
+                          {!isMe && (player.isDetective ? texts.detective.badge : texts.rebuild.sides[player.side])}
+                          {player.isDetective ? <Magnifier isDecorative={!isMe} /> : <PrintIcon print={player.print} />}
                           {/* На телефоні боком рядка «голос є» не вміщається: лише галочка. */}
                           {hasVoted && (
                             <span aria-hidden="true" className="hidden font-bold short:inline">

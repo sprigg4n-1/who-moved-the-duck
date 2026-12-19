@@ -171,6 +171,7 @@ export function DarkScreen({ round }: { round: Dark }) {
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
       <h1 className="px-16 pt-5 pb-2 text-2xl font-bold short:pt-4">{t.title}</h1>
+      {/* Детектив теж позначає: предмети набору він знає, хоч і не знає, де вони стоять. */}
       {round.thiefTurn ? (
         <ThiefTurn place={place} side={round.side} turn={round.thiefTurn} />
       ) : (

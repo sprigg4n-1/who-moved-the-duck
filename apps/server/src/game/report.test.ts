@@ -37,6 +37,8 @@ describe('підсумок гри', () => {
       left: 0,
       ending: 'thief',
       caughtRound: null,
+      hasDetective: false,
+      checks: [],
       rounds: Array(3).fill({ place: 'cafe', correct: 0, possible: 2, trick: 'none', thiefVotes: 1, voters: 2 }),
     })
   })

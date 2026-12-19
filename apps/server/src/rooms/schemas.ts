@@ -9,6 +9,7 @@ import {
   PLACE_CHOICES,
   ROWS,
   RULE_OPTIONS,
+  SET_CHECK_SIZE,
 } from '@duck/shared'
 import { z } from 'zod'
 
@@ -62,3 +63,7 @@ export const TrickSchema = z.discriminatedUnion('kind', [
 ])
 export const DoneSchema = z.object({ isDone: z.boolean() })
 export const VoteSchema = z.object({ playerId: z.uuid() })
+export const CheckSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('item'), item: z.enum(ITEM_IDS) }),
+  z.object({ kind: z.literal('set'), items: z.array(z.enum(ITEM_IDS)).length(SET_CHECK_SIZE) }),
+])

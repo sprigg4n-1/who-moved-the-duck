@@ -8,6 +8,7 @@ import { getItemIcons } from '../items/icons'
 import { useRoom } from '../stores/room'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { Magnifier } from './Magnifier'
 
 function Masked() {
   return (
@@ -77,7 +78,7 @@ export function RulesButton({ className }: { className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const rules = useRoom(({ view }) => (view.kind === 'inside' ? view.room.rules : DEFAULT_RULES))
   const close = () => setIsOpen(false)
-  const { title, look, thief, rebuild, vote, close: closeLabel } = texts.rules
+  const { title, look, thief, rebuild, vote, detective, close: closeLabel } = texts.rules
 
   return (
     <>
@@ -95,6 +96,7 @@ export function RulesButton({ className }: { className?: string }) {
             <Card isDark picture={<Masked />} text={thief} />
             <Card picture={<MarkedDuck />} text={rebuild} />
             <Card picture={<Suspects />} text={vote(rules.correctToWin, ROUNDS * MAX_PLACED)} />
+            <Card picture={<Magnifier isDecorative className="size-12 text-ink" />} text={detective} />
           </ol>
           <Button onClick={close} className="mt-5 w-full">
             {closeLabel}

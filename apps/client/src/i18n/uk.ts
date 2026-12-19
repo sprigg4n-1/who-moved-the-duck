@@ -5,6 +5,7 @@ import {
   type PlaceChoice,
   type Print,
   type Role,
+  type CheckKind,
   type RuleId,
   type Side,
 } from '@duck/shared'
@@ -28,6 +29,7 @@ export type Texts = {
     thief: string
     rebuild: string
     vote: (correct: number, total: number) => string
+    detective: string
     close: string
   }
   profile: {
@@ -87,6 +89,30 @@ export type Texts = {
   }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
+  detective: {
+    badge: string
+    you: string
+    lookNote: string
+    againNote: string
+    side: (side: Side) => string
+    rebuildNote: string
+    cardsLeft: (count: number) => string
+    cardsTitle: string
+    onlyYou: string
+    cards: Record<CheckKind, string>
+    hints: Record<CheckKind, string>
+    choose: string
+    pick: (count: number) => string
+    open: string
+    back: string
+    close: string
+    round: (round: number) => string
+    touched: (item: string) => string
+    untouched: (item: string) => string
+    inRoom: (item: string) => string
+    notInRoom: (item: string) => string
+    revealed: (lines: string) => string
+  }
   prints: Record<Print, string> & {
     /** Підпис значка сліду біля імені. */
     wouldLeave: (print: string) => string
@@ -264,6 +290,7 @@ export const uk: Texts = {
     rebuild: 'Разом поставте все, як було спочатку. Колір під предметом показує, хто його рухав.',
     vote: (correct, total) =>
       `Проголосуйте, хто злодій. Є 3 раунди. Щоб виграти, викрийте його або поставте правильно ${correct} предметів із ${total}.`,
+    detective: 'Від 5 гравців є детектив, і всі знають, хто це. Кімнати він не бачить і предметів не ставить: розпитує свідків і має дві картки на всю гру.',
     close: 'Зрозуміло',
   },
   profile: {
@@ -368,6 +395,10 @@ export const uk: Texts = {
       title: 'Ти свідок',
       task: 'Запам’ятай кімнату. Коли згасне світло, злодій може щось змінити',
     },
+    detective: {
+      title: 'Ти детектив',
+      task: 'Кімнати не побачиш і предметів не ставиш. Розпитуй свідків і відкрий дві картки: їх вистачить на всю гру',
+    },
     thief: { title: 'Ти злодій', task: 'Коли згасне світло, зможеш щось змінити в кімнаті. Потім зіпсуй відновлення й не видай себе' },
   },
   vote: {
@@ -383,6 +414,33 @@ export const uk: Texts = {
     title: 'Злодія не викрито',
     round: (round, rounds) => `Раунд ${round} з ${rounds}`,
     note: 'Злодій той самий і досі серед вас. Зараз буде нова кімната, а твій бік може змінитися',
+  },
+  detective: {
+    badge: 'детектив',
+    you: 'Ти детектив',
+    lookNote: 'Свідки зараз дивляться на кімнату. Запам’ятай, хто з якого боку: потім розпитаєш',
+    againNote: 'Кімнату показують удруге: злодій щось змінив або вдає. Спитай, хто що помітив',
+    side: (side) => sides[side],
+    rebuildNote: 'Ставлять предмети свідки. Ти підказуєш і відкриваєш картки',
+    cardsLeft: (count) => `Карток лишилося: ${count} з 2`,
+    cardsTitle: 'Картки детектива',
+    onlyYou: 'Кожна картка - одна на всю гру. Відповідь бачиш лише ти',
+    cards: { item: 'Перевірити предмет', set: 'Перевірити набір' },
+    hints: {
+      item: 'Чи чіпав злодій цей предмет у темряві цього раунду',
+      set: 'Чи були ці 2 предмети в кімнаті до темряви. Де стояли, картка не каже',
+    },
+    choose: 'Обрати',
+    pick: (count) => (count === 1 ? 'Обери предмет' : `Обери ${count} предмети`),
+    open: 'Відкрити картку',
+    back: 'Назад',
+    close: 'Закрити',
+    round: (round) => `Раунд ${round}`,
+    touched: (item) => `${item}: злодій чіпав`,
+    untouched: (item) => `${item}: злодій не чіпав`,
+    inRoom: (item) => `${item}: був у кімнаті`,
+    notInRoom: (item) => `${item}: зайвий`,
+    revealed: (lines) => `Картки детектива: ${lines}`,
   },
   prints: {
     big: 'великі лапи',

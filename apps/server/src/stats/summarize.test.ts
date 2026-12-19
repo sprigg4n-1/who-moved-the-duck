@@ -13,6 +13,8 @@ const report = (changes: Partial<GameReport>): GameReport => ({
   left: 0,
   ending: 'thief',
   caughtRound: null,
+  hasDetective: false,
+  checks: [],
   rounds: [round, round, round],
   ...changes,
 })

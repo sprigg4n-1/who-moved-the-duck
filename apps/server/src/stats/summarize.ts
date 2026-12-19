@@ -68,6 +68,8 @@ export function summarize(reports: GameReport[]): string {
     `Дії злодія: ${[...tricks].map(([trick, times]) => `${trick} ${times}`).join(', ') || '-'}.`,
     'За кількістю гравців:',
     ...byKey(finished, (report) => `${report.players}`),
+    'З детективом і без:',
+    ...byKey(finished, (report) => (report.hasDetective ? 'з детективом' : 'без детектива')),
     'За правилами:',
     ...byKey(finished, rulesLabel),
     'За місцем, яке обрав ведучий:',

@@ -4,7 +4,31 @@ import type { Profile } from './room.ts'
 import type { Winner } from './scoring.ts'
 import type { Cell, ItemId, Placement } from './types.ts'
 
-export type Role = 'witness' | 'thief'
+export type Role = 'witness' | 'thief' | 'detective'
+
+/** З якої кількості гравців у грі є детектив. */
+export const DETECTIVE_FROM = 5
+
+/** Скільки предметів детектив перевіряє карткою набору. */
+export const SET_CHECK_SIZE = 2
+
+/**
+ * Картки детектива, кожна одна на всю гру. item - чи чіпав злодій цей предмет
+ * у темряві цього раунду, set - чи були предмети в кімнаті до темряви.
+ */
+export type CheckKind = 'item' | 'set'
+
+export type CheckRequest =
+  | { kind: 'item'; item: ItemId }
+  | { kind: 'set'; items: ItemId[] }
+
+/** Відкрита картка й відповідь. Її бачить лише детектив, а всі - у розв'язці. */
+export type Check =
+  | { kind: 'item'; round: number; item: ItemId; wasTouched: boolean }
+  | { kind: 'set'; round: number; items: { item: ItemId; wasInRoom: boolean }[] }
+
+/** Дошка детектива: хто з якого боку дивиться і які картки вже відкрито. */
+export type Desk = { players: RoundPlayer[]; checks: Check[] }
 
 /** Вид сліду. Однаковий лишають щонайменше двоє гравців, тож винного він не називає. */
 export type Print = 'big' | 'small' | 'odd' | 'smudged'
@@ -15,7 +39,14 @@ export type Footprint = { print: Print; cell: Cell }
  * Учасник раунду. Лишається тут, навіть якщо вийшов: його мітки - теж докази.
  * print - який слід лишило б його звірятко, це знають усі.
  */
-export type RoundPlayer = Profile & { id: string; side: Side; print: Print; hasLeft: boolean }
+export type RoundPlayer = Profile & {
+  id: string
+  side: Side
+  print: Print
+  hasLeft: boolean
+  /** Хто детектив, знають усі. Кімнати він не бачить, тож його бік нічого не значить. */
+  isDetective: boolean
+}
 
 /** Хто з гравців стосується предмета: тримає його або рухав останнім. */
 export type ItemPlayers = Partial<Record<ItemId, string>>
@@ -95,6 +126,8 @@ export type RoundState =
       isAgain: boolean
       /** Слід після злодія, якщо його видно з цього боку. */
       footprint: Footprint | null
+      /** Лише для детектива: кімнати він не бачить, visible у нього порожній. */
+      desk: Desk | null
     }
   | {
       /** Світло згасло, злодій сам у кімнаті. Скільки це триває, гравцям не кажемо. */
@@ -105,6 +138,7 @@ export type RoundState =
       items: ItemId[]
       /** Лише для злодія, у свідка null. */
       thiefTurn: ThiefTurn | null
+      desk: Desk | null
     }
   | (SharedRoom & {
       phase: 'rebuild'
@@ -115,6 +149,8 @@ export type RoundState =
       done: string[]
       /** Був другий погляд: відновлювати треба те, що було до темряви. */
       wasChanged: boolean
+      /** Лише для детектива: зараз можна відкривати картки. */
+      desk: Desk | null
     })
   | (SharedRoom & {
       phase: 'vote'
@@ -125,6 +161,9 @@ export type RoundState =
       round: number
       /** Скільки голосів викриють злодія. */
       votesNeeded: number
+      /** Набір цього раунду: з нього детектив обирає предмети для карток. */
+      items: ItemId[]
+      desk: Desk | null
     })
   | {
       /**
@@ -150,4 +189,6 @@ export type RoundState =
       winner: Winner | null
       /** Ведучий пропустив анімацію. */
       isSkipped: boolean
+      /** Картки, які відкрив детектив. */
+      checks: Check[]
     }

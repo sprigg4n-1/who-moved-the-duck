@@ -2,6 +2,7 @@ import type { RoomState, RoundPlayer } from '@duck/shared'
 import { Avatar } from '../avatars/Avatar'
 import { AVATAR_COLOR } from '../avatars/colors'
 import { PrintIcon } from '../footprints/PrintIcon'
+import { Magnifier } from './Magnifier'
 import { texts } from '../i18n'
 
 type Props = { room: RoomState; players: RoundPlayer[]; done: string[] }
@@ -21,8 +22,14 @@ export function PlayersBar({ room, players, done }: Props) {
           >
             <Avatar id={player.avatar} className="size-8" />
             <span className="max-sm:sr-only short:sr-only">{player.name}</span>
-            <strong>{texts.rebuild.sides[player.side]}</strong>
-            <PrintIcon print={player.print} />
+            {player.isDetective ? (
+              <Magnifier />
+            ) : (
+              <>
+                <strong>{texts.rebuild.sides[player.side]}</strong>
+                <PrintIcon print={player.print} />
+              </>
+            )}
             {done.includes(player.id) && (
               <span role="img" aria-label={texts.rebuild.isDone}>
                 ✓

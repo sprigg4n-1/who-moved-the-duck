@@ -1,4 +1,4 @@
-import type { PlaceChoice, PlaceId, Rules, Trick } from '@duck/shared'
+import type { CheckKind, PlaceChoice, PlaceId, Rules, Trick } from '@duck/shared'
 
 /** abandoned - гру покинули до кінця, thiefLeft - злодій вийшов. */
 export type Ending = 'team' | 'thief' | 'thiefLeft' | 'abandoned'
@@ -23,6 +23,9 @@ export type GameRecord = {
   ending: Ending
   /** У якому раунді викрили злодія, null - не викрили. */
   caughtRound: number | null
+  hasDetective: boolean
+  /** Які картки відкрив детектив і в якому раунді. Що вони відповіли, не пишемо. */
+  checks: { kind: CheckKind; round: number }[]
   rounds: RoundReport[]
 }
 

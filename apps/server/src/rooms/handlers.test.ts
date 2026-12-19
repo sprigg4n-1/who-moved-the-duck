@@ -335,6 +335,28 @@ describe('раунд', () => {
     await untilPhase(host, 'reveal')
   }
 
+  it('вп’ятьох є детектив: під час погляду кімнати він не отримує, а картку відкриває', async () => {
+    const host = await createRoom()
+    const guests = await Promise.all([1, 2, 3, 4].map((index) => joinRoom(host.seat.room.code, index)))
+    const everyone = [host, ...guests]
+    for (const { socket } of everyone) socket.emit('room:ready', { isReady: true })
+    await vi.waitFor(() => expect(host.seen.room?.players.filter((p) => p.isReady)).toHaveLength(5))
+    host.socket.emit('room:start')
+    await vi.waitFor(() => expect(everyone.every(({ seen }) => seen.roles.length === 1)).toBe(true))
+    const detectives = everyone.filter(({ seen }) => seen.roles[0] === 'detective')
+    expect(detectives).toHaveLength(1)
+    const [detective] = detectives
+    await untilPhase(detective, 'look')
+    expect(detective.seen.round).toMatchObject({ visible: {}, desk: { checks: [] } })
+    await untilPhase(detective, 'rebuild')
+    const item = rebuild(detective).items[0]
+    detective.socket.emit('round:check', { kind: 'item', item })
+    await vi.waitFor(() => expect(rebuild(detective).desk?.checks).toHaveLength(1))
+    // Решта не бачить ні відповіді, ні того, що картку відкрито.
+    const others = everyone.filter((one) => one !== detective)
+    expect(others.map((one) => rebuild(one).desk)).toEqual([null, null, null, null])
+  })
+
   it('до розв’язки не надсилає справжню розстановку', async () => {
     const { host, guest } = await startGame()
     const messages: RoundState[] = []
@@ -386,8 +408,8 @@ describe('раунд', () => {
     const dark = seen.filter((round) => round.phase === 'dark')
     expect(dark.length).toBeGreaterThan(0)
     for (const round of dark) {
-      expect(Object.keys(round).sort()).toEqual(['items', 'phase', 'placeId', 'side', 'thiefTurn'])
-      expect(round).toMatchObject({ thiefTurn: null })
+      expect(Object.keys(round).sort()).toEqual(['desk', 'items', 'phase', 'placeId', 'side', 'thiefTurn'])
+      expect(round).toMatchObject({ thiefTurn: null, desk: null })
     }
   })
 

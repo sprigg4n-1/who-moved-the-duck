@@ -11,6 +11,7 @@ import type { GameReport } from '../game/report.ts'
 import { createCode } from './code.ts'
 import { type Member, Room } from './Room.ts'
 import {
+  CheckSchema,
   DoneSchema,
   HoldSchema,
   JoinSchema,
@@ -289,6 +290,12 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
       if (!seat || !request.success) return
       const { room, playerId } = seat
       games.get(room)?.vote(playerId, request.data.playerId, room.onlineIds)
+    })
+
+    socket.on('round:check', (data) => {
+      const { seat } = socket.data
+      const request = CheckSchema.safeParse(data)
+      if (seat && request.success) games.get(seat.room)?.check(seat.playerId, request.data)
     })
 
     socket.on('round:skip', () => {

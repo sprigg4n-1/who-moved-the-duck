@@ -6,6 +6,7 @@ import type {
   RoundPlayer,
   RoundState,
   TrickRequest,
+  CheckRequest,
 } from '@duck/shared'
 import { useMemo } from 'react'
 import { create } from 'zustand'
@@ -30,6 +31,7 @@ type RoundStore = {
   remove: () => void
   setDone: (isDone: boolean) => void
   vote: (playerId: string) => void
+  check: (request: CheckRequest) => void
   /** Ведучий пропускає анімацію розв'язки. */
   skip: () => void
 }
@@ -58,6 +60,7 @@ export const useRound = create<RoundStore>()((set) => {
     remove: () => socket.emit('round:remove'),
     setDone: (isDone) => socket.emit('round:done', { isDone }),
     vote: (playerId) => socket.emit('round:vote', { playerId }),
+    check: (request) => socket.emit('round:check', request),
     skip: () => socket.emit('round:skip'),
   }
 })

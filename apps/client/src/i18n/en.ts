@@ -60,6 +60,7 @@ export const en: Texts = {
     rebuild: 'Together, put everything back as it was at first. The colour under an item shows who moved it.',
     vote: (correct, total) =>
       `Vote for the thief. There are 3 rounds. To win, catch them or get ${correct} items out of ${total} right.`,
+    detective: 'With 5 or more players there is a detective, and everyone knows who it is. They do not see the room and do not place items: they question the witnesses and have two cards for the whole game.',
     close: 'Got it',
   },
   profile: {
@@ -156,6 +157,10 @@ export const en: Texts = {
     folder: 'The duck case',
     hold: 'Hold to see your role. Do not show it to anyone',
     witness: { title: 'You are a witness', task: 'Remember the room. When the lights go out, the thief can change something' },
+    detective: {
+      title: 'You are the detective',
+      task: 'You will not see the room or place items. Question the witnesses and open two cards: they last the whole game',
+    },
     thief: { title: 'You are the thief', task: 'When the lights go out, you can change something in the room. Then spoil the rebuild and do not get caught' },
   },
   vote: {
@@ -171,6 +176,33 @@ export const en: Texts = {
     title: 'Thief not caught',
     round: (round, rounds) => `Round ${round} of ${rounds}`,
     note: 'It is the same thief, still among you. A new room is next, and your side may change',
+  },
+  detective: {
+    badge: 'detective',
+    you: 'You are the detective',
+    lookNote: 'The witnesses are looking at the room now. Remember who is on which side: you will question them later',
+    againNote: 'The room is shown again: the thief changed something or is bluffing. Ask who noticed what',
+    side: (side) => side,
+    rebuildNote: 'The witnesses place the items. You advise them and open cards',
+    cardsLeft: (count) => `Cards left: ${count} of 2`,
+    cardsTitle: 'Detective cards',
+    onlyYou: 'Each card works once per game. Only you see the answer',
+    cards: { item: 'Check an item', set: 'Check the set' },
+    hints: {
+      item: 'Did the thief touch this item in the dark this round',
+      set: 'Were these 2 items in the room before the dark. It does not say where',
+    },
+    choose: 'Choose',
+    pick: (count) => (count === 1 ? 'Pick an item' : `Pick ${count} items`),
+    open: 'Open the card',
+    back: 'Back',
+    close: 'Close',
+    round: (round) => `Round ${round}`,
+    touched: (item) => `${item}: touched by the thief`,
+    untouched: (item) => `${item}: not touched`,
+    inRoom: (item) => `${item}: was in the room`,
+    notInRoom: (item) => `${item}: extra`,
+    revealed: (lines) => `Detective cards: ${lines}`,
   },
   prints: {
     big: 'big paws',

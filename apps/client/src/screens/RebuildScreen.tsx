@@ -1,5 +1,6 @@
 import { PLACES, type RoomState, type RoundState } from '@duck/shared'
 import { Button } from '../components/Button'
+import { CheckPanel } from '../components/Detective'
 import { Flash } from '../components/Flash'
 import { MenuGap } from '../components/GameMenu'
 import { ItemTray } from '../components/ItemTray'
@@ -53,7 +54,14 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
           <BuildScene />
         </RoomCanvas>
       </div>
-      <ItemTray place={PLACES[round.placeId]} items={round.items} />
+      {round.desk ? (
+        <section aria-label={texts.detective.cardsTitle} className="max-h-[50%] overflow-y-auto bg-paper px-3 pt-2 pb-[env(safe-area-inset-bottom)] short:max-h-[55%] short:p-2">
+          <p className="mb-1 font-bold">{texts.detective.rebuildNote}</p>
+          <CheckPanel desk={round.desk} items={round.items} />
+        </section>
+      ) : (
+        <ItemTray place={PLACES[round.placeId]} items={round.items} />
+      )}
     </main>
   )
 }

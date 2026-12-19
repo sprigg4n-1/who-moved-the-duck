@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import type { Cell, ItemId, PlaceChoice, RoundState, Rules, TrickRequest } from '@duck/shared'
+import type { Cell, CheckRequest, ItemId, PlaceChoice, RoundState, Rules, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
 import { createRoute } from '../scenes/route.ts'
 import { Game, type Participant } from './Game.ts'
@@ -122,6 +122,11 @@ export class GameRunner {
 
   vote(playerId: string, suspectId: string, onlineIds: string[]): void {
     if (this.#game.vote(playerId, suspectId)) this.update(onlineIds)
+  }
+
+  /** Відповідь бачить лише детектив. */
+  check(playerId: string, request: CheckRequest): void {
+    if (this.#game.check(playerId, request)) this.#onChange()
   }
 
   skipReveal(): void {

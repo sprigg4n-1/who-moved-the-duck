@@ -28,15 +28,16 @@ beforeEach(() => {
 })
 
 describe('Game', () => {
-  it('роздає всі чотири боки, а зайві гравці ділять їх', () => {
-    expect(view().players.map((player) => player.side)).toEqual([
+  it('роздає всі чотири боки, а зайві гравці ділять їх. Детектив бока не забирає', () => {
+    // Без перемішування детектив - останній, тобто f.
+    expect(view().players.map((player) => player.side).slice(0, 5)).toEqual([
       'north',
       'east',
       'south',
       'west',
       'north',
-      'east',
     ])
+    expect(view().players.map((player) => player.isDetective)).toEqual([false, false, false, false, false, true])
   })
 
   it('не дає рухати предмети під час погляду', () => {
@@ -152,7 +153,8 @@ describe('ролі та голосування', () => {
     const fresh = new Game(PLAYERS, inApartment(actual), (list) => list)
     const roles = PLAYERS.map(({ id }) => fresh.viewFor(id, 0))
     expect(roles[0]).toEqual({ phase: 'role', endsIn: 0, role: 'thief' })
-    for (const state of roles.slice(1)) {
+    expect(roles[5]).toEqual({ phase: 'role', endsIn: 0, role: 'detective' })
+    for (const state of roles.slice(1, 5)) {
       expect(state).toEqual({ phase: 'role', endsIn: 0, role: 'witness' })
     }
   })
@@ -346,6 +348,7 @@ describe('темрява', () => {
       visible: {},
       isAgain: false,
       footprint: null,
+      desk: null,
     })
     dark = startDark(hidden)
     expect(view('a', 'dark').thiefTurn?.room).toEqual(hidden)
@@ -355,6 +358,7 @@ describe('темрява', () => {
       side: 'north',
       items: PLACES.apartment.items,
       thiefTurn: null,
+      desk: null,
     })
   })
 

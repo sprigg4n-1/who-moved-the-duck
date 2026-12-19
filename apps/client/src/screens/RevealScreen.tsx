@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react'
 import { play } from '../audio/player'
 import { Button } from '../components/Button'
+import { describeCheck } from '../components/describeCheck'
 import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
 import { RoomCanvas } from '../room/RoomCanvas'
@@ -159,6 +160,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
   const shown = isOver ? selected : step.round
   const { placeId, placed, actual, movedBy, correct, trick, votes } = rounds[shown]
   const checked = getPlacedItems(rounds[shown]).slice(0, step.checked)
+  const shownChecks = round.checks.filter((check) => check.round === shown + 1)
 
   useEffect(() => {
     if (isOver) return
@@ -229,6 +231,11 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
         </div>
         {hasTabs && <RoundTabs rounds={rounds} selected={shown} onSelect={setSelected} />}
         {isOver && <p className="-mt-2 short:-mt-1 short:text-sm">{describeTrick(trick, PLACES[placeId])}</p>}
+        {isOver && shownChecks.length > 0 && (
+          <p className="-mt-2 text-sm text-sticker short:-mt-1">
+            {texts.detective.revealed(shownChecks.flatMap(describeCheck).join(', '))}
+          </p>
+        )}
         {(kind === 'votes' || kind === 'unmask' || isOver) && (
           <Suspects
             players={players}

@@ -1,6 +1,6 @@
 import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
-import type { RoundState, TrickRequest } from './round.ts'
+import type { CheckRequest, RoundState, TrickRequest } from './round.ts'
 import type { Rules } from './rules.ts'
 import type { Cell, ItemId } from './types.ts'
 
@@ -48,6 +48,8 @@ export type ClientToServerEvents = {
   'round:remove': () => void
   'round:done': (data: { isDone: boolean }) => void
   'round:vote': (data: { playerId: string }) => void
+  /** Детектив відкриває картку під час відновлення або голосування. */
+  'round:check': (request: CheckRequest) => void
   /** Ведучий пропускає анімацію розв'язки. */
   'round:skip': () => void
 }
