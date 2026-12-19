@@ -1,5 +1,6 @@
 import {
   type Cell,
+  getShelfCells,
   isFloor,
   isFree,
   isInReach,
@@ -54,6 +55,11 @@ function ThiefTurn({ place, side, turn }: ThiefProps) {
   }
 
   let hint = t.pickTrick
+  const shelves = getShelfCells(place)
+  const reachable = shelves.filter((cell) => isInReach(side, cell)).length
+  let shelfReach: keyof typeof t.shelves = 'some'
+  if (reachable === 0) shelfReach = 'none'
+  else if (reachable === shelves.length) shelfReach = 'all'
   if (trick) hint = trick.kind === 'bluff' ? t.bluffReady : t.changed
   else if (fakePrint) hint = t.pickPrintCell
   else if (picked) hint = t.pickCell
@@ -78,9 +84,10 @@ function ThiefTurn({ place, side, turn }: ThiefProps) {
         </RoomCanvas>
       </div>
       <footer className="flex min-h-56 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:gap-2 short:pb-3">
-        <p aria-live="polite" className="max-w-xl text-balance">
-          {hint}
-        </p>
+        <div className="max-w-xl text-balance">
+          <p aria-live="polite">{hint}</p>
+          {!trick && !fakePrint && <p className="text-sm opacity-80">{t.shelves[shelfReach]}</p>}
+        </div>
         <div className="flex flex-wrap justify-center gap-2">
           {trick && (
             <>

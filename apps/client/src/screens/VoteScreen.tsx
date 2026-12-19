@@ -68,12 +68,13 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
             <p className="text-sm">{texts.vote.needed(round.round, ROUNDS, round.votesNeeded)}</p>
             <PrintLegend className="mt-1" />
           </div>
-          <ul className="mb-auto grid grid-cols-3 gap-x-3 gap-y-4 pt-1">
+          <ul className="mb-auto grid grid-cols-3 gap-x-3 gap-y-4 pt-1 short:gap-y-3">
             {round.players
               .filter((player) => !player.hasLeft)
               .map((player, index) => {
                 const isMe = player.id === myId
                 const isPicked = round.myVote === player.id
+                const hasVoted = round.voted.includes(player.id)
                 return (
                   <li key={player.id}>
                     <Photo index={index} className={isOnline(player.id) ? '' : 'opacity-60'}>
@@ -94,10 +95,14 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
                         <span className="flex items-center gap-1.5 short:leading-tight">
                           {isMe ? texts.lobby.you : texts.rebuild.sides[player.side]}
                           <PrintIcon print={player.print} />
+                          {/* На телефоні боком рядка «голос є» не вміщається: лише галочка. */}
+                          {hasVoted && (
+                            <span aria-hidden="true" className="hidden font-bold short:inline">
+                              ✓
+                            </span>
+                          )}
                         </span>
-                        <span className="min-h-5 text-sm">
-                          {round.voted.includes(player.id) && texts.vote.hasVoted}
-                        </span>
+                        <span className="min-h-5 text-sm short:sr-only">{hasVoted && texts.vote.hasVoted}</span>
                       </button>
                       {isPicked && <ThreadLoop />}
                     </Photo>

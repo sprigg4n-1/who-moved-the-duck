@@ -190,6 +190,11 @@ export const en: Texts = {
     title: 'Lights out',
     note: 'The thief is in the room. Mark the toys you remember: the marks will help you rebuild',
     pickTrick: 'Tap an item near the yellow dots to change it, or a dot to plant an extra one',
+    shelves: {
+      all: 'From here you can reach every shelf of the cabinet',
+      some: 'From here you can reach only the shelves on your half of the cabinet',
+      none: 'You cannot reach the cabinet shelves from here',
+    },
     pickCell: 'Take the item, tap a dot to move it, or tap another item to swap them',
     take: (item) => `Take: ${item}`,
     changed: 'This is what everyone will see. Tap Done or put it back',
