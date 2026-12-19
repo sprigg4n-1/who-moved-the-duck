@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { LanguageButton } from '../components/LanguageButton'
+import { SettingsButton } from '../components/Settings'
 import { ProfileForm } from '../components/ProfileForm'
 import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
@@ -60,7 +61,10 @@ export function HomeScreen() {
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
-      <LanguageButton className="absolute top-4 right-4" />
+      <div className="absolute top-4 right-4 flex gap-2">
+        <SettingsButton />
+        <LanguageButton />
+      </div>
       <div className="short:col-start-2 short:pt-12">
         <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
           <img

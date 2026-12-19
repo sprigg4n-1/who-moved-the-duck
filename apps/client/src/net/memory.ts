@@ -3,6 +3,7 @@ import { AVATAR_IDS, type Profile } from '@duck/shared'
 const PROFILE_KEY = 'duck:profile'
 const LANGUAGE_KEY = 'duck:language'
 const VOLUME_KEY = 'duck:volume'
+const SETTINGS_KEY = 'duck:settings'
 const tokenKey = (code: string) => `duck:token:${code}`
 
 /** Ім'я й аватар пам'ятає браузер, щоб не вводити їх щоразу. */
@@ -32,13 +33,38 @@ function loadSetting(key: string): string | null {
 export const loadLanguage = () => loadSetting(LANGUAGE_KEY)
 export const saveLanguage = (language: string) => localStorage.setItem(LANGUAGE_KEY, language)
 
-export function loadVolume(): number | null {
+function loadVolume(): number | null {
   const saved = loadSetting(VOLUME_KEY)
   const volume = Number(saved)
   return saved && volume >= 0 && volume <= 100 ? volume : null
 }
 
-export const saveVolume = (volume: number) => localStorage.setItem(VOLUME_KEY, String(volume))
+/**
+ * Збережене поле лишаємо, лише якщо воно того самого типу, що й стандартне.
+ * Стару гучність, збережену до появи налаштувань, теж не губимо.
+ */
+export function loadSettings<T extends object>(defaults: T): T {
+  let saved: Record<string, unknown> = {}
+  try {
+    saved = JSON.parse(loadSetting(SETTINGS_KEY) ?? '{}') ?? {}
+  } catch {
+    // Зіпсований запис: беремо стандартні.
+  }
+  const volume = loadVolume()
+  const settings: Record<string, unknown> = { ...defaults, ...(volume === null ? {} : { volume }) }
+  for (const [key, value] of Object.entries(defaults)) {
+    if (typeof saved[key] === typeof value) settings[key] = saved[key]
+  }
+  return settings as T
+}
+
+export function saveSettings(settings: object) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    // Сховище заборонене: налаштування діють до перезавантаження.
+  }
+}
 
 // Місце в кімнаті пам'ятає лише ця вкладка: воно переживе перезавантаження,
 // а в сусідній вкладці можна зайти іншим гравцем.

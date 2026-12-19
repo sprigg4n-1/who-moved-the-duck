@@ -13,7 +13,7 @@ import { Photo, Portrait } from '../components/Photo'
 import { PlacePicker } from '../components/PlaceMap'
 import { RulesButton } from '../components/Rules'
 import { RulesPicker } from '../components/RulesPicker'
-import { SoundButton } from '../components/SoundButton'
+import { SettingsButton } from '../components/Settings'
 import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
@@ -89,7 +89,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
           {t.code}: <strong className="font-display text-2xl font-extrabold tracking-wider">{room.code}</strong>
         </h1>
         <RulesButton className="px-3! sm:ml-auto" />
-        <SoundButton />
+        <SettingsButton />
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
         <LanguageButton />
       </header>

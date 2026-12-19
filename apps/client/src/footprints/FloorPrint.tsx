@@ -2,10 +2,9 @@ import { type Footprint, spotAt } from '@duck/shared'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Mesh } from 'three'
+import { prefersLessMotion } from '../room/motion'
 import { usePlace } from '../room/place'
 import { PRINT_COLOR, PRINT_SHAPES } from './shapes'
-
-const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Кільце, що розходиться від сліду, щоб його помітили. */
 function Ripple() {
@@ -45,7 +44,7 @@ export function FloorPrint({ footprint: { print, cell }, isNew = false }: Props)
             <circleGeometry args={[0.55, 32]} />
             <meshBasicMaterial color="#fff8e7" transparent opacity={0.7} />
           </mesh>
-          {isCalm() ? (
+          {prefersLessMotion() ? (
             <mesh position-z={-0.002}>
               <ringGeometry args={[0.52, 0.6, 40]} />
               <meshBasicMaterial color="#e5383b" />

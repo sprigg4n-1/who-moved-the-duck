@@ -2,6 +2,7 @@ import { cameraPosition, LOOK, type PlaceId, PLACES, SIDE_ANGLE, type Side } fro
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { type ComponentProps, type ReactNode, useMemo, useRef } from 'react'
+import { CAMERA_SPEED, useSettings } from '../stores/settings'
 import { prefersLessMotion } from './motion'
 import { PlaceContext } from './place'
 import { Walls } from './Walls'
@@ -37,6 +38,7 @@ type CameraProps = { side: Side; onlyOwnSide: boolean; isFacingSide: boolean; is
 function Camera({ side, onlyOwnSide, isFacingSide, isClose }: CameraProps) {
   const aspect = useThree(({ size }) => size.width / size.height)
   const center = SIDE_ANGLE[side]
+  const speed = CAMERA_SPEED[useSettings((state) => state.cameraSpeed)]
   const start = useMemo(
     () =>
       cameraPosition(
@@ -52,7 +54,7 @@ function Camera({ side, onlyOwnSide, isFacingSide, isClose }: CameraProps) {
     if (!event) return
     const shift = Math.abs(normalize(event.target.getAzimuthalAngle() - center))
     const left = (LOOK.halfAngle - shift) / SOFT_EDGE
-    event.target.rotateSpeed = Math.min(1, Math.max(EDGE_SPEED, left))
+    event.target.rotateSpeed = speed * Math.min(1, Math.max(EDGE_SPEED, left))
   }
 
   const limits = onlyOwnSide
@@ -71,6 +73,7 @@ function Camera({ side, onlyOwnSide, isFacingSide, isClose }: CameraProps) {
       <OrbitControls
         target={LOOK.target}
         enablePan={false}
+        rotateSpeed={speed}
         minDistance={LOOK.minDistance}
         maxDistance={LOOK.maxDistance}
         {...limits}
@@ -115,8 +118,10 @@ type Props = { placeId: PlaceId; children: ReactNode } & (
 
 /** Порожня кімната з камерою і світлом. Що в ній стоїть, вирішує фаза гри. */
 export function RoomCanvas({ placeId, children, ...view }: Props) {
+  const isHigh = useSettings((state) => state.quality === 'high')
   return (
-    <Canvas shadows="percentage" frameloop="demand">
+    // Тіні вмикаються лише під час створення сцени, тому інша якість - нова сцена.
+    <Canvas key={String(isHigh)} shadows={isHigh && 'percentage'} dpr={isHigh ? [1, 2] : 1} frameloop="demand">
       {'isSpinning' in view ? (
         <SpinningCamera />
       ) : (
@@ -131,7 +136,7 @@ export function RoomCanvas({ placeId, children, ...view }: Props) {
       <directionalLight
         position={[3, 8, 4]}
         intensity={2}
-        castShadow
+        castShadow={isHigh}
         shadow-mapSize={SHADOW_MAP}
         shadow-normalBias={0.03}
       />

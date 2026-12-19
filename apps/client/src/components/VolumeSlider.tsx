@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { play } from '../audio/player'
 import { texts } from '../i18n'
-import { useSound } from '../stores/sound'
+import { useSettings } from '../stores/settings'
 import { SoundIcon } from './SoundIcon'
 
 /** Повзунок гучності. Коли його відпускають, грає приклад. */
 export function VolumeSlider() {
-  const { volume, setVolume } = useSound()
+  const volume = useSettings((state) => state.volume)
+  const isMuted = useSettings((state) => state.isMuted)
+  const change = useSettings((state) => state.change)
   const input = useRef<HTMLInputElement>(null)
 
   // Подія change браузера - це «відпустили». У React onChange спрацьовує на кожен рух.
@@ -19,7 +21,7 @@ export function VolumeSlider() {
 
   return (
     <label className="flex min-h-12 items-center gap-3 text-lg font-bold">
-      <SoundIcon isSilent={volume === 0} />
+      <SoundIcon isSilent={isMuted || volume === 0} />
       <span className="sr-only">{texts.sound.volume}</span>
       <input
         ref={input}
@@ -28,7 +30,7 @@ export function VolumeSlider() {
         max={100}
         step={5}
         value={volume}
-        onChange={(event) => setVolume(Number(event.target.value))}
+        onChange={(event) => change({ volume: Number(event.target.value), isMuted: false })}
         className="h-12 min-w-0 flex-1 cursor-pointer accent-thread"
       />
       <span className="w-14 text-right tabular-nums">{volume}%</span>

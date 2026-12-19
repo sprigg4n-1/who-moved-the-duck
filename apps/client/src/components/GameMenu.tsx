@@ -3,10 +3,9 @@ import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
-import { LanguageButton } from './LanguageButton'
 import { RulesButton } from './Rules'
 import { Timer } from './Timer'
-import { VolumeSlider } from './VolumeSlider'
+import { SettingsButton } from './Settings'
 
 /** Займає в шапці екрана місце під кнопку меню, щоб вона нічого не накрила. */
 export function MenuGap() {
@@ -70,10 +69,9 @@ export function GameMenu({ endsAt, className = 'top-3 right-3 size-12' }: Props)
               <p className="mb-4">{t.notPaused}</p>
               <div className="flex flex-col gap-2">
                 <Button onClick={close}>{t.resume}</Button>
-                <VolumeSlider />
                 <div className="flex gap-2">
+                  <SettingsButton isFull className="flex-1" />
                   <RulesButton className="flex-1 px-3!" />
-                  <LanguageButton isFull className="flex-1" />
                 </div>
                 <Button look="plain" onClick={() => setIsLeaving(true)}>
                   {t.leave}

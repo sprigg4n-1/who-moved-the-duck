@@ -9,6 +9,7 @@ import {
   type Side,
 } from '@duck/shared'
 import type { RoomProblem } from '../stores/room'
+import type { CameraSpeed, Motion, Quality } from '../stores/settings'
 
 export type Texts = {
   title: string
@@ -122,7 +123,20 @@ export type Texts = {
     needed: (round: number, rounds: number, votes: number) => string
   }
   break: { title: string; round: (round: number, rounds: number) => string; note: string }
-  sound: { volume: string; close: string }
+  sound: { volume: string }
+  settings: {
+    title: string
+    sound: string
+    mute: string
+    language: string
+    camera: string
+    cameraSpeeds: Record<CameraSpeed, string>
+    quality: string
+    qualities: Record<Quality, string>
+    motion: string
+    motions: Record<Motion, string>
+    done: string
+  }
   menu: {
     title: string
     notPaused: string
@@ -398,7 +412,20 @@ export const uk: Texts = {
     bluff: 'Обманка',
     bluffReady: 'Усі побачать кімнату вдруге й шукатимуть зміну, якої немає',
   },
-  sound: { volume: 'Гучність', close: 'Готово' },
+  sound: { volume: 'Гучність' },
+  settings: {
+    title: 'Налаштування',
+    sound: 'Звук',
+    mute: 'Вимкнути звук',
+    language: 'Мова',
+    camera: 'Обертання камери',
+    cameraSpeeds: { slow: 'Повільно', normal: 'Середньо', fast: 'Швидко' },
+    quality: 'Графіка',
+    qualities: { high: 'Висока', low: 'Низька' },
+    motion: 'Менше руху',
+    motions: { system: 'Як у системі', less: 'Так', more: 'Ні' },
+    done: 'Готово',
+  },
   menu: {
     title: 'Меню',
     notPaused: 'Гра не зупиняється.',

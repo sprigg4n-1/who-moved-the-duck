@@ -1,4 +1,4 @@
-import { useSound } from '../stores/sound'
+import { useSettings } from '../stores/settings'
 import { type SoundName, SOUNDS } from './sounds'
 
 /** Сила звуку, коли повзунок на 100%. Запас потрібен, щоб гучні звуки не хрипіли. */
@@ -23,8 +23,8 @@ export function listenForFirstTap() {
 
 /** Поки звук заборонено, нічого не відкладаємо: запізнілий звук лише заплутає. */
 export function play(name: SoundName) {
-  const { volume } = useSound.getState()
-  if (volume === 0 || speaker?.context.state !== 'running') return
+  const { volume, isMuted } = useSettings.getState()
+  if (isMuted || volume === 0 || speaker?.context.state !== 'running') return
   // Квадрат, бо вухо чує гучність нерівномірно: так повзунок відчувається плавним.
   speaker.output.gain.value = MAX_GAIN * (volume / 100) ** 2
   SOUNDS[name](speaker)

@@ -3,42 +3,15 @@ import {
   getChangedRules,
   RULE_IDS,
   RULE_OPTIONS,
-  type RuleId,
   type Rules,
 } from '@duck/shared'
 import { useState } from 'react'
 import { texts } from '../i18n'
 import { Button } from './Button'
+import { Choice } from './Choice'
 import { Dialog } from './Dialog'
 
 const t = texts.roomRules
-
-type OptionsProps = { id: RuleId; rules: Rules; onChange: (rules: Rules) => void }
-
-/** Одне правило: назва й варіанти, з яких обрано один. */
-function Options({ id, rules, onChange }: OptionsProps) {
-  const labelId = `rule-${id}`
-  return (
-    <li role="group" aria-labelledby={labelId}>
-      <p id={labelId} className="mb-1 font-bold short:mb-0.5">
-        {t.names[id]}
-      </p>
-      <div className="flex gap-2">
-        {RULE_OPTIONS[id].map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={rules[id] === value}
-            onClick={() => onChange({ ...rules, [id]: value })}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg border-2 border-ink/20 bg-white font-bold tabular-nums short:min-h-9 aria-pressed:border-ink aria-pressed:bg-sticker"
-          >
-            {t.values[id](value)}
-          </button>
-        ))}
-      </div>
-    </li>
-  )
-}
 
 type Props = {
   rules: Rules
@@ -71,7 +44,15 @@ export function RulesPicker({ rules, onChange }: Props) {
           <p className="mb-4 leading-tight short:mb-2">{t.hint}</p>
           <ul className="flex flex-col gap-3 short:grid short:grid-cols-2 short:gap-x-4 short:gap-y-2">
             {RULE_IDS.map((id) => (
-              <Options key={id} id={id} rules={rules} onChange={onChange} />
+              <li key={id}>
+                <Choice
+                  label={t.names[id]}
+                  options={RULE_OPTIONS[id]}
+                  value={rules[id]}
+                  format={t.values[id]}
+                  onChange={(value) => onChange({ ...rules, [id]: value })}
+                />
+              </li>
             ))}
           </ul>
           <div className="mt-5 flex gap-2 short:mt-3">

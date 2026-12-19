@@ -6,6 +6,29 @@
 /* Екран, де дві кімнати одна над одною більші, ніж поруч. */
 @custom-variant tall (@media (orientation: portrait) and (min-height: 700px));
 
+/* Рух вирішує налаштування гравця (атрибут data-motion на <html>), а якщо там «як у системі» - система. */
+@custom-variant motion-safe {
+  &:where([data-motion='more'] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:where([data-motion='system'] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant motion-reduce {
+  &:where([data-motion='less'] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:where([data-motion='system'] *) {
+      @slot;
+    }
+  }
+}
+
 /* Шрифти лежать у нас, щоб не звертатися до чужих сайтів. Ліцензії поруч із файлами. */
 @font-face {
   font-family: 'Unbounded';
