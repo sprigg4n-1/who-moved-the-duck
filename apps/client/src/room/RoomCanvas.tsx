@@ -1,7 +1,7 @@
 import { cameraPosition, LOOK, type PlaceId, PLACES, SIDE_ANGLE, type Side } from '@duck/shared'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { type ComponentProps, type ReactNode, useMemo, useRef } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { CAMERA_SPEED, useSettings } from '../stores/settings'
 import { prefersLessMotion } from './motion'
 import { PlaceContext } from './place'
@@ -91,6 +91,11 @@ const MAX_STEP = 1 / 20
 function SpinningCamera() {
   const aspect = useThree(({ size }) => size.width / size.height)
   const angle = useRef(FREE_SHIFT)
+  const invalidate = useThree((state) => state.invalidate)
+  const motion = useSettings((state) => state.motion)
+
+  // Кадри малюються лише на вимогу. Коли рух знову дозволили, крутіння треба розбудити.
+  useEffect(() => invalidate(), [motion, invalidate])
 
   useFrame(({ camera, invalidate }, delta) => {
     camera.position.set(...cameraPosition(angle.current, SPIN_TILT, DISTANCE))
