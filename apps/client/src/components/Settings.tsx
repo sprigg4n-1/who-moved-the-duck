@@ -90,6 +90,7 @@ export function SettingsButton({ isFull = false, className = '' }: Props) {
             <circle cx="12" cy="12" r="3" />
             <path
               strokeLinejoin="round"
+              transform="translate(0 1)"
               d="M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9z"
             />
           </svg>
