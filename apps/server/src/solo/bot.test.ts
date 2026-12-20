@@ -36,24 +36,22 @@ describe('рівні соло', () => {
 })
 
 describe('злодій-бот', () => {
-  it('робить лише дозволені ходи', () => {
-    const random = seeded(7)
-    for (let game = 0; game < 30; game++) {
-      const placeId = PLACE_IDS[game % PLACE_IDS.length]
+  it('усі ходи, з яких він обирає, дозволені', () => {
+    for (const placeId of PLACE_IDS) {
       const place = PLACES[placeId]
-      const { placement, items } = arrangeSolo(placeId, getSoloLevel(1 + (game % 8)))
-      const trick = planBotTrick(place, items, placement, game % 2, random)
-      if (!trick) continue
-      const after: Placement = applyTrick(placement, trick)
-      const cells = Object.values(after)
-      // Як і в грі з друзями, злодій може підкинути сьомий: відновлювати однаково те, що було до темряви.
-      expect(cells.length).toBeLessThanOrEqual(MAX_PLACED + 1)
-      // Ніде два предмети в одній клітинці, і всі стоять там, де можна стояти.
-      cells.forEach((cell, index) => {
-        expect(getSpotCells(place).some((spot) => isSameCell(spot, cell))).toBe(true)
-        expect(cells.slice(index + 1).some((other) => isSameCell(other, cell))).toBe(false)
-      })
-      for (const item of Object.keys(after) as ItemId[]) expect(items).toContain(item)
+      const { placement, items } = arrangeSolo(placeId, getSoloLevel(7))
+      for (const { trick } of listBotOptions(place, items, placement)) {
+        const after: Placement = applyTrick(placement, trick)
+        const cells = Object.values(after)
+        // Як і в грі з друзями, злодій може підкинути сьомий: відновлювати однаково те, що було до темряви.
+        expect(cells.length).toBeLessThanOrEqual(MAX_PLACED + 1)
+        // Ніде два предмети в одній клітинці, і всі стоять там, де можна стояти.
+        cells.forEach((cell, index) => {
+          expect(getSpotCells(place).some((spot) => isSameCell(spot, cell))).toBe(true)
+          expect(cells.slice(index + 1).some((other) => isSameCell(other, cell))).toBe(false)
+        })
+        for (const item of Object.keys(after) as ItemId[]) expect(items).toContain(item)
+      }
     }
   })
 
