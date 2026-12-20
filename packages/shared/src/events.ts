@@ -1,3 +1,4 @@
+import type { ChatMessage } from './chat.ts'
 import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { CheckRequest, RoundState, TrickRequest } from './round.ts'
@@ -52,6 +53,8 @@ export type ClientToServerEvents = {
   'round:check': (request: CheckRequest) => void
   /** Ведучий пропускає анімацію розв'язки. */
   'round:skip': () => void
+  /** Повідомлення в чат кімнати. Сервер відкидає порожні, задовгі, зачасті й під час погляду. */
+  'chat:send': (data: { text: string }) => void
 }
 
 export type ServerToClientEvents = {
@@ -60,4 +63,7 @@ export type ServerToClientEvents = {
   'room:left': (name: string) => void
   'round:state': (round: RoundState) => void
   'room:closed': (reason: ClosedReason) => void
+  /** Останні повідомлення: щойно гравець сів у кімнату. */
+  'chat:history': (messages: ChatMessage[]) => void
+  'chat:message': (message: ChatMessage) => void
 }

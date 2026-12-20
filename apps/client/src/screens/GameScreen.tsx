@@ -23,7 +23,7 @@ function getMenu(round: RoundState | null, endsAt: number) {
     case 'break':
       return <GameMenu endsAt={endsAt} />
     case 'reveal':
-      return <GameMenu endsAt={null} className="top-2 right-2 size-10 short:top-auto short:right-auto short:bottom-2 short:left-2" />
+      return <GameMenu endsAt={null} size="size-10" className="top-2 right-2 short:top-auto short:right-auto short:bottom-2 short:left-2" />
     default:
       return null
   }

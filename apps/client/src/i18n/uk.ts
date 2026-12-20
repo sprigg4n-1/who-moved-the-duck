@@ -89,6 +89,20 @@ export type Texts = {
   }
   playerLeft: (name: string) => string
   role: { stamp: string; folder: string; hold: string } & Record<Role, { title: string; task: string }>
+  chat: {
+    title: string
+    unread: (count: number) => string
+    close: string
+    placeholder: string
+    send: string
+    closed: string
+    empty: string
+    people: string
+    back: string
+    muteHint: string
+    hide: string
+    show: string
+  }
   detective: {
     badge: string
     you: string
@@ -414,6 +428,20 @@ export const uk: Texts = {
     title: 'Злодія не викрито',
     round: (round, rounds) => `Раунд ${round} з ${rounds}`,
     note: 'Злодій той самий і досі серед вас. Зараз буде нова кімната, а твій бік може змінитися',
+  },
+  chat: {
+    title: 'Чат',
+    unread: (count) => `Нових: ${count}`,
+    close: 'Закрити чат',
+    placeholder: 'Повідомлення',
+    send: 'Надіслати',
+    closed: 'Під час погляду чат мовчить',
+    empty: 'Тут поки тихо. Напиши першим',
+    people: 'Гравці',
+    back: 'До чату',
+    muteHint: 'Приховані повідомлення не бачиш лише ти. Інші про це не знають',
+    hide: 'Приховати',
+    show: 'Показати',
   },
   detective: {
     badge: 'детектив',

@@ -12,6 +12,8 @@ import {
   type Rules,
 } from '@duck/shared'
 
+import { Chat } from './Chat.ts'
+
 /** token знає лише сам гравець, тому в RoomState він не потрапляє. */
 export type Member = Player & { token: string }
 
@@ -24,6 +26,7 @@ export class Room {
   #placeId: PlaceChoice = 'apartment'
   #rules = DEFAULT_RULES
   #phase: RoomState['phase'] = 'lobby'
+  readonly chat = new Chat()
 
   constructor(code: string, minPlayers: number) {
     this.code = code
@@ -127,6 +130,10 @@ export class Room {
       this.#phase === 'playing' &&
       this.onlineIds.length >= this.#minPlayers
     )
+  }
+
+  getMember(playerId: string): Member | undefined {
+    return this.#find(playerId)
   }
 
   getName(playerId: string): string | undefined {

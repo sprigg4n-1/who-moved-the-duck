@@ -7,6 +7,7 @@ import {
   type RoomState,
 } from '@duck/shared'
 import { Button } from '../components/Button'
+import { ChatButton } from '../components/Chat'
 import { CopyLink } from '../components/CopyLink'
 import { Photo, Portrait } from '../components/Photo'
 import { PlacePicker } from '../components/PlaceMap'
@@ -91,6 +92,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         </h1>
         <RulesButton className="px-3! sm:ml-auto" />
         <SettingsButton />
+        <ChatButton className="size-11" />
         <CopyLink look={needsPeople ? 'main' : 'plain'} />
       </header>
 

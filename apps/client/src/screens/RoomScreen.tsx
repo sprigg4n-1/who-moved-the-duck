@@ -1,4 +1,5 @@
 import { Button } from '../components/Button'
+import { ChatPanel, ChatToast } from '../components/Chat'
 import { ProfileForm } from '../components/ProfileForm'
 import { texts } from '../i18n'
 import { useRoom } from '../stores/room'
@@ -13,10 +14,16 @@ export function RoomScreen() {
   const goHome = useRoute((state) => state.goHome)
 
   if (view.kind === 'inside') {
-    return view.room.phase === 'playing' ? (
-      <GameScreen room={view.room} myId={view.myId} />
-    ) : (
-      <LobbyScreen room={view.room} myId={view.myId} />
+    return (
+      <>
+        {view.room.phase === 'playing' ? (
+          <GameScreen room={view.room} myId={view.myId} />
+        ) : (
+          <LobbyScreen room={view.room} myId={view.myId} />
+        )}
+        <ChatToast />
+        <ChatPanel />
+      </>
     )
   }
 

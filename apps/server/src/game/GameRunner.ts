@@ -75,6 +75,11 @@ export class GameRunner {
     return this.#game.playerCount
   }
 
+  /** Перший або другий погляд: чат у цей час закритий, як і в isChatClosed для клієнта. */
+  get isLooking(): boolean {
+    return this.#game.phase === 'look' || this.#game.phase === 'again'
+  }
+
   get isOver(): boolean {
     return this.#game.phase === 'reveal'
   }

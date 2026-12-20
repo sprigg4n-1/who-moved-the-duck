@@ -11,6 +11,7 @@ import type { GameReport } from '../game/report.ts'
 import { createCode } from './code.ts'
 import { type Member, Room } from './Room.ts'
 import {
+  ChatSchema,
   CheckSchema,
   DoneSchema,
   HoldSchema,
@@ -143,6 +144,7 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
     void socket.join(room.code)
     broadcast(room)
     sendRound(room, member.id)
+    socket.emit('chat:history', room.chat.history)
     return { ok: true, value: { playerId: member.id, token: member.token, room: room.toState() } }
   }
 
@@ -302,6 +304,17 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
       const { seat } = socket.data
       const game = seat && games.get(seat.room)
       if (game?.isOver && seat?.room.isHost(seat.playerId)) game.skipReveal()
+    })
+
+    socket.on('chat:send', (data) => {
+      const { seat } = socket.data
+      const request = ChatSchema.safeParse(data)
+      if (!seat || !request.success) return
+      const { room, playerId } = seat
+      const author = room.getMember(playerId)
+      if (!author || games.get(room)?.isLooking) return
+      const message = room.chat.add(author, request.data.text, Date.now())
+      if (message) io.to(room.code).emit('chat:message', message)
     })
 
     socket.on('room:leave', () => leaveCurrentRoom(socket))

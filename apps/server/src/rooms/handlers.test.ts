@@ -2,6 +2,7 @@ import { createServer, type Server as HttpServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import {
   AVATAR_IDS,
+  type ChatMessage,
   type ClientToServerEvents,
   type ClosedReason,
   DEFAULT_RULES,
@@ -62,10 +63,19 @@ function createClient() {
   const { port } = http.address() as AddressInfo
   const socket: Client = connect(`http://localhost:${port}`, { transports: ['websocket'] })
   clients.push(socket)
-  const seen: { room?: RoomState; round?: RoundState; closed?: ClosedReason; roles: Role[]; left: string[] } = {
-    roles: [],
-    left: [],
-  }
+  const seen: {
+    room?: RoomState
+    round?: RoundState
+    closed?: ClosedReason
+    roles: Role[]
+    left: string[]
+    chat: ChatMessage[]
+    history?: ChatMessage[]
+  } = { roles: [], left: [], chat: [] }
+  socket.on('chat:message', (message) => seen.chat.push(message))
+  socket.on('chat:history', (messages) => {
+    seen.history = messages
+  })
   socket.on('room:state', (room) => {
     seen.room = room
   })
@@ -297,6 +307,33 @@ describe('зв’язок', () => {
   })
 })
 
+describe('чат', () => {
+  it('повідомлення бачать усі в кімнаті, а хто зайшов пізніше, отримує історію', async () => {
+    const host = await createRoom()
+    const guest = await joinRoom(host.seat.room.code, 1)
+    const stranger = await createRoom()
+    host.socket.emit('chat:send', { text: '  привіт  ' })
+    await vi.waitFor(() => expect(guest.seen.chat).toHaveLength(1))
+    expect(guest.seen.chat[0]).toMatchObject({ playerId: host.seat.playerId, name: 'Гравець 0', text: 'привіт' })
+    expect(host.seen.chat).toHaveLength(1)
+    expect(stranger.seen.chat).toEqual([])
+    const late = await joinRoom(host.seat.room.code, 2)
+    await vi.waitFor(() => expect(late.seen.history).toHaveLength(1))
+  })
+
+  it('без місця в кімнаті й з поганими даними писати не можна', async () => {
+    const host = await createRoom()
+    const outsider = createClient()
+    outsider.socket.emit('chat:send', { text: 'я ззовні' })
+    host.socket.emit('chat:send', { text: 42 } as never)
+    host.socket.emit('chat:send', { text: 'я'.repeat(500) })
+    await host.socket.emitWithAck('room:peek', { code: 'ZZZZ' })
+    host.socket.emit('chat:send', { text: 'так можна' })
+    await vi.waitFor(() => expect(host.seen.chat).toHaveLength(1))
+    expect(host.seen.chat[0].text).toBe('так можна')
+  })
+})
+
 describe('раунд', () => {
   type Player = Pick<ReturnType<typeof createClient>, 'seen'>
 
@@ -355,6 +392,15 @@ describe('раунд', () => {
     // Решта не бачить ні відповіді, ні того, що картку відкрито.
     const others = everyone.filter((one) => one !== detective)
     expect(others.map((one) => rebuild(one).desk)).toEqual([null, null, null, null])
+  })
+
+  it('під час погляду чат мовчить, а в темряві знову працює', async () => {
+    const { host, guest } = await startGame()
+    host.socket.emit('chat:send', { text: 'качка зліва' })
+    await untilPhase(guest, 'dark')
+    host.socket.emit('chat:send', { text: 'темно' })
+    await vi.waitFor(() => expect(guest.seen.chat).toHaveLength(1))
+    expect(guest.seen.chat[0].text).toBe('темно')
   })
 
   it('до розв’язки не надсилає справжню розстановку', async () => {

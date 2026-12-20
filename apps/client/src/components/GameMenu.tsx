@@ -2,25 +2,29 @@ import { useState } from 'react'
 import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { Button } from './Button'
+import { ChatButton } from './Chat'
 import { Dialog } from './Dialog'
 import { RulesButton } from './Rules'
 import { Timer } from './Timer'
 import { SettingsButton } from './Settings'
 
-/** Займає в шапці екрана місце під кнопку меню, щоб вона нічого не накрила. */
+/** Займає в шапці екрана місце під кнопки чату й меню, щоб вони нічого не накрили. */
 export function MenuGap() {
-  return <span className="size-12 shrink-0" />
+  return <span className="h-12 w-26 shrink-0" />
 }
 
 type Props = {
   /** Коли закінчиться фаза. null - час зараз не йде. */
   endsAt: number | null
-  /** Де стоїть кнопка. */
+  /** Де стоять кнопки. */
   className?: string
+  /** Розмір кожної кнопки. */
+  size?: string
 }
 
 /** Меню під час гри. Гру воно не зупиняє, тому таймер видно і в ньому. */
-export function GameMenu({ endsAt, className = 'top-3 right-3 size-12' }: Props) {
+/** Меню під час гри, а поруч чат. */
+export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12' }: Props) {
   const goHome = useRoute((state) => state.goHome)
   const [isOpen, setIsOpen] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
@@ -33,17 +37,20 @@ export function GameMenu({ endsAt, className = 'top-3 right-3 size-12' }: Props)
 
   return (
     <>
+      <div className={`fixed z-10 flex gap-2 ${className}`}>
+      <ChatButton className={size} />
       <button
         type="button"
         aria-label={t.title}
         title={t.title}
         onClick={() => setIsOpen(true)}
-        className={`fixed z-10 flex cursor-pointer items-center justify-center rounded-xl border-2 border-ink/20 bg-paper text-ink ${className}`}
+        className={`flex cursor-pointer items-center justify-center rounded-xl border-2 border-ink/20 bg-paper text-ink ${size}`}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
           <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       </button>
+      </div>
       {isOpen && (
         <Dialog label={t.title} onCancel={close}>
           <header className="mb-1 flex items-center justify-between gap-3">

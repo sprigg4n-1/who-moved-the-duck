@@ -28,12 +28,14 @@ const CHECK_TIME = 700
 /** На телефоні три кнопки мають стати в один рядок. */
 const COMPACT = 'max-sm:px-3! max-sm:text-base! short:px-3! short:min-h-10! short:text-base!'
 
-function Picture({ label, isShown, children }: { label: string; isShown: boolean; children: ReactNode }) {
+type PictureProps = { label: string; isShown: boolean; captionClass?: string; children: ReactNode }
+
+function Picture({ label, isShown, captionClass = '', children }: PictureProps) {
   return (
     <figure
       className={`flex min-h-0 min-w-0 flex-1 flex-col transition-opacity duration-700 ${isShown ? '' : 'opacity-0'}`}
     >
-      <figcaption className="pt-2 text-lg">{label}</figcaption>
+      <figcaption className={`pt-2 text-lg ${captionClass}`}>{label}</figcaption>
       <div className="min-h-0 flex-1">{children}</div>
     </figure>
   )
@@ -198,7 +200,8 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
             />
           </RoomCanvas>
         </Picture>
-        <Picture label={texts.reveal.actual} isShown={index > 0}>
+        {/* Праворуч згори - кнопки чату й меню: підпис не має ховатися під ними. */}
+        <Picture label={texts.reveal.actual} isShown={index > 0} captionClass="pr-26 short:pr-0 tall:pr-0">
           <RoomCanvas placeId={placeId} side={side}>
             <StillScene key={shown} startsOpen placement={actual} />
           </RoomCanvas>

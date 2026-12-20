@@ -1,5 +1,6 @@
 import {
   AVATAR_IDS,
+  CHAT_MAX_LENGTH,
   CODE_ALPHABET,
   CODE_LENGTH,
   COLS,
@@ -61,6 +62,8 @@ export const TrickSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('bluff') }),
 ])
+// Сирий текст може бути трохи довшим: пробіли на краях сервер прибирає сам.
+export const ChatSchema = z.object({ text: z.string().max(CHAT_MAX_LENGTH * 2) })
 export const DoneSchema = z.object({ isDone: z.boolean() })
 export const VoteSchema = z.object({ playerId: z.uuid() })
 export const CheckSchema = z.discriminatedUnion('kind', [
