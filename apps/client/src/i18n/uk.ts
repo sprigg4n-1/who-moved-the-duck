@@ -17,6 +17,7 @@ export type Texts = {
   items: Record<ItemId, string>
   places: Record<PlaceChoice, string>
   home: {
+    tagline: string
     rules: string
     create: string
     join: string
@@ -290,6 +291,7 @@ export const uk: Texts = {
   },
   places: { apartment: 'Квартира', cafe: 'Кафе', museum: 'Музей', random: 'Випадкове' },
   home: {
+    tagline: 'справа для 4–6 детективів',
     rules: 'Запам’ятай кімнату за 15 секунд. Потім постав усе, як було.',
     create: 'Створити гру',
     join: 'Увійти за кодом',

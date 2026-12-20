@@ -48,7 +48,7 @@ function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
         className={`flex h-full flex-col items-center p-2 text-center ${player.isOnline ? '' : 'opacity-60'}`}
       >
         <Portrait avatar={player.avatar} size="size-16" className="w-full" />
-        <p className="mt-1 font-bold">{player.name}</p>
+        <p className="mt-1 font-hand text-2xl leading-none font-bold">{player.name}</p>
         <p className="min-h-5 text-sm">{notes}</p>
         <p className="mt-1.5 flex min-h-8 items-center justify-center">
           {isStamped ? (
@@ -86,14 +86,19 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 pt-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        {/* Код - на ярлику справи. */}
+        <h1 className="paper tape relative -rotate-2 px-3 py-1 text-lg">
           {t.code}: <strong className="font-display text-2xl font-extrabold tracking-wider">{room.code}</strong>
         </h1>
-        <RulesButton className="px-3! sm:ml-auto" />
-        <SettingsButton />
-        <ChatButton className="size-11" />
-        <CopyLink look={needsPeople ? 'main' : 'plain'} />
+        <div className="ml-auto flex gap-2 sm:order-last">
+          <SettingsButton />
+          <ChatButton className="size-12" />
+        </div>
+        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <RulesButton className="px-3! whitespace-nowrap" />
+          <CopyLink look={needsPeople ? 'main' : 'plain'} className="flex-1 px-3! whitespace-nowrap" />
+        </div>
       </header>
 
       <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -123,7 +128,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
       </ul>
 
       {/* Кнопки видно завжди, навіть коли місця гравців не вміщаються на екран. */}
-      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 cork px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
+      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 rounded-t-2xl bg-paper shadow-[0_-6px_18px_rgb(43_33_24/0.3)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
         <p aria-live="polite" className="text-center text-lg font-bold">
           {getHint(room, amHost)}
         </p>

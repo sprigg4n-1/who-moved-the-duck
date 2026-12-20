@@ -46,6 +46,7 @@ export const en: Texts = {
   },
   places: { apartment: 'Apartment', cafe: 'Café', museum: 'Museum', random: 'Random' },
   home: {
+    tagline: 'a case for 4–6 detectives',
     rules: 'Memorise the room in 15 seconds. Then put everything back.',
     create: 'Create a game',
     join: 'Join with a code',

@@ -44,7 +44,7 @@ export function ProfileForm({ takenAvatars = NO_AVATARS, onSubmit, onCancel }: P
           maxLength={NAME_MAX}
           autoComplete="nickname"
           autoFocus
-          className="h-12 rounded-xl border-2 border-ink/20 bg-white px-3 text-lg"
+          className="h-12 rounded-xl border-3 border-ink bg-white px-3 text-lg"
         />
       </label>
 

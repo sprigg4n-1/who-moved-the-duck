@@ -13,7 +13,7 @@ async function copy(text: string) {
   field.remove()
 }
 
-export function CopyLink({ look }: { look: 'main' | 'plain' }) {
+export function CopyLink({ look, className = '' }: { look: 'main' | 'plain'; className?: string }) {
   const [isCopied, setIsCopied] = useState(false)
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export function CopyLink({ look }: { look: 'main' | 'plain' }) {
   }, [isCopied])
 
   return (
-    <Button look={look} onClick={() => copy(location.href).then(() => setIsCopied(true))}>
+    <Button look={look} onClick={() => copy(location.href).then(() => setIsCopied(true))} className={className}>
       <span aria-live="polite">{isCopied ? texts.lobby.copied : texts.lobby.copyLink}</span>
     </Button>
   )

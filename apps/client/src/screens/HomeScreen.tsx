@@ -38,7 +38,7 @@ function CodeForm() {
           autoCapitalize="characters"
           autoComplete="off"
           autoFocus
-          className="h-12 w-40 rounded-xl border-2 border-ink/20 bg-white px-3 text-center text-lg font-bold placeholder:font-normal"
+          className="h-12 w-40 rounded-xl border-3 border-ink bg-white px-3 text-center text-lg font-bold placeholder:font-normal"
         />
         <Button type="submit" look="plain" disabled={code.length !== CODE_LENGTH}>
           {texts.home.enter}
@@ -61,7 +61,8 @@ export function HomeScreen() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
       <SettingsButton className="absolute top-4 right-4" />
-      <div className="short:col-start-2 short:pt-12">
+      {/* Назва - на аркуші, приклеєному скотчем до дошки. */}
+      <div className="paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2">
         <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
           <img
             src="/logo.svg"
@@ -73,7 +74,8 @@ export function HomeScreen() {
             {texts.title}
           </h1>
         </div>
-        <p className="mx-auto mt-2 max-w-sm text-lg leading-snug text-balance">{texts.home.rules}</p>
+        <p className="mt-1 font-hand text-2xl leading-none text-stamp short:text-xl">{texts.home.tagline}</p>
+        <p className="mx-auto mt-2 max-w-sm leading-snug text-balance short:hidden">{texts.home.rules}</p>
       </div>
       <HomeBoard className="min-h-48 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80" />
       <div className="flex flex-col items-center gap-3 short:col-start-2">
