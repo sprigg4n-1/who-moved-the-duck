@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react'
 
 const LOOK = {
-  main: 'bg-thread text-white',
-  plain: 'border-2 border-ink/20 bg-paper text-ink',
+  main: 'bg-thread text-paper shadow-[0_5px_0_var(--color-thread-dark)] enabled:active:translate-y-[5px]',
+  plain: 'border-3 border-ink bg-paper text-ink shadow-[0_4px_0_var(--color-ink)] enabled:active:translate-y-1',
 }
 
 type Props = ComponentProps<'button'> & {
@@ -14,7 +14,7 @@ export function Button({ look = 'main', className = '', ...props }: Props) {
   return (
     <button
       type="button"
-      className={`min-h-12 cursor-pointer rounded-xl px-6 text-lg font-bold shadow-[0_3px_0_rgb(43_33_24/0.3)] transition-[translate,box-shadow] duration-100 enabled:active:translate-y-[3px] enabled:active:shadow-none disabled:cursor-default disabled:opacity-50 ${LOOK[look]} ${className}`}
+      className={`min-h-12 cursor-pointer rounded-2xl px-6 text-lg font-extrabold transition-[translate,box-shadow] duration-100 enabled:active:shadow-none disabled:cursor-default disabled:opacity-50 ${LOOK[look]} ${className}`}
       {...props}
     />
   )

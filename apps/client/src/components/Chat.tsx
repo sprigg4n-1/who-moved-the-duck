@@ -33,7 +33,7 @@ export function ChatButton({ className = 'size-12' }: { className?: string }) {
       aria-label={label}
       title={t.title}
       onClick={open}
-      className={`relative flex shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-ink/20 bg-paper text-ink ${className}`}
+      className={`chunky relative flex shrink-0 cursor-pointer items-center justify-center rounded-xl ${className}`}
     >
       <BubbleIcon />
       {unread > 0 && (
@@ -178,7 +178,7 @@ export function ChatPanel() {
           aria-label={t.close}
           title={t.close}
           onClick={close}
-          className="flex size-10 cursor-pointer items-center justify-center rounded-lg border-2 border-ink/20 bg-white"
+          className="chunky flex size-10 cursor-pointer items-center justify-center rounded-lg"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
             <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />

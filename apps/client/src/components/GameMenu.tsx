@@ -44,7 +44,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
         aria-label={t.title}
         title={t.title}
         onClick={() => setIsOpen(true)}
-        className={`flex cursor-pointer items-center justify-center rounded-xl border-2 border-ink/20 bg-paper text-ink ${size}`}
+        className={`chunky flex cursor-pointer items-center justify-center rounded-xl ${size}`}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
           <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />

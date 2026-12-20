@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 
-const LOOK = { paper: 'max-w-sm bg-paper short:max-w-xl short:p-4', board: 'max-w-4xl border-4 border-paper cork short:py-2.5' }
+const LOOK = { paper: 'tape relative max-w-sm bg-paper shadow-[0_10px_22px_rgb(43_33_24/0.35)] short:max-w-xl short:p-4', board: 'max-w-4xl border-4 border-paper cork short:py-2.5' }
 
 type Props = {
   label: string
