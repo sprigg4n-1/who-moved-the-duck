@@ -1,16 +1,26 @@
 import { CELLS, COLS, ROWS, cellToWorld } from '@duck/shared'
 import { LOOKS } from './looks'
 import { usePlace } from './place'
+import { getFloorPattern } from './textures'
 
-const THICKNESS = 0.2
+const THICKNESS = 0.3
+/** Кругле сукно трохи ширше за кімнату по діагоналі. */
+const FELT_RADIUS = Math.hypot(COLS, ROWS) / 2 + 0.35
 
 export function Floor() {
-  const [light, dark] = LOOKS[usePlace().id].floor
+  const look = LOOKS[usePlace().id]
+  const [light, dark] = look.floor
+  const pattern = getFloorPattern(look.pattern)
   return (
     <group>
-      <mesh position={[0, -THICKNESS / 2 - 0.01, 0]}>
-        <boxGeometry args={[COLS, THICKNESS, ROWS]} />
-        <meshStandardMaterial color="#8a5a3c" />
+      {/* Плита, на якій стоїть кімната, і сукно столу детектива під нею. */}
+      <mesh position={[0, -THICKNESS / 2 - 0.01, 0]} receiveShadow>
+        <boxGeometry args={[COLS + 0.28, THICKNESS, ROWS + 0.28]} />
+        <meshStandardMaterial color={look.base} />
+      </mesh>
+      <mesh position={[0, -THICKNESS - 0.02, 0]} rotation-x={-Math.PI / 2} receiveShadow>
+        <circleGeometry args={[FELT_RADIUS, 48]} />
+        <meshStandardMaterial color="#2f5d50" />
       </mesh>
       {CELLS.map((cell) => {
         const { x, z } = cellToWorld(cell)
@@ -23,7 +33,7 @@ export function Floor() {
             receiveShadow
           >
             <planeGeometry args={[1, 1]} />
-            <meshStandardMaterial color={isLight ? light : dark} />
+            <meshStandardMaterial color={isLight ? light : dark} map={pattern} />
           </mesh>
         )
       })}

@@ -137,10 +137,12 @@ export function RoomCanvas({ placeId, children, ...view }: Props) {
           isClose={view.isClose ?? false}
         />
       )}
-      <ambientLight intensity={1.4} />
+      {/* Тепле світло, як від лампи над столом. */}
+      <ambientLight color="#fff1dc" intensity={1.3} />
       <directionalLight
+        color="#ffe6c4"
         position={[3, 8, 4]}
-        intensity={2}
+        intensity={2.1}
         castShadow={isHigh}
         shadow-mapSize={SHADOW_MAP}
         shadow-normalBias={0.03}
