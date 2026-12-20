@@ -18,7 +18,15 @@ export type Texts = {
   places: Record<PlaceChoice, string>
   home: {
     tagline: string
+    play: string
+    choose: string
+    friends: string
+    friendsNote: string
     solo: string
+    soloNote: string
+    soloBest: (score: number) => string
+    soloStart: string
+    back: string
     rules: string
     create: string
     join: string
@@ -313,7 +321,15 @@ export const uk: Texts = {
   places: { apartment: 'Квартира', cafe: 'Кафе', museum: 'Музей', random: 'Випадкове' },
   home: {
     tagline: 'справа для 4–6 детективів',
-    solo: 'Грати самому',
+    play: 'Грати',
+    choose: 'Як граємо?',
+    friends: 'З друзями',
+    friendsNote: '4–6 гравців',
+    solo: 'Самому',
+    soloNote: 'проти злодія-бота',
+    soloBest: (score) => `рекорд: ${score}`,
+    soloStart: 'Почати',
+    back: 'Назад',
     rules: 'Запам’ятай кімнату за 15 секунд. Потім постав усе, як було.',
     create: 'Створити гру',
     join: 'Увійти за кодом',

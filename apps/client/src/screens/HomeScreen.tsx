@@ -1,13 +1,17 @@
 import { CODE_LENGTH } from '@duck/shared'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
+import { Avatar } from '../avatars/Avatar'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
+import { Magnifier } from '../components/Magnifier'
+import { Photo } from '../components/Photo'
 import { SettingsButton } from '../components/Settings'
 import { ProfileForm } from '../components/ProfileForm'
 import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { type RoomProblem, useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
+import { useSolo } from '../stores/solo'
 import { HomeBoard } from './HomeBoard'
 
 function CodeForm() {
@@ -53,17 +57,44 @@ function CodeForm() {
   )
 }
 
+type CardProps = { index: number; picture: ReactNode; title: string; note: string; children: ReactNode }
+
+/** Режим гри на приколотому фото. */
+function ModeCard({ index, picture, title, note, children }: CardProps) {
+  return (
+    <Photo index={index} className="flex w-40 flex-col items-center gap-0.5 p-2 pb-3 text-ink sm:w-52 short:w-38 short:pb-2">
+      <span className="felt flex h-24 w-full items-center justify-center rounded-sm sm:h-32 short:h-16">{picture}</span>
+      <span className="mt-1 font-hand text-3xl leading-none font-bold short:text-2xl">{title}</span>
+      <span className="mb-2 text-sm opacity-75 short:mb-1">{note}</span>
+      {children}
+    </Photo>
+  )
+}
+
 export function HomeScreen() {
   const createRoom = useRoom((state) => state.createRoom)
   const goSolo = useRoute((state) => state.goSolo)
+  const best = useSolo((state) => state.best)
+  const [isChoosing, setIsChoosing] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [isEnteringCode, setIsEnteringCode] = useState(false)
+  const t = texts.home
+
+  const back = () => {
+    setIsChoosing(false)
+    setIsEnteringCode(false)
+  }
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
       <SettingsButton className="absolute top-4 right-4" />
-      {/* Назва - на аркуші, приклеєному скотчем до дошки. */}
-      <div className="paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2">
+      {isChoosing && (
+        <Button look="plain" onClick={back} className="absolute top-4 left-4 z-10 min-h-11! px-4! text-base!">
+          ‹ {t.back}
+        </Button>
+      )}
+      {/* Назва - на аркуші, приклеєному скотчем до дошки. Під час вибору на низькому екрані її місце займають картки. */}
+      <div className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 ${isChoosing ? 'short:hidden' : ''}`}>
         <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
           <img
             src="/logo.svg"
@@ -75,28 +106,67 @@ export function HomeScreen() {
             {texts.title}
           </h1>
         </div>
-        <p className="mt-1 font-hand text-2xl leading-none text-stamp short:text-xl">{texts.home.tagline}</p>
-        <p className="mx-auto mt-2 max-w-sm leading-snug text-balance short:hidden">{texts.home.rules}</p>
+        <p className="mt-1 font-hand text-2xl leading-none text-stamp short:text-xl">{t.tagline}</p>
+        <p className={`mx-auto mt-2 max-w-sm leading-snug text-balance short:hidden ${isChoosing ? 'hidden' : ''}`}>{t.rules}</p>
       </div>
-      <HomeBoard className="min-h-32 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80" />
-      <div className="flex flex-col items-center gap-3 short:col-start-2">
-        <Button onClick={() => setIsCreating(true)} className="w-full max-w-72">
-          {texts.home.create}
-        </Button>
-        <div className="flex flex-wrap items-start justify-center gap-3">
-          {isEnteringCode ? (
-            <CodeForm />
-          ) : (
-            <Button look="plain" onClick={() => setIsEnteringCode(true)} className="px-4!">
-              {texts.home.join}
-            </Button>
-          )}
-          <Button look="plain" onClick={goSolo} className="px-4!">
-            {texts.home.solo}
+      {/* На телефоні під час вибору картки стають на місце кімнати. */}
+      <HomeBoard
+        className={`min-h-32 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80 ${isChoosing ? 'hidden short:block' : ''}`}
+      />
+      {isChoosing ? (
+        <section aria-label={t.choose} className="flex flex-col items-center gap-4 short:col-start-2 short:row-span-2 short:row-start-1 short:gap-2">
+          <h2 className="font-hand text-3xl leading-none font-bold short:text-2xl">{t.choose}</h2>
+          <div className="flex items-start justify-center gap-3 sm:gap-5 short:gap-2">
+            <ModeCard
+              index={0}
+              title={t.friends}
+              note={t.friendsNote}
+              picture={
+                <span className="flex">
+                  {(['bear', 'cat', 'rabbit'] as const).map((id) => (
+                    <Avatar key={id} id={id} className="-mx-1.5 size-12 short:size-9" />
+                  ))}
+                </span>
+              }
+            >
+              <Button onClick={() => setIsCreating(true)} className="w-full px-2! text-base! short:min-h-10!">
+                {t.create}
+              </Button>
+            </ModeCard>
+            <ModeCard
+              index={1}
+              title={t.solo}
+              note={best > 0 ? t.soloBest(best) : t.soloNote}
+              picture={
+                <span className="flex items-end">
+                  <Avatar id="owl" className="size-14 short:size-10" />
+                  <Magnifier isDecorative className="-ml-2 size-8 text-paper short:size-6" />
+                </span>
+              }
+            >
+              <Button onClick={goSolo} className="w-full px-2! text-base! short:min-h-10!">
+                {t.soloStart}
+              </Button>
+            </ModeCard>
+          </div>
+          <div className="flex flex-wrap items-start justify-center gap-3">
+            {isEnteringCode ? (
+              <CodeForm />
+            ) : (
+              <Button look="plain" onClick={() => setIsEnteringCode(true)} className="px-4! short:min-h-10!">
+                {t.join}
+              </Button>
+            )}
+          </div>
+        </section>
+      ) : (
+        <div className="flex w-full flex-col items-center gap-3 short:col-start-2">
+          <Button onClick={() => setIsChoosing(true)} className="min-h-16! w-full max-w-80 font-display text-2xl! tracking-wide short:min-h-14!">
+            {t.play}
           </Button>
           <RulesButton className="px-4!" />
         </div>
-      </div>
+      )}
       {isCreating && (
         <Dialog label={texts.profile.title} onCancel={() => setIsCreating(false)}>
           <ProfileForm onSubmit={createRoom} onCancel={() => setIsCreating(false)} />
