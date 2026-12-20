@@ -11,7 +11,7 @@ type Props = {
   look?: 'plain' | 'board'
 }
 
-export function Timer({ endsAt, look = 'plain' }: Props) {
+export function Timer({ endsAt, look = 'board' }: Props) {
   const [seconds, setSeconds] = useState(() => secondsUntil(endsAt))
 
   useEffect(() => {
@@ -24,14 +24,14 @@ export function Timer({ endsAt, look = 'plain' }: Props) {
   const isUrgent = seconds <= URGENT_SECONDS
   const lookClass =
     look === 'board'
-      ? `rounded-xl border-4 border-ink px-4 py-1 shadow-[0_3px_0_var(--color-ink)] short:py-0 ${
+      ? `inline-block rounded-xl border-3 border-ink px-2 py-0.5 font-display text-base tracking-wider sm:px-3 sm:text-xl shadow-[0_3px_0_var(--color-ink),inset_0_2px_6px_rgb(0_0_0/0.5)] short:py-0 ${
           isUrgent
             ? 'bg-thread text-paper shadow-[0_0_18px_var(--color-thread)] motion-safe:animate-pulse'
             : 'bg-night text-sticker'
         }`
       : ''
   return (
-    <span role="timer" className={`text-2xl font-bold tabular-nums ${lookClass}`}>
+    <span role="timer" className={`font-bold tabular-nums ${look === 'plain' ? 'text-2xl' : ''} ${lookClass}`}>
       {minutes}:{rest}
     </span>
   )

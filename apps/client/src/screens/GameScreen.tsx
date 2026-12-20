@@ -1,6 +1,7 @@
 import type { RoomState, RoundState } from '@duck/shared'
 import { Button } from '../components/Button'
 import { GameMenu } from '../components/GameMenu'
+import { Interlude } from '../components/Interlude'
 import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { useRound } from '../stores/round'
@@ -37,6 +38,10 @@ export function GameScreen(props: Props) {
     <>
       <Phase {...props} />
       {getMenu(round, endsAt)}
+      {/* Погляд без заставки: вона з'їла б його секунди. */}
+      {(round?.phase === 'dark' || round?.phase === 'rebuild' || round?.phase === 'vote') && (
+        <Interlude key={round.phase} phase={round.phase} />
+      )}
     </>
   )
 }

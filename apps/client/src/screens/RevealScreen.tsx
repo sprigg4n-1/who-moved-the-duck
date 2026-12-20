@@ -208,7 +208,11 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
         </Picture>
       </div>
       <footer className="flex min-h-64 flex-col items-center justify-end gap-3 px-3 pb-4 short:min-h-0 short:w-80 short:justify-center short:gap-1.5 short:py-1">
-        <div aria-live="polite">
+        {/* Наприкінці підсумок - аркуш справи з печаткою. */}
+        <div
+          aria-live="polite"
+          className={isOver ? 'paper tape relative -rotate-1 px-4 pt-3 pb-2 text-ink short:px-3 short:pt-2 short:pb-1' : ''}
+        >
           {isOver && (
             <p className="mb-2 short:mb-1">
               <Stamp className="-rotate-3 border-4 bg-paper px-4 py-1 font-display text-xl text-balance sm:text-3xl short:px-3 short:py-0.5 short:text-base">
@@ -217,7 +221,7 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
             </p>
           )}
           {hasTabs && winner && (
-            <p className="font-bold text-sticker">
+            <p className="font-hand text-2xl leading-none font-bold text-stamp short:text-xl">
               {round.isCaught
                 ? texts.reveal.total(total.correct, total.possible)
                 : texts.reveal.totalOf(total.correct, total.possible, total.needed)}
@@ -227,18 +231,18 @@ export function RevealScreen({ room, myId, round }: { room: RoomState; myId: str
             <p className="text-lg font-bold text-sticker">{texts.reveal.round(shown + 1)}</p>
           )}
           {!hasTabs && (
-            <p className="text-xl tabular-nums">
+            <p className={`text-xl tabular-nums ${isOver ? 'font-hand text-2xl leading-none font-bold text-stamp' : ''}`}>
               {texts.reveal.correct(count, Object.keys(actual).length)}
+            </p>
+          )}
+          {isOver && <p className="mt-1 text-sm">{describeTrick(trick, PLACES[placeId])}</p>}
+          {isOver && shownChecks.length > 0 && (
+            <p className="text-sm text-stamp">
+              {texts.detective.revealed(shownChecks.flatMap(describeCheck).join(', '))}
             </p>
           )}
         </div>
         {hasTabs && <RoundTabs rounds={rounds} selected={shown} onSelect={setSelected} />}
-        {isOver && <p className="-mt-2 short:-mt-1 short:text-sm">{describeTrick(trick, PLACES[placeId])}</p>}
-        {isOver && shownChecks.length > 0 && (
-          <p className="-mt-2 text-sm text-sticker short:-mt-1">
-            {texts.detective.revealed(shownChecks.flatMap(describeCheck).join(', '))}
-          </p>
-        )}
         {(kind === 'votes' || kind === 'unmask' || isOver) && (
           <Suspects
             players={players}

@@ -33,7 +33,7 @@ export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
                 {texts.reveal.thief}
               </Stamp>
             )}
-            <span className="max-w-full truncate font-bold short:leading-tight">{player.name}</span>
+            <span className="max-w-full truncate font-hand text-xl leading-tight font-bold short:text-lg short:leading-none">{player.name}</span>
             <span className="flex h-6 items-center short:h-5" aria-label={texts.reveal.votes(voters.length)}>
               {voters.map((voter) => (
                 <Avatar key={voter.id} id={voter.avatar} className="-mx-0.5 size-5" />

@@ -191,7 +191,9 @@ export type Texts = {
   }
   waiting: string
   leave: string
+  interlude: Record<'dark' | 'rebuild' | 'vote', { title: string; note: string }>
   rebuild: {
+    handNote: string
     done: (count: number, total: number) => string
     players: string
     sides: Record<Side, string>
@@ -534,7 +536,13 @@ export const uk: Texts = {
   },
   waiting: 'Раунд триває. Зайдеш у наступному',
   leave: 'Вийти',
+  interlude: {
+    dark: { title: 'Світло гасне', note: 'Злодій у кімнаті. Решта - позначте, що запам’ятали' },
+    rebuild: { title: 'Відновіть кімнату', note: 'як було до темряви' },
+    vote: { title: 'Хто злодій?', note: 'час голосувати' },
+  },
   rebuild: {
+    handNote: 'як було до темряви!',
     done: (count, total) => `Готово ${count}/${total}`,
     players: 'Гравці',
     sides: { north: 'Пн', east: 'Сх', south: 'Пд', west: 'Зх' },

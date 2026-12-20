@@ -280,7 +280,13 @@ export const en: Texts = {
   },
   waiting: 'A round is on. You will join the next one',
   leave: 'Leave',
+  interlude: {
+    dark: { title: 'Lights out', note: 'The thief is in the room. Everyone else, mark what you remember' },
+    rebuild: { title: 'Rebuild the room', note: 'as it was before the dark' },
+    vote: { title: 'Who is the thief?', note: 'time to vote' },
+  },
   rebuild: {
+    handNote: 'as it was before the dark!',
     done: (count, total) => `Done ${count}/${total}`,
     players: 'Players',
     sides: { north: 'N', east: 'E', south: 'S', west: 'W' },

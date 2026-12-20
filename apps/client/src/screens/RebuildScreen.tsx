@@ -43,19 +43,24 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
             look={amDone ? 'plain' : 'main'}
             aria-pressed={amDone}
             onClick={() => setDone(!amDone)}
+            className="max-sm:px-3! max-sm:text-base"
           >
             {texts.rebuild.done(doneCount, active.length)}
           </Button>
           <MenuGap />
         </div>
       </header>
-      <div className="min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1">
         <RoomCanvas placeId={round.placeId} side={round.side}>
           <BuildScene />
         </RoomCanvas>
+        {/* Рукописна примітка на дошці: відновлюють кімнату до темряви, а не після. */}
+        <p aria-hidden="true" className="pointer-events-none absolute top-1 left-3 -rotate-3 font-hand text-2xl text-paper drop-shadow-[0_1px_1px_rgb(43_33_24/0.6)] short:text-xl">
+          {texts.rebuild.handNote}
+        </p>
       </div>
       {round.desk ? (
-        <section aria-label={texts.detective.cardsTitle} className="max-h-[50%] overflow-y-auto bg-paper px-3 pt-2 pb-[env(safe-area-inset-bottom)] short:max-h-[55%] short:p-2">
+        <section aria-label={texts.detective.cardsTitle} className="drawer max-h-[50%] overflow-y-auto px-3 pt-3 pb-[env(safe-area-inset-bottom)] short:max-h-[55%] short:p-2">
           <p className="mb-1 font-bold">{texts.detective.rebuildNote}</p>
           <CheckPanel desk={round.desk} items={round.items} />
         </section>

@@ -41,6 +41,8 @@ function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
   )
   const body = useRef<Group>(null)
   const speed = useRef(0)
+  /** Наскільки предмет сплющився від удару об підлогу: 1 - щойно впав, 0 - стоїть рівно. */
+  const squash = useRef(0)
 
   useLayoutEffect(() => {
     if (!body.current) return
@@ -61,11 +63,20 @@ function PlacedItem({ id, cell, holderColor, isTaken, onSelect }: Props) {
       if (Math.abs(gap) < 0.002) return
       position.y += gap * Math.min(1, step * 14)
     } else {
-      if (position.y === 0 && speed.current === 0) return
+      if (squash.current > 0) {
+        squash.current = Math.max(0, squash.current - step * 6)
+        body.current.scale.set(1 + 0.1 * squash.current, 1 - 0.2 * squash.current, 1 + 0.1 * squash.current)
+      }
+      if (position.y === 0 && speed.current === 0) {
+        if (squash.current > 0) invalidate()
+        return
+      }
       speed.current -= GRAVITY * step
       position.y += speed.current * step
       if (position.y <= 0) {
         position.y = 0
+        // Пружинка від удару: сильніший удар - більше сплющення.
+        if (!prefersLessMotion()) squash.current = Math.min(1, -speed.current / 4)
         const rebound = -speed.current * BOUNCE
         speed.current = rebound > MIN_SPEED ? rebound : 0
       }

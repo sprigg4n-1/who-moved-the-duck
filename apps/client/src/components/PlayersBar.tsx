@@ -18,7 +18,7 @@ export function PlayersBar({ room, players, done }: Props) {
           <li
             key={player.id}
             style={{ borderColor: AVATAR_COLOR[player.avatar] }}
-            className={`flex items-center gap-1 rounded-full border-3 bg-paper pr-2 ${isOnline(player.id) ? '' : 'opacity-50'}`}
+            className={`flex items-center gap-1 rounded-full border-3 bg-paper pr-2 shadow-[0_2px_0_rgb(43_33_24/0.3)] ${isOnline(player.id) ? '' : 'opacity-50'}`}
           >
             <Avatar id={player.avatar} className="size-8" />
             <span className="max-sm:sr-only short:sr-only">{player.name}</span>

@@ -82,7 +82,7 @@ export function VoteScreen({ room, myId, round, endsAt }: Props) {
             {texts.vote.voted(round.voted.length, round.players.filter((p) => !p.hasLeft).length)}
           </p>
         </div>
-        <Timer endsAt={endsAt} look="board" />
+        <Timer endsAt={endsAt} />
         <span className="justify-self-end">
           <MenuGap />
         </span>
