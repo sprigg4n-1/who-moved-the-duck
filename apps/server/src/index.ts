@@ -4,6 +4,7 @@ import { Server } from 'socket.io'
 import { config } from './config.ts'
 import { formatReport } from './game/report.ts'
 import { type GameServer, registerRooms } from './rooms/handlers.ts'
+import { formatSoloReport } from './solo/SoloRunner.ts'
 import { createSite } from './site.ts'
 
 const SEAT_HOLD_MS = 60_000
@@ -20,6 +21,7 @@ registerRooms(io, {
   seatHoldMs: SEAT_HOLD_MS,
   version: config.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local',
   onGameEnd: (report) => console.log(formatReport(report)),
+  onSoloEnd: (report) => console.log(formatSoloReport(report)),
   timing: {
     roleMs: 6_000,
     secondMs: 1_000,

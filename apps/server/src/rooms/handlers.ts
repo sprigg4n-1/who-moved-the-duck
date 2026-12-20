@@ -8,6 +8,7 @@ import type {
 import type { Server, Socket } from 'socket.io'
 import { GameRunner, type GameTiming } from '../game/GameRunner.ts'
 import type { GameReport } from '../game/report.ts'
+import { type SoloReport, SoloRunner } from '../solo/SoloRunner.ts'
 import { createCode } from './code.ts'
 import { type Member, Room } from './Room.ts'
 import {
@@ -28,7 +29,7 @@ import {
   VoteSchema,
 } from './schemas.ts'
 
-type SocketData = { seat?: { room: Room; playerId: string } }
+type SocketData = { seat?: { room: Room; playerId: string }; solo?: SoloRunner }
 type NoEvents = Record<string, never>
 
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, NoEvents, SocketData>
@@ -41,9 +42,16 @@ type Options = {
   timing: GameTiming
   /** Підсумок кожної гри для балансу. */
   onGameEnd?: (report: GameReport) => void
+  /** Підсумок кожної гри самому. */
+  onSoloEnd?: (report: SoloReport) => void
   /** Версія гри в підсумку: коміт або local. */
   version?: string
 }
+
+/** Темрява в соло: злодій «думає», а гравець встигає позначити, що запам'ятав. */
+const SOLO_DARK_SECONDS = 3
+const SOLO_AGAIN_SECONDS = 5
+const SOLO_REBUILD_SECONDS = 120
 
 /** Якщо в раунді лишилося менше гравців, грати вже нема з ким. */
 const MIN_TO_CONTINUE = 3
@@ -55,7 +63,10 @@ function safe<T>(reply: (result: Result<T>) => void): (result: Result<T>) => voi
   return typeof reply === 'function' ? reply : () => {}
 }
 
-export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, onGameEnd, version }: Options): void {
+export function registerRooms(
+  io: GameServer,
+  { minPlayers, seatHoldMs, timing, onGameEnd, onSoloEnd, version }: Options,
+): void {
   const rooms = new Map<string, Room>()
   const games = new Map<Room, GameRunner>()
   const connections = new Map<string, GameSocket>()
@@ -131,7 +142,20 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
     if (seat) removePlayer(seat.room, seat.playerId)
   }
 
+  const soloTiming = {
+    secondMs: timing.secondMs,
+    darkMs: SOLO_DARK_SECONDS * timing.secondMs,
+    againMs: SOLO_AGAIN_SECONDS * timing.secondMs,
+    rebuildMs: SOLO_REBUILD_SECONDS * timing.secondMs,
+  }
+
+  const leaveSolo = (socket: GameSocket) => {
+    socket.data.solo?.abandon()
+    socket.data.solo = undefined
+  }
+
   const takeSeat = (socket: GameSocket, room: Room, member: Member): Result<Seat> => {
+    leaveSolo(socket)
     const previous = connections.get(member.id)
     if (previous && previous !== socket) {
       detach(previous, room)
@@ -239,7 +263,8 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
     })
 
     socket.on('round:open-wardrobe', () => {
-      const { seat } = socket.data
+      const { seat, solo } = socket.data
+      if (solo) return solo.openWardrobe()
       if (seat && games.get(seat.room)?.openWardrobe(seat.playerId)) {
         sendRound(seat.room, seat.playerId)
       }
@@ -264,23 +289,27 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
     socket.on('round:hold', (data) => {
       const { seat } = socket.data
       const request = HoldSchema.safeParse(data)
+      if (socket.data.solo && request.success) return socket.data.solo.hold(request.data.item)
       if (seat && request.success) games.get(seat.room)?.hold(seat.playerId, request.data.item)
     })
 
     socket.on('round:place', (data) => {
       const { seat } = socket.data
       const request = PlaceSchema.safeParse(data)
+      if (socket.data.solo && request.success) return socket.data.solo.place(request.data.cell)
       if (seat && request.success) games.get(seat.room)?.place(seat.playerId, request.data.cell)
     })
 
     socket.on('round:remove', () => {
-      const { seat } = socket.data
+      const { seat, solo } = socket.data
+      if (solo) return solo.remove()
       if (seat) games.get(seat.room)?.remove(seat.playerId)
     })
 
     socket.on('round:done', (data) => {
       const { seat } = socket.data
       const request = DoneSchema.safeParse(data)
+      if (socket.data.solo && request.success) return request.data.isDone ? socket.data.solo.finish() : undefined
       if (!seat || !request.success) return
       const { room, playerId } = seat
       games.get(room)?.setDone(playerId, request.data.isDone, room.onlineIds)
@@ -319,7 +348,25 @@ export function registerRooms(io: GameServer, { minPlayers, seatHoldMs, timing, 
 
     socket.on('room:leave', () => leaveCurrentRoom(socket))
 
+    socket.on('solo:start', () => {
+      leaveCurrentRoom(socket)
+      leaveSolo(socket)
+      const solo: SoloRunner = new SoloRunner(
+        soloTiming,
+        () => socket.emit('solo:state', solo.view()),
+        onSoloEnd,
+        version,
+      )
+      socket.data.solo = solo
+      socket.emit('solo:state', solo.view())
+    })
+
+    socket.on('solo:next', () => socket.data.solo?.next())
+
+    socket.on('solo:leave', () => leaveSolo(socket))
+
     socket.on('disconnect', () => {
+      leaveSolo(socket)
       const { seat } = socket.data
       if (!seat) return
       const { room, playerId } = seat

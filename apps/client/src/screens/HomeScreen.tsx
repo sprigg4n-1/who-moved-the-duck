@@ -55,6 +55,7 @@ function CodeForm() {
 
 export function HomeScreen() {
   const createRoom = useRoom((state) => state.createRoom)
+  const goSolo = useRoute((state) => state.goSolo)
   const [isCreating, setIsCreating] = useState(false)
   const [isEnteringCode, setIsEnteringCode] = useState(false)
 
@@ -77,7 +78,7 @@ export function HomeScreen() {
         <p className="mt-1 font-hand text-2xl leading-none text-stamp short:text-xl">{texts.home.tagline}</p>
         <p className="mx-auto mt-2 max-w-sm leading-snug text-balance short:hidden">{texts.home.rules}</p>
       </div>
-      <HomeBoard className="min-h-48 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80" />
+      <HomeBoard className="min-h-32 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80" />
       <div className="flex flex-col items-center gap-3 short:col-start-2">
         <Button onClick={() => setIsCreating(true)} className="w-full max-w-72">
           {texts.home.create}
@@ -90,6 +91,9 @@ export function HomeScreen() {
               {texts.home.join}
             </Button>
           )}
+          <Button look="plain" onClick={goSolo} className="px-4!">
+            {texts.home.solo}
+          </Button>
           <RulesButton className="px-4!" />
         </div>
       </div>

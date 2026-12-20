@@ -2,13 +2,11 @@ import {
   ITEM_IDS,
   type ItemId,
   type PastRound,
-  type Place,
   PLACES,
   type RoomState,
   type RoundState,
-  type Trick,
 } from '@duck/shared'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { play } from '../audio/player'
 import { Button } from '../components/Button'
 import { describeCheck } from '../components/describeCheck'
@@ -20,6 +18,8 @@ import { useRoom } from '../stores/room'
 import { useRound } from '../stores/round'
 import { useRoute } from '../stores/route'
 import { Suspects } from './Suspects'
+import { Picture } from '../components/Picture'
+import { describeTrick } from '../components/describeTrick'
 
 const STEP_TIME = 1300
 /** Предмети перевіряємо швидше: раундів може бути три. */
@@ -27,19 +27,6 @@ const CHECK_TIME = 700
 
 /** На телефоні три кнопки мають стати в один рядок. */
 const COMPACT = 'max-sm:px-3! max-sm:text-base! short:px-3! short:min-h-10! short:text-base!'
-
-type PictureProps = { label: string; isShown: boolean; captionClass?: string; children: ReactNode }
-
-function Picture({ label, isShown, captionClass = '', children }: PictureProps) {
-  return (
-    <figure
-      className={`flex min-h-0 min-w-0 flex-1 flex-col transition-opacity duration-700 ${isShown ? '' : 'opacity-0'}`}
-    >
-      <figcaption className={`pt-2 text-lg ${captionClass}`}>{label}</figcaption>
-      <div className="min-h-0 flex-1">{children}</div>
-    </figure>
-  )
-}
 
 function Actions({ room, isHost }: { room: RoomState; isHost: boolean }) {
   const { start, returnToLobby } = useRoom()
@@ -73,27 +60,6 @@ function getTitle({ winner, isCaught }: Reveal): string {
   if (winner === null) return texts.reveal.thiefLeft
   if (isCaught) return texts.reveal.teamWins
   return winner === 'team' ? texts.reveal.roomsRestored : texts.reveal.thiefWins
-}
-
-function describeTrick(trick: Trick | null, { cabinet }: Place): string {
-  const t = texts.reveal
-  if (!trick) return t.untouched
-  switch (trick.kind) {
-    case 'bluff':
-      return t.bluffed
-    case 'print':
-      return t.framed
-    case 'swap':
-      return t.swapped(texts.items[trick.items[0]], texts.items[trick.items[1]])
-    case 'change': {
-      const name = texts.items[trick.item]
-      if (!trick.from) return t.added(name)
-      if (!trick.to) return t.taken(name)
-      const isHidden = trick.to.shelf !== undefined && trick.from.shelf === undefined
-      if (!isHidden) return t.moved(name)
-      return cabinet.hasDoors ? t.hidden(name) : t.shelved(name)
-    }
-  }
 }
 
 type Step = {

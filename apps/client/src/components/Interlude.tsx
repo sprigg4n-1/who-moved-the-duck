@@ -16,8 +16,9 @@ function Lamp() {
  * Коротка заставка на початку фази. Не заважає грі: на неї не можна натиснути,
  * а час фази однаково рахує сервер. Ставимо з key={phase}, тоді вона програється раз.
  */
-export function Interlude({ phase }: { phase: Phase }) {
-  const { title, note } = texts.interlude[phase]
+export function Interlude({ phase, note: ownNote }: { phase: Phase; note?: string }) {
+  const { title } = texts.interlude[phase]
+  const note = ownNote ?? texts.interlude[phase].note
   const isDark = phase === 'dark'
   return (
     <div

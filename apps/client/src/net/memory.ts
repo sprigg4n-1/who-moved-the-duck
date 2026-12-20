@@ -4,6 +4,7 @@ const PROFILE_KEY = 'duck:profile'
 const LANGUAGE_KEY = 'duck:language'
 const VOLUME_KEY = 'duck:volume'
 const SETTINGS_KEY = 'duck:settings'
+const SOLO_BEST_KEY = 'duck:solo-best'
 const tokenKey = (code: string) => `duck:token:${code}`
 
 /** Ім'я й аватар пам'ятає браузер, щоб не вводити їх щоразу. */
@@ -63,6 +64,20 @@ export function saveSettings(settings: object) {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   } catch {
     // Сховище заборонене: налаштування діють до перезавантаження.
+  }
+}
+
+/** Найкращий рахунок у грі самому. Його знає лише цей браузер. */
+export function loadSoloBest(): number {
+  const best = Number(loadSetting(SOLO_BEST_KEY))
+  return Number.isInteger(best) && best > 0 ? best : 0
+}
+
+export function saveSoloBest(score: number) {
+  try {
+    localStorage.setItem(SOLO_BEST_KEY, String(score))
+  } catch {
+    // Сховище заборонене: рекорд діє до перезавантаження.
   }
 }
 

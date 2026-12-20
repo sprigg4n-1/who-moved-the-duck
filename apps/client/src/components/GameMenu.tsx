@@ -20,11 +20,15 @@ type Props = {
   className?: string
   /** Розмір кожної кнопки. */
   size?: string
+  /** У грі самому чату немає. */
+  hasChat?: boolean
+  /** Що втратить гравець, якщо вийде. */
+  leaveWarning?: string
 }
 
 /** Меню під час гри. Гру воно не зупиняє, тому таймер видно і в ньому. */
 /** Меню під час гри, а поруч чат. */
-export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12' }: Props) {
+export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12', hasChat = true, leaveWarning }: Props) {
   const goHome = useRoute((state) => state.goHome)
   const [isOpen, setIsOpen] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
@@ -38,7 +42,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
   return (
     <>
       <div className={`fixed z-10 flex gap-2 ${className}`}>
-      <ChatButton className={size} />
+      {hasChat && <ChatButton className={size} />}
       <button
         type="button"
         aria-label={t.title}
@@ -61,7 +65,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
           </header>
           {isLeaving ? (
             <>
-              <p className="mb-4">{t.leaveWarning}</p>
+              <p className="mb-4">{leaveWarning ?? t.leaveWarning}</p>
               <div className="flex gap-2">
                 <Button look="plain" onClick={goHome} className="flex-1">
                   {texts.leave}

@@ -60,6 +60,15 @@ function Suspects() {
   )
 }
 
+/** Серця гри самому. */
+function Hearts() {
+  return (
+    <span aria-hidden="true" className="text-2xl tracking-wider text-thread">
+      ♥♥<span className="opacity-35">♥</span>
+    </span>
+  )
+}
+
 function Card({ isDark = false, picture, text }: { isDark?: boolean; picture: ReactNode; text: string }) {
   return (
     <li className="flex items-center gap-3">
@@ -78,7 +87,7 @@ export function RulesButton({ className }: { className?: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const rules = useRoom(({ view }) => (view.kind === 'inside' ? view.room.rules : DEFAULT_RULES))
   const close = () => setIsOpen(false)
-  const { title, look, thief, rebuild, vote, detective, close: closeLabel } = texts.rules
+  const { title, look, thief, rebuild, vote, detective, solo, close: closeLabel } = texts.rules
 
   return (
     <>
@@ -97,6 +106,7 @@ export function RulesButton({ className }: { className?: string }) {
             <Card picture={<MarkedDuck />} text={rebuild} />
             <Card picture={<Suspects />} text={vote(rules.correctToWin, ROUNDS * MAX_PLACED)} />
             <Card picture={<Magnifier isDecorative className="size-12 text-ink" />} text={detective} />
+            <Card picture={<Hearts />} text={solo} />
           </ol>
           <Button onClick={close} className="mt-5 w-full">
             {closeLabel}

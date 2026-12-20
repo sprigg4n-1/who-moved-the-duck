@@ -1,4 +1,5 @@
 import { PLACES, type RoundState } from '@duck/shared'
+import type { ReactNode } from 'react'
 import { Flash } from '../components/Flash'
 import { Timer } from '../components/Timer'
 import { DeskBoard } from '../components/Detective'
@@ -8,9 +9,14 @@ import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene } from '../room/StillScene'
 import { useRound } from '../stores/round'
 
-type Props = { round: Extract<RoundState, { phase: 'look' }>; endsAt: number }
+type Props = {
+  round: Extract<RoundState, { phase: 'look' }>
+  endsAt: number
+  /** Гра самому: кімнату видно з усіх боків, а замість боку - рівень і серця. */
+  solo?: ReactNode
+}
 
-export function LookScreen({ round, endsAt }: Props) {
+export function LookScreen({ round, endsAt, solo }: Props) {
   const { placeId, visible, side, isAgain, footprint, desk } = round
   const openWardrobe = useRound((state) => state.openWardrobe)
   return (
@@ -23,7 +29,7 @@ export function LookScreen({ round, endsAt }: Props) {
         <DeskBoard desk={desk} note={isAgain ? texts.detective.againNote : texts.detective.lookNote} />
       ) : (
         <div className="min-h-0 flex-1">
-          <RoomCanvas placeId={placeId} side={side} onlyOwnSide isFacingSide>
+          <RoomCanvas placeId={placeId} side={side} onlyOwnSide={!solo} isFacingSide>
             <StillScene placement={visible} onWardrobeOpen={openWardrobe} />
             {footprint && <FloorPrint footprint={footprint} isNew />}
           </RoomCanvas>
@@ -34,8 +40,8 @@ export function LookScreen({ round, endsAt }: Props) {
           <p className="font-bold text-sticker">{texts.look.footprint(texts.prints[footprint.print])}</p>
         )}
         {isAgain && !desk && <p className="text-balance">{texts.look.changed}</p>}
-        {!isAgain && !desk && side !== 'north' && PLACES[placeId].cabinet.hasDoors && <p>{texts.look.wardrobe}</p>}
-        <p className="text-lg font-bold">{desk ? texts.detective.you : texts.look.side(side)}</p>
+        {!isAgain && !desk && (solo || side !== 'north') && PLACES[placeId].cabinet.hasDoors && <p>{texts.look.wardrobe}</p>}
+        {solo ?? <p className="text-lg font-bold">{desk ? texts.detective.you : texts.look.side(side)}</p>}
       </footer>
     </main>
   )

@@ -15,11 +15,13 @@ import {
   type RoundState,
   type Seat,
   type ServerToClientEvents,
+  type SoloState,
 } from '@duck/shared'
 import { Server } from 'socket.io'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GameReport } from '../game/report.ts'
+import type { SoloReport } from '../solo/SoloRunner.ts'
 import { type GameServer, registerRooms } from './handlers.ts'
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>
@@ -40,6 +42,7 @@ let http: HttpServer
 let io: GameServer
 let clients: Client[] = []
 let reports: GameReport[] = []
+let soloReports: SoloReport[] = []
 
 beforeEach(async () => {
   http = createServer()
@@ -48,7 +51,10 @@ beforeEach(async () => {
   const mine: GameReport[] = []
   reports = mine
   const onGameEnd = (report: GameReport) => mine.push(report)
-  registerRooms(io, { minPlayers: 2, seatHoldMs: SEAT_HOLD_MS, timing: TIMING, onGameEnd, version: 'test' })
+  const solos: SoloReport[] = []
+  soloReports = solos
+  const onSoloEnd = (report: SoloReport) => solos.push(report)
+  registerRooms(io, { minPlayers: 2, seatHoldMs: SEAT_HOLD_MS, timing: TIMING, onGameEnd, onSoloEnd, version: 'test' })
   await new Promise<void>((resolve) => http.listen(0, resolve))
 })
 
@@ -611,5 +617,48 @@ describe('раунд', () => {
     expect(host.seen.round).toMatchObject({ isSkipped: false })
     host.socket.emit('round:skip')
     await vi.waitFor(() => expect(guest.seen.round).toMatchObject({ isSkipped: true }))
+  })
+})
+
+describe('соло', () => {
+  function startSolo() {
+    const client = createClient()
+    const states: SoloState[] = []
+    client.socket.on('solo:state', (state) => states.push(state))
+    client.socket.emit('solo:start')
+    const last = () => states.at(-1)
+    const until = (check: (state: SoloState | undefined) => boolean) =>
+      vi.waitFor(() => expect(check(last())).toBe(true), { timeout: 3000 })
+    return { ...client, states, last, until }
+  }
+
+  it('проходить раунд: погляд, відновлення, підсумок, новий рівень', async () => {
+    const solo = startSolo()
+    await solo.until((state) => state?.round?.phase === 'look')
+    expect(solo.last()).toMatchObject({ level: 1, lives: 3, score: 0, result: null })
+    await solo.until((state) => state?.round?.phase === 'rebuild')
+    solo.socket.emit('round:done', { isDone: true })
+    // Нічого не поставив - мінус серце, а справжню розстановку видно лише тепер.
+    await solo.until((state) => state?.result !== null)
+    expect(solo.last()).toMatchObject({ lives: 2, round: null, result: { isPassed: false } })
+    solo.socket.emit('solo:next')
+    await solo.until((state) => state?.level === 2 && state.round?.phase === 'look')
+  })
+
+  it('кімната соло нікому не заважає, а вихід записує підсумок без імен', async () => {
+    const solo = startSolo()
+    await solo.until((state) => state?.round?.phase === 'look')
+    const host = await createRoom()
+    expect(host.seat.room.players).toHaveLength(1)
+    solo.socket.emit('solo:leave')
+    await vi.waitFor(() => expect(soloReports).toMatchObject([{ ending: 'abandoned', version: 'test' }]))
+    expect(JSON.stringify(soloReports)).not.toMatch(/name|avatar|token/)
+  })
+
+  it('створити кімнату - значить покинути соло', async () => {
+    const solo = startSolo()
+    await solo.until((state) => state?.round?.phase === 'look')
+    unwrap(await solo.socket.emitWithAck('room:create', profile(0)))
+    await vi.waitFor(() => expect(soloReports).toHaveLength(1))
   })
 })

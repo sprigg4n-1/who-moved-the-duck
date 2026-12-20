@@ -33,7 +33,7 @@ const BLOCKERS = Object.fromEntries(
 ) as Record<PlaceId, Box[]>
 
 /** Радіус і висота предметів. Якщо міняєш модель у клієнті, онови й тут. */
-const SIZE: Record<ItemId, { radius: number; height: number }> = {
+export const ITEM_SIZE: Record<ItemId, { radius: number; height: number }> = {
   ball: { radius: 0.32, height: 0.61 },
   basket: { radius: 0.36, height: 0.66 },
   book: { radius: 0.46, height: 0.19 },
@@ -77,8 +77,8 @@ const SIZE: Record<ItemId, { radius: number; height: number }> = {
 
 /** Точки на циліндрі, у який вміщається предмет. */
 function samplePoints(item: ItemId, [x, y, z]: Vec3, scale: number): Vec3[] {
-  const radius = SIZE[item].radius * scale
-  const height = SIZE[item].height * scale
+  const radius = ITEM_SIZE[item].radius * scale
+  const height = ITEM_SIZE[item].height * scale
   return [0.05, 0.35, 0.65, 1].flatMap((part) =>
     Array.from({ length: 8 }, (_, i): Vec3 => {
       const angle = (i * Math.PI) / 4

@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import {
+  type Cell,
   CELLS,
   getShelfCells,
   isOnFurniture,
@@ -70,6 +71,29 @@ export function arrange(placeId: PlaceId, extraItems: number): Scene {
     ]
     placement = Object.fromEntries(pickRandom(place.items, MAX_PLACED).map((id, i) => [id, spots[i]]))
     if (isGoodRoom(place, placement)) break
+  }
+  return { placeId, placement, items: pickItems(place, placement, extraItems) }
+}
+
+/** Скільки предметів і чи бувають вони в шафі: це росте з рівнем соло. */
+export type SoloSceneSize = { items: number; shelves: boolean; extraItems: number }
+
+/**
+ * Розстановка для соло. Гравець бачить кімнату з усіх боків, тож правила боків
+ * тут ні до чого. Але кожен предмет мусить бути добре видно хоча б звідкись.
+ */
+export function arrangeSolo(placeId: PlaceId, { items: count, shelves, extraItems }: SoloSceneSize): Scene {
+  const place = PLACES[placeId]
+  const cells = CELLS.filter((cell) => spotAt(place, cell))
+  const isSeen = (item: ItemId, cell: Cell) =>
+    SIDES.some((side) => getVisibleShare(place, item, cell, side) >= WELL_SEEN)
+  let placement: Placement = {}
+  for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
+    const inWardrobe = shelves ? randomInt(MAX_IN_WARDROBE + 1) : 0
+    const spots = [...pickRandom(getShelfCells(place), inWardrobe), ...pickRandom(cells, count - inWardrobe)]
+    placement = Object.fromEntries(pickRandom(place.items, count).map((id, i) => [id, spots[i]]))
+    const entries = Object.entries(placement) as [ItemId, Cell][]
+    if (entries.every(([item, cell]) => isSeen(item, cell))) break
   }
   return { placeId, placement, items: pickItems(place, placement, extraItems) }
 }

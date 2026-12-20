@@ -3,6 +3,7 @@ import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { CheckRequest, RoundState, TrickRequest } from './round.ts'
 import type { Rules } from './rules.ts'
+import type { SoloState } from './solo.ts'
 import type { Cell, ItemId } from './types.ts'
 
 export type RoomError = 'not-found' | 'full' | 'avatar-taken' | 'invalid'
@@ -55,6 +56,11 @@ export type ClientToServerEvents = {
   'round:skip': () => void
   /** Повідомлення в чат кімнати. Сервер відкидає порожні, задовгі, зачасті й під час погляду. */
   'chat:send': (data: { text: string }) => void
+  /** Почати гру самому. Гравець виходить з кімнати, якщо був у ній. Під час раунду - ті самі round:*. */
+  'solo:start': () => void
+  /** Після підсумку раунду: наступний рівень. */
+  'solo:next': () => void
+  'solo:leave': () => void
 }
 
 export type ServerToClientEvents = {
@@ -66,4 +72,5 @@ export type ServerToClientEvents = {
   /** Останні повідомлення: щойно гравець сів у кімнату. */
   'chat:history': (messages: ChatMessage[]) => void
   'chat:message': (message: ChatMessage) => void
+  'solo:state': (solo: SoloState) => void
 }

@@ -8,6 +8,7 @@ import type {
   TrickRequest,
   CheckRequest,
 } from '@duck/shared'
+import { SOLO_PLAYER_ID } from '@duck/shared'
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { AVATAR_COLOR } from '../avatars/colors'
@@ -77,7 +78,8 @@ export const useMovedBy = () => useRound((state) => getRebuild(state)?.movedBy ?
 /** Предмет, який зараз тримаю я. */
 export function useMyItem(): ItemId | null {
   const heldBy = useHeldBy()
-  const myId = useMyId()
+  // Поза кімнатою відновлювати можна лише в грі самому.
+  const myId = useMyId() ?? SOLO_PLAYER_ID
   const entry = Object.entries(heldBy).find(([, holder]) => holder === myId)
   return (entry?.[0] as ItemId | undefined) ?? null
 }

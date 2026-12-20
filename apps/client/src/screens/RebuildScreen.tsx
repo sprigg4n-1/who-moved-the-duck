@@ -1,4 +1,5 @@
 import { PLACES, type RoomState, type RoundState } from '@duck/shared'
+import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { CheckPanel } from '../components/Detective'
 import { Flash } from '../components/Flash'
@@ -14,19 +15,22 @@ import { useKeepHold } from '../stores/keepHold'
 import { useMyItem, useRound } from '../stores/round'
 
 type Props = {
-  room: RoomState
+  /** null - гра самому: ні інших гравців, ні слідів. */
+  room: RoomState | null
   myId: string
   round: Extract<RoundState, { phase: 'rebuild' }>
   endsAt: number
+  /** Гра самому: рівень і серця на місці гравців. */
+  solo?: ReactNode
 }
 
-export function RebuildScreen({ room, myId, round, endsAt }: Props) {
+export function RebuildScreen({ room, myId, round, endsAt, solo }: Props) {
   const setDone = useRound((state) => state.setDone)
   useKeepHold(useMyItem())
 
   const amDone = round.done.includes(myId)
   const isPlaying = (id: string) => round.players.some((player) => player.id === id)
-  const active = room.players.filter((player) => player.isOnline && isPlaying(player.id))
+  const active = (room?.players ?? []).filter((player) => player.isOnline && isPlaying(player.id))
   const doneCount = active.filter((player) => round.done.includes(player.id)).length
 
   return (
@@ -35,8 +39,14 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3">
         <Timer endsAt={endsAt} />
         <div className="max-sm:order-last max-sm:w-full sm:short:flex-1">
-          <PlayersBar room={room} players={round.players} done={round.done} />
-          <PrintLegend className="mt-1 short:sr-only" />
+          {room ? (
+            <>
+              <PlayersBar room={room} players={round.players} done={round.done} />
+              <PrintLegend className="mt-1 short:sr-only" />
+            </>
+          ) : (
+            solo
+          )}
         </div>
         <div className="flex gap-2">
           <Button
@@ -45,7 +55,7 @@ export function RebuildScreen({ room, myId, round, endsAt }: Props) {
             onClick={() => setDone(!amDone)}
             className="max-sm:px-3! max-sm:text-base"
           >
-            {texts.rebuild.done(doneCount, active.length)}
+            {room ? texts.rebuild.done(doneCount, active.length) : texts.solo.done}
           </Button>
           <MenuGap />
         </div>

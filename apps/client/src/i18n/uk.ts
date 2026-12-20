@@ -18,6 +18,7 @@ export type Texts = {
   places: Record<PlaceChoice, string>
   home: {
     tagline: string
+    solo: string
     rules: string
     create: string
     join: string
@@ -31,6 +32,7 @@ export type Texts = {
     rebuild: string
     vote: (correct: number, total: number) => string
     detective: string
+    solo: string
     close: string
   }
   profile: {
@@ -191,7 +193,24 @@ export type Texts = {
   }
   waiting: string
   leave: string
-  interlude: Record<'dark' | 'rebuild' | 'vote', { title: string; note: string }>
+  interlude: Record<'dark' | 'rebuild' | 'vote', { title: string; note: string }> & { soloDark: string }
+  solo: {
+    level: (level: number) => string
+    lives: (lives: number, total: number) => string
+    score: (score: number) => string
+    done: string
+    passed: string
+    failed: string
+    over: string
+    next: string
+    again: string
+    best: (score: number) => string
+    newRecord: string
+    loading: string
+    lost: string
+    restart: string
+    leaveWarning: string
+  }
   rebuild: {
     handNote: string
     done: (count: number, total: number) => string
@@ -294,6 +313,7 @@ export const uk: Texts = {
   places: { apartment: 'Квартира', cafe: 'Кафе', museum: 'Музей', random: 'Випадкове' },
   home: {
     tagline: 'справа для 4–6 детективів',
+    solo: 'Грати самому',
     rules: 'Запам’ятай кімнату за 15 секунд. Потім постав усе, як було.',
     create: 'Створити гру',
     join: 'Увійти за кодом',
@@ -309,6 +329,7 @@ export const uk: Texts = {
     vote: (correct, total) =>
       `Проголосуйте, хто злодій. Є 3 раунди. Щоб виграти, викрийте його або поставте правильно ${correct} предметів із ${total}.`,
     detective: 'Від 5 гравців є детектив, і всі знають, хто це. Кімнати він не бачить і предметів не ставить: розпитує свідків і має дві картки на всю гру.',
+    solo: 'Можна грати й самому проти злодія-бота. Кімнату видно з усіх боків. Помилка коштує серце, а кожен рівень складніший.',
     close: 'Зрозуміло',
   },
   profile: {
@@ -540,6 +561,24 @@ export const uk: Texts = {
     dark: { title: 'Світло гасне', note: 'Злодій у кімнаті. Решта - позначте, що запам’ятали' },
     rebuild: { title: 'Відновіть кімнату', note: 'як було до темряви' },
     vote: { title: 'Хто злодій?', note: 'час голосувати' },
+    soloDark: 'Злодій у кімнаті. Познач, що запам’ятав',
+  },
+  solo: {
+    level: (level) => `Рівень ${level}`,
+    lives: (lives, total) => `Серця: ${lives} з ${total}`,
+    score: (score) => `Рахунок: ${score}`,
+    done: 'Готово',
+    passed: 'Пройдено',
+    failed: 'Мінус серце',
+    over: 'Гру закінчено',
+    next: 'Далі',
+    again: 'Ще раз',
+    best: (score) => `Рекорд: ${score}`,
+    newRecord: 'Новий рекорд!',
+    loading: 'Готуємо кімнату…',
+    lost: 'Зв’язок обірвався, і гру перервано',
+    restart: 'Почати знову',
+    leaveWarning: 'Гра закінчиться, а рахунок не запишеться в рекорд.',
   },
   rebuild: {
     handNote: 'як було до темряви!',

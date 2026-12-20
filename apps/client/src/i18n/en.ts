@@ -47,6 +47,7 @@ export const en: Texts = {
   places: { apartment: 'Apartment', cafe: 'Café', museum: 'Museum', random: 'Random' },
   home: {
     tagline: 'a case for 4–6 detectives',
+    solo: 'Play solo',
     rules: 'Memorise the room in 15 seconds. Then put everything back.',
     create: 'Create a game',
     join: 'Join with a code',
@@ -62,6 +63,7 @@ export const en: Texts = {
     vote: (correct, total) =>
       `Vote for the thief. There are 3 rounds. To win, catch them or get ${correct} items out of ${total} right.`,
     detective: 'With 5 or more players there is a detective, and everyone knows who it is. They do not see the room and do not place items: they question the witnesses and have two cards for the whole game.',
+    solo: 'You can also play alone against a bot thief. You see the room from every side. A mistake costs a heart, and each level is harder.',
     close: 'Got it',
   },
   profile: {
@@ -284,6 +286,24 @@ export const en: Texts = {
     dark: { title: 'Lights out', note: 'The thief is in the room. Everyone else, mark what you remember' },
     rebuild: { title: 'Rebuild the room', note: 'as it was before the dark' },
     vote: { title: 'Who is the thief?', note: 'time to vote' },
+    soloDark: 'The thief is in the room. Mark what you remember',
+  },
+  solo: {
+    level: (level) => `Level ${level}`,
+    lives: (lives, total) => `Hearts: ${lives} of ${total}`,
+    score: (score) => `Score: ${score}`,
+    done: 'Done',
+    passed: 'Passed',
+    failed: 'Heart lost',
+    over: 'Game over',
+    next: 'Next',
+    again: 'Play again',
+    best: (score) => `Best: ${score}`,
+    newRecord: 'New record!',
+    loading: 'Setting up the room…',
+    lost: 'The connection dropped and the game stopped',
+    restart: 'Start again',
+    leaveWarning: 'The game will end and the score will not count as a record.',
   },
   rebuild: {
     handNote: 'as it was before the dark!',
