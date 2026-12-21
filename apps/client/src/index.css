@@ -109,6 +109,7 @@
   --animate-swing: swing 5s ease-in-out infinite alternate;
   --animate-settle: settle 900ms ease-out both;
   --animate-interlude: interlude 1400ms ease-in-out both;
+  --animate-tiptoe: tiptoe 2700ms ease-in-out infinite both;
 }
 
 /* Корок: рівний колір і дрібні зернятка, намальовані шумом. */
@@ -277,6 +278,21 @@ body::before {
   }
   to {
     background: var(--color-night);
+    opacity: 0;
+  }
+}
+
+/* Слід злодія в темряві: проступає й зникає, наступний - трохи згодом. */
+@keyframes tiptoe {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  45% {
+    opacity: 0.6;
+  }
+  70% {
     opacity: 0;
   }
 }

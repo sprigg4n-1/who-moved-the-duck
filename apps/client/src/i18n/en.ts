@@ -245,7 +245,8 @@ export const en: Texts = {
   },
   dark: {
     title: 'Lights out',
-    note: 'The thief is in the room. Mark the toys you remember: the marks will help you rebuild',
+    hush: 'Shh…',
+    wait: 'The thief is in the room. The lights come back once they are done',
     pickTrick: 'Tap an item near the yellow dots to change it, or a dot to plant an extra one',
     shelves: {
       all: 'From here you can reach every shelf of the cabinet',
@@ -291,10 +292,10 @@ export const en: Texts = {
   waiting: 'A round is on. You will join the next one',
   leave: 'Leave',
   interlude: {
-    dark: { title: 'Lights out', note: 'The thief is in the room. Everyone else, mark what you remember' },
+    dark: { title: 'Lights out', note: 'The thief is in the room. Everyone else, wait quietly' },
     rebuild: { title: 'Rebuild the room', note: 'as it was before the dark' },
     vote: { title: 'Who is the thief?', note: 'time to vote' },
-    soloDark: 'The thief is in the room. Mark what you remember',
+    soloDark: 'The thief is in the room. Wait quietly',
   },
   solo: {
     level: (level) => `Level ${level}`,
@@ -352,7 +353,6 @@ export const en: Texts = {
     label: 'Items',
     pickItem: 'Rebuild it as it was at first',
     pickItemAfterDark: 'Rebuild it as before the dark',
-    noted: 'marked',
     pickCell: 'Tap a dot or open the wardrobe',
     pickOpenCell: 'Tap a mark',
     moveOrRemove: 'Move or remove it',

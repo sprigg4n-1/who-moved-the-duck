@@ -151,7 +151,9 @@ export type Texts = {
   }
   dark: {
     title: string
-    note: string
+    /** Що бачить решта, поки злодій у кімнаті. */
+    hush: string
+    wait: string
     pickTrick: string
     /** До яких полиць шафи дістає злодій зі свого боку. */
     shelves: Record<'all' | 'some' | 'none', string>
@@ -258,7 +260,6 @@ export type Texts = {
     label: string
     pickItem: string
     pickItemAfterDark: string
-    noted: string
     pickCell: string
     pickOpenCell: string
     moveOrRemove: string
@@ -527,7 +528,8 @@ export const uk: Texts = {
   },
   dark: {
     title: 'Світло згасло',
-    note: 'Злодій у кімнаті. Познач іграшки, які пам’ятаєш: позначки знадобляться під час відновлення',
+    hush: 'Тсс…',
+    wait: 'Злодій у кімнаті. Світло ввімкнеться, щойно він закінчить',
     pickTrick: 'Натисни предмет біля жовтих міток, щоб його змінити, або саму мітку, щоб підкинути зайвий',
     shelves: {
       all: 'Звідси дістаєш до всіх полиць шафи',
@@ -574,10 +576,10 @@ export const uk: Texts = {
   waiting: 'Раунд триває. Зайдеш у наступному',
   leave: 'Вийти',
   interlude: {
-    dark: { title: 'Світло гасне', note: 'Злодій у кімнаті. Решта - позначте, що запам’ятали' },
+    dark: { title: 'Світло гасне', note: 'Злодій у кімнаті. Решта - тихо чекаємо' },
     rebuild: { title: 'Відновіть кімнату', note: 'як було до темряви' },
     vote: { title: 'Хто злодій?', note: 'час голосувати' },
-    soloDark: 'Злодій у кімнаті. Познач, що запам’ятав',
+    soloDark: 'Злодій у кімнаті. Тихо чекаємо',
   },
   solo: {
     level: (level) => `Рівень ${level}`,
@@ -635,7 +637,6 @@ export const uk: Texts = {
     label: 'Набір предметів',
     pickItem: 'Віднови, як було спочатку',
     pickItemAfterDark: 'Віднови, як було до темряви',
-    noted: 'позначено',
     pickCell: 'Натисни мітку або відчини шафу',
     pickOpenCell: 'Натисни мітку',
     moveOrRemove: 'Пересунь або прибери',

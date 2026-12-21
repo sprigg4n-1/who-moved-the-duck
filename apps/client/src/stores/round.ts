@@ -13,7 +13,6 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { AVATAR_COLOR } from '../avatars/colors'
 import { socket } from '../net/socket'
-import { useNotes } from './notes'
 import { useMyId, useRoom } from './room'
 
 type RoundStore = {
@@ -39,7 +38,6 @@ type RoundStore = {
 
 export const useRound = create<RoundStore>()((set) => {
   socket.on('round:state', (round) => {
-    if (round.phase === 'role' || round.phase === 'break') useNotes.getState().clear()
     set({ round, endsAt: 'endsIn' in round ? Date.now() + round.endsIn : 0 })
   })
   socket.on('room:state', ({ phase }) => {

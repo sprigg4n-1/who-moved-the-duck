@@ -15,10 +15,8 @@ import { useState } from 'react'
 import { Button } from '../components/Button'
 import { PrintIcon } from '../footprints/PrintIcon'
 import { texts } from '../i18n'
-import { getItemIcons } from '../items/icons'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { ThiefScene } from '../room/ThiefScene'
-import { useNotes } from '../stores/notes'
 import { useRound } from '../stores/round'
 
 type Dark = Extract<RoundState, { phase: 'dark' }>
@@ -135,32 +133,29 @@ function ThiefTurn({ place, side, turn }: ThiefProps) {
   )
 }
 
-/**
- * Свідки тим часом позначають, що запам'ятали. Позначки допоможуть їм самим, а
- * ще в екран тицяють усі, і злодія не видно збоку.
- */
-function WitnessNotes({ items }: { items: ItemId[] }) {
+const STEPS = 6
+const STEP_MS = 450
+
+/** Решта чекає: у темряві по черзі проступають сліди, що крадуться кімнатою. */
+function Waiting() {
   const t = texts.dark
-  const { notes, toggle } = useNotes()
-  const icons = getItemIcons()
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-      <p className="mx-auto mb-3 max-w-md text-balance">{t.note}</p>
-      <ul className="mx-auto grid max-w-2xl grid-cols-4 gap-2 sm:grid-cols-7">
-        {items.map((id) => (
-          <li key={id}>
-            <button
-              type="button"
-              aria-pressed={notes.includes(id)}
-              onClick={() => toggle(id)}
-              className="flex w-full cursor-pointer flex-col items-center rounded-lg border-3 border-transparent bg-paper pb-1 text-ink aria-pressed:border-thread aria-pressed:bg-sticker"
-            >
-              <img src={icons[id]} alt="" draggable={false} className="size-14" />
-              <span className="max-w-full truncate text-sm">{texts.items[id]}</span>
-            </button>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-4 pb-10">
+      <ol aria-hidden className="flex -rotate-12 items-end gap-4 short:gap-3">
+        {Array.from({ length: STEPS }, (_, step) => (
+          <li
+            key={step}
+            style={{ animationDelay: `${step * STEP_MS}ms`, animationDuration: `${STEPS * STEP_MS}ms` }}
+            className={`opacity-60 motion-safe:animate-tiptoe ${step % 2 ? 'mb-6' : ''}`}
+          >
+            <PrintIcon print="big" isDecorative className="size-10 rotate-90 fill-paper short:size-8" />
           </li>
         ))}
-      </ul>
+      </ol>
+      <div className="max-w-sm text-balance">
+        <p className="font-hand text-4xl text-sticker short:text-3xl">{t.hush}</p>
+        <p className="mt-2 opacity-80">{t.wait}</p>
+      </div>
     </div>
   )
 }
@@ -172,12 +167,7 @@ export function DarkScreen({ round }: { round: Dark }) {
   return (
     <main className="flex h-dvh flex-col bg-night text-center text-paper">
       <h1 className="pr-30 pl-4 text-left sm:px-30 sm:text-center pt-5 pb-2 text-2xl font-bold short:pt-4">{t.title}</h1>
-      {/* Детектив теж позначає: предмети набору він знає, хоч і не знає, де вони стоять. */}
-      {round.thiefTurn ? (
-        <ThiefTurn place={place} side={round.side} turn={round.thiefTurn} />
-      ) : (
-        <WitnessNotes items={round.items} />
-      )}
+      {round.thiefTurn ? <ThiefTurn place={place} side={round.side} turn={round.thiefTurn} /> : <Waiting />}
     </main>
   )
 }
