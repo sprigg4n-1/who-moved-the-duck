@@ -1,7 +1,6 @@
 import { isFull, type ItemId, MAX_PLACED, type Place } from '@duck/shared'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
-import { useNotes } from '../stores/notes'
 import { useHeldBy, useMyItem, usePlaced, usePlayerColors, useRound } from '../stores/round'
 
 export function ItemTray({ place, items }: { place: Place; items: ItemId[] }) {
@@ -9,13 +8,13 @@ export function ItemTray({ place, items }: { place: Place; items: ItemId[] }) {
   const heldBy = useHeldBy()
   const myItem = useMyItem()
   const colors = usePlayerColors()
-  const notes = useNotes((state) => state.notes)
   const hold = useRound((state) => state.hold)
   const remove = useRound((state) => state.remove)
   const wasChanged = useRound(({ round }) => round?.phase === 'rebuild' && round.wasChanged)
+  const maxPlaced = useRound(({ round }) => (round?.phase === 'rebuild' ? round.maxPlaced : MAX_PLACED))
 
   const icons = getItemIcons()
-  const full = isFull(placed)
+  const full = isFull(placed, maxPlaced)
   const canRemove = myItem !== null && placed[myItem] !== undefined
 
   let hint = wasChanged ? texts.tray.pickItemAfterDark : texts.tray.pickItem
@@ -39,7 +38,7 @@ export function ItemTray({ place, items }: { place: Place; items: ItemId[] }) {
           </button>
         )}
         <p className="ml-auto whitespace-nowrap tabular-nums">
-          {texts.tray.placed(Object.keys(placed).length, MAX_PLACED)}
+          {texts.tray.placed(Object.keys(placed).length, maxPlaced)}
         </p>
       </div>
       <ul className="flex gap-1.5 overflow-x-auto px-3 pt-1.5 pb-3 short:pb-2">
@@ -58,13 +57,6 @@ export function ItemTray({ place, items }: { place: Place; items: ItemId[] }) {
                 style={{ borderColor: holder && colors[holder] }}
                 className={`relative flex w-full cursor-pointer flex-col items-center rounded-xl border-3 border-ink/15 bg-white pb-1 transition-transform duration-150 disabled:cursor-default aria-pressed:-translate-y-1.5 aria-pressed:border-ink aria-pressed:bg-sticker aria-pressed:shadow-[0_4px_0_var(--color-ink)] ${isTaken ? '' : 'disabled:opacity-40'}`}
               >
-                {notes.includes(id) && (
-                  <span
-                    role="img"
-                    aria-label={texts.tray.noted}
-                    className="absolute top-1 right-1 size-3.5 rounded-full border-2 border-ink bg-sticker"
-                  />
-                )}
                 <img
                   src={icons[id]}
                   alt=""

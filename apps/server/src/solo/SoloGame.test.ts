@@ -61,12 +61,21 @@ describe('SoloGame', () => {
     expect(view()).toMatchObject({ level: 2, result: null, round: { phase: 'look' } })
   })
 
-  it('зайвий предмет - теж помилка', () => {
+  it('зайвий предмет замість справжнього - теж помилка', () => {
     toRebuild()
-    for (const [item, cell] of Object.entries(actual)) put(item as ItemId, cell)
+    put('ball', actual.ball!)
+    put('duck', actual.duck!)
     put('guitar', { col: 0, row: 2 })
     game.nextPhase()
-    expect(view()).toMatchObject({ lives: SOLO_LIVES - 1, score: 3, result: { isPassed: false } })
+    expect(view()).toMatchObject({ lives: SOLO_LIVES - 1, score: 2, result: { isPassed: false } })
+  })
+
+  it('поставити можна стільки предметів, скільки було в кімнаті', () => {
+    toRebuild()
+    expect(roundOf('rebuild').maxPlaced).toBe(3)
+    for (const [item, cell] of Object.entries(actual)) put(item as ItemId, cell)
+    expect(game.hold('guitar')).toBe(false)
+    expect(game.hold('ball')).toBe(true)
   })
 
   it('без сердець гра закінчена і далі не йде', () => {

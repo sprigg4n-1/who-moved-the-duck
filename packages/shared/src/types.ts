@@ -67,6 +67,7 @@ export function isFree(placed: Placement, cell: Cell): boolean {
   return !Object.values(placed).some((taken) => isSameCell(taken, cell))
 }
 
-export function isFull(placed: Placement): boolean {
-  return Object.keys(placed).length >= MAX_PLACED
+/** Чи поставлено вже стільки предметів, скільки було в кімнаті. */
+export function isFull(placed: Placement, max = MAX_PLACED): boolean {
+  return Object.keys(placed).length >= max
 }

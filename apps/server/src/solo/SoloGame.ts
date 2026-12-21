@@ -133,7 +133,7 @@ export class SoloGame {
       return true
     }
     if (!this.#scene.items.includes(item)) return false
-    if (!this.#placed[item] && isFull(this.#placed)) return false
+    if (!this.#placed[item] && isFull(this.#placed, this.#maxPlaced)) return false
     this.#held = item
     return true
   }
@@ -166,6 +166,11 @@ export class SoloGame {
       result: this.#phase === 'result' ? this.#result : null,
       isOver: this.isOver,
     }
+  }
+
+  /** Скільки предметів стояло в кімнаті до темряви. */
+  get #maxPlaced(): number {
+    return Object.keys(this.#scene.placement).length
   }
 
   get #place(): Place {
@@ -205,6 +210,7 @@ export class SoloGame {
           heldBy: this.#held ? { [this.#held]: SOLO_PLAYER_ID } : {},
           done: [],
           wasChanged: this.#trick !== null,
+          maxPlaced: this.#maxPlaced,
           desk: null,
         }
       case 'result':

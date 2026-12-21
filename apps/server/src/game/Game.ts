@@ -12,6 +12,7 @@ import {
   isCaught,
   isFree,
   isFull,
+  MAX_PLACED,
   type ItemId,
   type ItemPlayers,
   type PastRound,
@@ -381,6 +382,7 @@ export class Game {
           heldBy: this.#heldBy,
           done: [...this.#done],
           wasChanged: this.#trick !== null,
+          maxPlaced: MAX_PLACED,
           desk,
         }
       case 'vote':
