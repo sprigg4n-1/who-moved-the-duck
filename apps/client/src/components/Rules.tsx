@@ -95,7 +95,7 @@ export function RulesButton({ className }: { className?: string }) {
         {title}
       </Button>
       {isOpen && (
-        <Dialog label={title} onCancel={close}>
+        <Dialog label={title} onCancel={close} closesOutside>
           {/* Фокус на заголовку: інакше на низькому екрані вікно відкрилося б із кінця. */}
           <h2 tabIndex={-1} className="mb-4 text-2xl font-bold outline-none">
             {title}
