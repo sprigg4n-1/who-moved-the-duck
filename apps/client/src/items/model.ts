@@ -1,6 +1,7 @@
 import {
   BackSide,
   BoxGeometry,
+  DoubleSide,
   type BufferGeometry,
   CylinderGeometry,
   Group,
@@ -20,7 +21,7 @@ function createGeometry(part: Part): BufferGeometry {
     case 'ball':
       return new SphereGeometry(part.size[0], 24, 16)
     case 'tube':
-      return new CylinderGeometry(...part.size, 24)
+      return new CylinderGeometry(...part.size, 24, 1, part.open)
     case 'ring': {
       const [radius, thickness, arc] = part.size
       return new TorusGeometry(radius, thickness, 10, 32, arc)
@@ -34,7 +35,8 @@ const ghosts = new Map<ItemId, Group>()
 export function createItemModel(id: ItemId): Group {
   const model = new Group()
   for (const part of SHAPES[id]) {
-    const mesh = new Mesh(createGeometry(part), new MeshStandardMaterial({ color: part.color }))
+    const side = part.kind === 'tube' && part.open ? DoubleSide : undefined
+    const mesh = new Mesh(createGeometry(part), new MeshStandardMaterial({ color: part.color, side }))
     mesh.position.set(...part.at)
     if (part.turn) mesh.rotation.set(...part.turn)
     if (part.stretch) mesh.scale.set(...part.stretch)

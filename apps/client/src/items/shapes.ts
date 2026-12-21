@@ -9,7 +9,8 @@ export type Part = Common &
   (
     | { kind: 'box'; size: Vec3 }
     | { kind: 'ball'; size: [radius: number] }
-    | { kind: 'tube'; size: [top: number, bottom: number, height: number] }
+    /** open - без кришок, як справжнє відро: видно стінки зсередини. */
+    | { kind: 'tube'; size: [top: number, bottom: number, height: number]; open?: boolean }
     | { kind: 'ring'; size: [radius: number, thickness: number, arc?: number] }
   )
 
@@ -129,16 +130,16 @@ export const SHAPES: Record<ItemId, Part[]> = {
     { kind: 'ball', size: [0.08], at: [0.17, 0.75, 0], color: '#ffd166' },
   ],
   bucket: [
-    { kind: 'tube', size: [0.3, 0.22, 0.42], at: [0, 0.21, 0], color: '#5fa8d3' },
+    { kind: 'tube', size: [0.3, 0.22, 0.42], at: [0, 0.21, 0], color: '#5fa8d3', open: true },
     { kind: 'ring', size: [0.3, 0.03], at: [0, 0.42, 0], turn: [QUARTER, 0, 0], color: '#3d7ea6' },
-    { kind: 'tube', size: [0.27, 0.27, 0.01], at: [0, 0.425, 0], color: '#27506b' },
+    { kind: 'tube', size: [0.285, 0.281, 0.02], at: [0, 0.33, 0], color: '#27506b' },
     { kind: 'ring', size: [0.29, 0.02, HALF], at: [0, 0.42, 0], color: '#6b7280' },
   ],
   basket: [
-    { kind: 'tube', size: [0.32, 0.25, 0.32], at: [0, 0.16, 0], color: '#c08a4b' },
+    { kind: 'tube', size: [0.32, 0.25, 0.32], at: [0, 0.16, 0], color: '#c08a4b', open: true },
     { kind: 'ring', size: [0.29, 0.025], at: [0, 0.16, 0], turn: [QUARTER, 0, 0], color: '#94622c' },
     { kind: 'ring', size: [0.32, 0.04], at: [0, 0.32, 0], turn: [QUARTER, 0, 0], color: '#94622c' },
-    { kind: 'tube', size: [0.28, 0.28, 0.01], at: [0, 0.33, 0], color: '#5c3b18' },
+    { kind: 'tube', size: [0.305, 0.3, 0.02], at: [0, 0.24, 0], color: '#5c3b18' },
     { kind: 'ring', size: [0.3, 0.035, HALF], at: [0, 0.32, 0], color: '#94622c' },
   ],
   guitar: [
@@ -168,7 +169,7 @@ export const SHAPES: Record<ItemId, Part[]> = {
     { kind: 'box', size: [0.52, 0.12, 0.66], at: [0.02, 0.09, 0], color: '#fff8e7' },
     { kind: 'box', size: [0.56, 0.03, 0.7], at: [0, 0.165, 0], color: '#2f6690' },
     { kind: 'box', size: [0.04, 0.18, 0.7], at: [-0.28, 0.09, 0], color: '#24506f' },
-    { kind: 'box', size: [0.3, 0.01, 0.12], at: [0, 0.183, -0.12], color: '#ffd166' },
+    { kind: 'box', size: [0.3, 0.03, 0.12], at: [0, 0.195, -0.12], color: '#ffd166' },
   ],
   suitcase: [
     { kind: 'box', size: [0.74, 0.5, 0.28], at: [0, 0.27, 0], color: '#9c5b34' },
@@ -214,9 +215,9 @@ export const SHAPES: Record<ItemId, Part[]> = {
   ],
   cup: [
     { kind: 'tube', size: [0.36, 0.22, 0.05], at: [0, 0.025, 0], color: '#f4f9ff' },
-    { kind: 'tube', size: [0.25, 0.16, 0.32], at: [0, 0.21, 0], color: '#4f9ccf' },
+    { kind: 'tube', size: [0.25, 0.16, 0.32], at: [0, 0.21, 0], color: '#4f9ccf', open: true },
     { kind: 'ring', size: [0.24, 0.02], at: [0, 0.37, 0], turn: [QUARTER, 0, 0], color: '#f4f9ff' },
-    { kind: 'tube', size: [0.22, 0.22, 0.01], at: [0, 0.365, 0], color: '#6b3f22' },
+    { kind: 'tube', size: [0.235, 0.231, 0.02], at: [0, 0.31, 0], color: '#6b3f22' },
     { kind: 'ring', size: [0.1, 0.03], at: [-0.28, 0.22, 0], color: '#f4f9ff' },
   ],
   umbrella: [
@@ -281,9 +282,9 @@ export const SHAPES: Record<ItemId, Part[]> = {
     { kind: 'tube', size: [0.01, 0.014, 0.4], at: [0.26, 0.62, -0.08], turn: [0, 0, 0.2], color: '#6b7280' },
   ],
   crown: [
-    { kind: 'tube', size: [0.3, 0.27, 0.2], at: [0, 0.1, 0], color: '#f5b700' },
+    { kind: 'tube', size: [0.3, 0.27, 0.2], at: [0, 0.1, 0], color: '#f5b700', open: true },
     { kind: 'ring', size: [0.28, 0.035], at: [0, 0.04, 0], turn: [QUARTER, 0, 0], color: '#d99a00' },
-    { kind: 'tube', size: [0.26, 0.26, 0.01], at: [0, 0.2, 0], color: '#a4243b' },
+    { kind: 'tube', size: [0.289, 0.287, 0.02], at: [0, 0.12, 0], color: '#a4243b' },
     ...Array.from({ length: 6 }, (_, i) => (i * HALF) / 3).flatMap((angle): Part[] => {
       const [x, z] = [0.26 * Math.sin(angle), 0.26 * Math.cos(angle)]
       return [
