@@ -331,7 +331,7 @@ body::before {
   --color-stamp: #c2352b;
   --color-folder: #ffc83d;
   --color-felt: #3a8a68;
-  --cut-shadow: 4px 5px 0 var(--color-ink);
+  --cut-shadow: 3px 3px 0 var(--color-ink);
 }
 
 [data-look='papercut'] body {
@@ -355,10 +355,17 @@ body::before {
   border-radius: 14px;
 }
 
-/* Скотч і кнопки-шпильки - речі коркової дошки. На аплікації аркуші просто наклеєні. */
-[data-look='papercut'] .tape::before,
-[data-look='papercut'] [data-pin] {
+/* Скотч - річ коркової дошки. На аплікації аркуші просто наклеєні. */
+[data-look='papercut'] .tape::before {
   display: none;
+}
+
+/* Кнопка-шпилька - паперовий кружечок з контуром: на ній тримається нитка. */
+[data-look='papercut'] [data-pin] {
+  border: 2.5px solid var(--color-ink);
+  box-shadow: 1px 2px 0 var(--color-ink);
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 [data-look='papercut'] .drawer,
@@ -367,18 +374,20 @@ body::before {
   box-shadow: 0 -4px 0 rgb(43 29 20 / 0.25);
 }
 
+/* Тінь під кнопкою тонка: лише натяк, що аркуш трохи піднятий. */
 [data-look='papercut'] [data-button] {
-  border: 3px solid var(--color-ink);
-  box-shadow: 3px 4px 0 var(--color-ink);
+  border: 2.5px solid var(--color-ink);
+  box-shadow: 2px 2px 0 var(--color-ink);
 }
 
 [data-look='papercut'] [data-button]:active:enabled {
-  translate: 2px 3px;
-  box-shadow: 1px 1px 0 var(--color-ink);
+  translate: 2px 2px;
+  box-shadow: none;
 }
 
 [data-look='papercut'] .chunky {
-  box-shadow: 3px 4px 0 var(--color-ink);
+  border-width: 2.5px;
+  box-shadow: 2px 2px 0 var(--color-ink);
 }
 
 /* Головна дія - червоний вирізаний аркуш, текст на ньому товстим заголовковим шрифтом. */

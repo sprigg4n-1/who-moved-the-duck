@@ -75,7 +75,7 @@ function PaperTitle({ isChoosing }: { isChoosing: boolean }) {
           {words.map((word, index) => (
             <span
               key={word}
-              className={`border-3 border-ink px-3 pt-1 pb-2 shadow-[4px_5px_0_var(--color-ink)] ${index === 1 ? 'bg-sticker' : 'bg-paper'} ${STRIP_TILTS[index % STRIP_TILTS.length]}`}
+              className={`border-3 border-ink px-3 pt-1 pb-2 shadow-[3px_3px_0_var(--color-ink)] ${index === 1 ? 'bg-sticker' : 'bg-paper'} ${STRIP_TILTS[index % STRIP_TILTS.length]}`}
             >
               {word}
             </span>

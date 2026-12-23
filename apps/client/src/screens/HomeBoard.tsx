@@ -3,6 +3,7 @@ import { Photo, Portrait } from '../components/Photo'
 import { RoomCanvas } from '../room/RoomCanvas'
 import { SHOWCASE } from '../room/showcase'
 import { StillScene } from '../room/StillScene'
+import { useSettings } from '../stores/settings'
 
 /** Де кнопка кожного фото, у відсотках дошки. Між ними натягнуто нитку. */
 const SUSPECTS: { avatar: AvatarId; x: number; y: number }[] = [
@@ -14,18 +15,35 @@ const SUSPECTS: { avatar: AvatarId; x: number; y: number }[] = [
 
 const THREAD = [...SUSPECTS, SUSPECTS[0]].map(({ x, y }) => `${x},${y}`).join(' ')
 
+/**
+ * Та сама нитка, але провисла: між кнопками вона вигинається вниз,
+ * а на бокових відрізках трохи випинається назовні.
+ */
+const SAGGING_THREAD = SUSPECTS.map((from, index) => {
+  const to = SUSPECTS[(index + 1) % SUSPECTS.length]
+  const midX = (from.x + to.x) / 2
+  const midY = (from.y + to.y) / 2
+  const isSide = Math.abs(to.y - from.y) > Math.abs(to.x - from.x)
+  const bendX = isSide ? midX + Math.sign(midX - 50) * 7 : midX
+  const bendY = isSide ? midY : midY + 9
+  return `${index === 0 ? `M${from.x},${from.y} ` : ''}Q${bendX},${bendY} ${to.x},${to.y}`
+}).join(' ')
+
 /** Кімната, що повільно крутиться, а довкола фото підозрюваних. Лише прикраса. */
 export function HomeBoard({ className = '' }: { className?: string }) {
+  const isPapercut = useSettings((state) => state.look === 'papercut')
   return (
     <div aria-hidden="true" className={`pointer-events-none relative ${className}`}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-        <polyline
-          points={THREAD}
-          fill="none"
-          stroke="var(--color-thread)"
-          strokeWidth="2.5"
-          vectorEffect="non-scaling-stroke"
-        />
+        {isPapercut ? (
+          <>
+            {/* Нитка з темним контуром, як усе вирізане з паперу. */}
+            <path d={SAGGING_THREAD} fill="none" stroke="var(--color-ink)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <path d={SAGGING_THREAD} fill="none" stroke="var(--color-thread)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          </>
+        ) : (
+          <polyline points={THREAD} fill="none" stroke="var(--color-thread)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+        )}
       </svg>
       <div className="absolute inset-0">
         <RoomCanvas placeId="apartment" isSpinning>
