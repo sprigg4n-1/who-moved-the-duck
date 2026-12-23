@@ -629,12 +629,14 @@ describe('раунд', () => {
     })
   })
 
-  it('гру, покинуту до кінця першого раунду, в історію не пишемо', async () => {
+  it('гру без переможця в історію не пишемо, навіть коли пішов саме злодій', async () => {
     const hostClient = createClient()
     await signIn(hostClient.socket, 'Ведучий')
     const { guest } = await startGame(hostClient)
     guest.socket.emit('room:leave')
-    await vi.waitFor(() => expect(reports).toMatchObject([{ ending: 'abandoned' }]))
+    // Пішов злодій - thiefLeft, свідок - abandoned. Обидва без переможця.
+    await vi.waitFor(() => expect(reports).toHaveLength(1))
+    expect(['abandoned', 'thiefLeft']).toContain(reports[0].ending)
     expect(store.saved.games).toHaveLength(0)
   })
 

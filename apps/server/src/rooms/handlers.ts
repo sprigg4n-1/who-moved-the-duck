@@ -113,8 +113,9 @@ export function registerRooms(
     const accounts = getAccounts(room)
     const onEnd = (report: GameReport) => {
       onGameEnd?.(report)
-      // Гру, що не дійшла до кінця першого раунду, в історію не пишемо.
-      if (!history || report.rounds.length === 0) return
+      // В історію - лише ігри з переможцем. Коли хтось пішов (навіть злодій у першому
+      // погляді), гра обривається, і такий запис нічого б не сказав.
+      if (!history || (report.ending !== 'team' && report.ending !== 'thief')) return
       for (const [playerId, accountId] of accounts) {
         saveHistory(() => history.saveGame(accountId, toGameResult(report, game.roleOf(playerId))))
       }
