@@ -1,5 +1,5 @@
 import { NAME_MAX, NAME_MIN, PASSWORD_MAX, PASSWORD_MIN } from '@duck/shared'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { Avatar } from '../avatars/Avatar'
 import { texts } from '../i18n'
 import { type AccountMode, type AccountProblem, useAccount } from '../stores/account'
@@ -9,6 +9,57 @@ import { Dialog } from './Dialog'
 const MODES: readonly AccountMode[] = ['login', 'register']
 
 const FIELD = 'h-12 rounded-xl border-3 border-ink bg-white px-3 text-lg'
+
+type PasswordProps = {
+  value: string
+  onChange: (value: string) => void
+  autoComplete: 'new-password' | 'current-password'
+  hint?: string
+  autoFocus?: boolean
+}
+
+/** Поле пароля з «оком»: натиск показує написане, ще один - ховає. */
+function PasswordField({ value, onChange, autoComplete, hint, autoFocus = false }: PasswordProps) {
+  const t = texts.account
+  const id = useId()
+  const [isShown, setIsShown] = useState(false)
+  return (
+    // Не <label> навколо: кнопка всередині нього спрацьовувала б від натиску на підпис.
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>{t.password}</label>
+      <div className="relative">
+        <input
+          id={id}
+          type={isShown ? 'text' : 'password'}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          maxLength={PASSWORD_MAX}
+          autoComplete={autoComplete}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          className={`${FIELD} w-full pr-13`}
+        />
+        <button
+          type="button"
+          aria-label={isShown ? t.hidePassword : t.showPassword}
+          title={isShown ? t.hidePassword : t.showPassword}
+          aria-pressed={isShown}
+          onClick={() => setIsShown(!isShown)}
+          className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-ink/70 hover:text-ink"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+            {isShown && <path d="M3 3l18 18" />}
+          </svg>
+        </button>
+      </div>
+      {hint && <span className="text-sm opacity-75">{hint}</span>}
+    </div>
+  )
+}
 
 function Problem({ problem }: { problem: AccountProblem | null }) {
   if (!problem) return null
@@ -76,32 +127,23 @@ function EnterForm({ onClose }: { onClose: () => void }) {
         />
         {isRegister && <span className="text-sm opacity-75">{t.nameHint}</span>}
       </label>
-      <label className="flex flex-col gap-1">
-        {t.password}
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value)
-            setProblem(null)
-          }}
-          maxLength={PASSWORD_MAX}
-          autoComplete={isRegister ? 'new-password' : 'current-password'}
-          className={FIELD}
-        />
-        {isRegister && <span className="text-sm opacity-75">{t.passwordHint}</span>}
-      </label>
+      <PasswordField
+        value={password}
+        onChange={(value) => {
+          setPassword(value)
+          setProblem(null)
+        }}
+        autoComplete={isRegister ? 'new-password' : 'current-password'}
+        hint={isRegister ? t.passwordHint : undefined}
+      />
       <Problem problem={problem} />
-      <div className="flex gap-2">
-        <Button look="plain" onClick={onClose} className="flex-1">
-          {t.cancel}
-        </Button>
-        <Button
-          type="submit"
-          disabled={name.trim().length < NAME_MIN || password.length < PASSWORD_MIN || isSending}
-          className="flex-1 px-3!"
-        >
+      {/* Головна дія зверху на всю ширину: довгий напис не ламається в два рядки. */}
+      <div className="flex flex-col gap-3">
+        <Button type="submit" disabled={name.trim().length < NAME_MIN || password.length < PASSWORD_MIN || isSending}>
           {t.submit[mode]}
+        </Button>
+        <Button look="plain" onClick={onClose}>
+          {t.cancel}
         </Button>
       </div>
     </form>
@@ -127,28 +169,22 @@ function RemoveForm({ onBack }: { onBack: () => void }) {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <h2 className="text-2xl font-bold">{t.removeTitle}</h2>
       <p>{t.removeNote}</p>
-      <label className="flex flex-col gap-1">
-        {t.password}
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value)
-            setProblem(null)
-          }}
-          maxLength={PASSWORD_MAX}
-          autoComplete="current-password"
-          autoFocus
-          className={FIELD}
-        />
-      </label>
+      <PasswordField
+        value={password}
+        onChange={(value) => {
+          setPassword(value)
+          setProblem(null)
+        }}
+        autoComplete="current-password"
+        autoFocus
+      />
       <Problem problem={problem} />
-      <div className="flex gap-2">
-        <Button look="plain" onClick={onBack} className="flex-1">
-          {t.cancel}
-        </Button>
-        <Button type="submit" disabled={!password || isSending} className="flex-1 px-3!">
+      <div className="flex flex-col gap-3">
+        <Button type="submit" disabled={!password || isSending}>
           {t.removeConfirm}
+        </Button>
+        <Button look="plain" onClick={onBack}>
+          {t.cancel}
         </Button>
       </div>
     </form>

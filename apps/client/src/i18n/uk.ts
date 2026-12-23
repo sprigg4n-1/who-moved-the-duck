@@ -62,6 +62,8 @@ export type Texts = {
     title: string
     name: string
     password: string
+    showPassword: string
+    hidePassword: string
     nameHint: string
     passwordHint: string
     submit: Record<'login' | 'register', string>
@@ -388,6 +390,8 @@ export const uk: Texts = {
     title: 'Акаунт',
     name: 'Нікнейм',
     password: 'Пароль',
+    showPassword: 'Показати пароль',
+    hidePassword: 'Сховати пароль',
     nameHint: `${NAME_MIN}–${NAME_MAX} символів: літери, цифри, _ і -`,
     passwordHint: `Щонайменше ${PASSWORD_MIN} символів. Відновити забутий пароль не можна, тож запиши його`,
     submit: { login: 'Увійти', register: 'Створити акаунт' },

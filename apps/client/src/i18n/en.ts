@@ -88,6 +88,8 @@ export const en: Texts = {
     title: 'Account',
     name: 'Nickname',
     password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     nameHint: `${NAME_MIN}–${NAME_MAX} characters: letters, digits, _ and -`,
     passwordHint: `At least ${PASSWORD_MIN} characters. A forgotten password cannot be recovered, so write it down`,
     submit: { login: 'Sign in', register: 'Create account' },
