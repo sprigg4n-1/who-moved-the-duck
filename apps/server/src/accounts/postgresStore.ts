@@ -1,3 +1,4 @@
+import type { HistoryGame, HistorySolo, Outcome, PlaceId, Role } from '@duck/shared'
 import postgres from 'postgres'
 import type { HistoryStore } from './history.ts'
 import { type AccountStore, nameKey, type StoredAccount, toAvatar } from './store.ts'
@@ -6,6 +7,31 @@ import { type AccountStore, nameKey, type StoredAccount, toAvatar } from './stor
 const UNIQUE_VIOLATION = '23505'
 
 type Row = { id: string; name: string; avatar: string | null; password_hash: string; solo_best: number }
+
+type GameRow = {
+  played_at: Date
+  role: Role
+  outcome: Outcome
+  players: number
+  rounds: number
+  correct: number
+  correct_to_win: number
+  caught_round: number | null
+  places: PlaceId[]
+}
+type SoloRow = { played_at: Date; score: number; levels: number; passed: number }
+type TeamStatsRow = {
+  games: number
+  wins: number
+  thief_games: number
+  thief_wins: number
+  team_games: number
+  team_wins: number
+  caught: number
+  correct: number
+  rounds: number
+}
+type SoloStatsRow = { games: number; best: number; levels: number }
 
 const toAccount = (row: Row | undefined): StoredAccount | null =>
   row
@@ -126,6 +152,65 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
         values (${id}, ${result.at}, ${result.role}, ${result.outcome}, ${result.ending}, ${result.players},
           ${result.rounds}, ${result.correct}, ${result.correctToWin}, ${result.caughtRound}, ${result.places})
       `
+    },
+    getHistory: async (id, limit) => {
+      const games = await sql<GameRow[]>`
+        select played_at, role, outcome, players, rounds, correct, correct_to_win, caught_round, places
+        from team_games where user_id = ${id} order by played_at desc limit ${limit}
+      `
+      const solos = await sql<SoloRow[]>`
+        select played_at, score, levels, passed
+        from solo_games where user_id = ${id} order by played_at desc limit ${limit}
+      `
+      const [team] = await sql<TeamStatsRow[]>`
+        select
+          count(*)::int as games,
+          count(*) filter (where outcome = 'win')::int as wins,
+          count(*) filter (where role = 'thief')::int as thief_games,
+          count(*) filter (where role = 'thief' and outcome = 'win')::int as thief_wins,
+          count(*) filter (where role <> 'thief')::int as team_games,
+          count(*) filter (where role <> 'thief' and outcome = 'win')::int as team_wins,
+          count(*) filter (where role <> 'thief' and caught_round is not null)::int as caught,
+          coalesce(sum(correct), 0)::int as correct,
+          coalesce(sum(rounds), 0)::int as rounds
+        from team_games where user_id = ${id}
+      `
+      const [solo] = await sql<SoloStatsRow[]>`
+        select count(*)::int as games, coalesce(max(score), 0)::int as best, coalesce(sum(passed), 0)::int as levels
+        from solo_games where user_id = ${id}
+      `
+      return {
+        stats: {
+          games: team.games,
+          wins: team.wins,
+          thiefGames: team.thief_games,
+          thiefWins: team.thief_wins,
+          teamGames: team.team_games,
+          teamWins: team.team_wins,
+          caught: team.caught,
+          correct: team.correct,
+          rounds: team.rounds,
+          soloGames: solo.games,
+          soloBest: solo.best,
+          soloLevels: solo.levels,
+        },
+        games: games.map(
+          (row): HistoryGame => ({
+            at: row.played_at.toISOString(),
+            role: row.role,
+            outcome: row.outcome,
+            players: row.players,
+            rounds: row.rounds,
+            correct: row.correct,
+            correctToWin: row.correct_to_win,
+            caughtRound: row.caught_round,
+            places: row.places,
+          }),
+        ),
+        solos: solos.map(
+          (row): HistorySolo => ({ at: row.played_at.toISOString(), score: row.score, levels: row.levels, passed: row.passed }),
+        ),
+      }
     },
     saveSolo: async (id, result) => {
       await sql`

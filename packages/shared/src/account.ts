@@ -1,4 +1,6 @@
+import type { PlaceId } from './places.ts'
 import type { AvatarId } from './room.ts'
+import type { Role } from './round.ts'
 
 /** Нікнейм акаунта такий самий завдовжки, як ім'я в грі: ним гравець і грає. */
 export const PASSWORD_MIN = 8
@@ -26,3 +28,45 @@ export type Session = { token: string; account: Account }
 export type AccountError = 'invalid' | 'taken' | 'wrong' | 'limited' | 'unavailable'
 
 export type Credentials = { name: string; password: string }
+
+/** Скільки останніх ігор кожного виду показують «Мої справи». */
+export const HISTORY_LIMIT = 20
+
+/** none - гра без переможця. В історію такі не потрапляють, але тип лишаємо чесним. */
+export type Outcome = 'win' | 'loss' | 'none'
+
+/** Гра з друзями очима гравця. */
+export type HistoryGame = {
+  at: string
+  role: Role
+  outcome: Outcome
+  players: number
+  rounds: number
+  correct: number
+  correctToWin: number
+  caughtRound: number | null
+  places: PlaceId[]
+}
+
+export type HistorySolo = { at: string; score: number; levels: number; passed: number }
+
+/** Підсумки за весь час, а не лише за останні ігри зі списку. */
+export type PlayerStats = {
+  games: number
+  wins: number
+  thiefGames: number
+  thiefWins: number
+  /** Свідком або детективом. */
+  teamGames: number
+  teamWins: number
+  /** Скільки разів команда з гравцем викрила злодія. */
+  caught: number
+  /** Правильно поставлені предмети й раунди за всі ігри: з них - точність. */
+  correct: number
+  rounds: number
+  soloGames: number
+  soloBest: number
+  soloLevels: number
+}
+
+export type History = { stats: PlayerStats; games: HistoryGame[]; solos: HistorySolo[] }

@@ -1,4 +1,4 @@
-import type { Account, AccountError, AvatarId, Credentials, Result, Session } from '@duck/shared'
+import type { Account, AccountError, AvatarId, Credentials, History, Result, Session } from '@duck/shared'
 import { create } from 'zustand'
 import { forgetAccountToken, loadAccountToken, saveAccountToken } from '../net/memory'
 import { socket } from '../net/socket'
@@ -16,6 +16,8 @@ type AccountStore = {
   remove: (password: string) => Promise<AccountProblem | null>
   /** Запам'ятати аватар, з яким гравець щойно сів грати. */
   rememberAvatar: (avatar: AvatarId) => void
+  /** «Мої справи»: щоразу свіжі з сервера. */
+  loadHistory: () => Promise<Result<History, AccountProblem>>
   /** Гра самому закінчилася: рекорд в акаунті міг вирости. */
   noteSoloScore: (score: number) => void
 }
@@ -69,6 +71,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
       set({ account: null })
       return null
     },
+    loadHistory: () => ask<History>(server().emitWithAck('account:history')),
     noteSoloScore: (score) => {
       const { account } = get()
       if (account && score > account.soloBest) set({ account: { ...account, soloBest: score } })

@@ -4,6 +4,7 @@ import { Avatar } from '../avatars/Avatar'
 import { texts } from '../i18n'
 import { type AccountMode, type AccountProblem, useAccount } from '../stores/account'
 import { Button } from './Button'
+import { CasesDialog } from './Cases'
 import { Dialog } from './Dialog'
 
 const MODES: readonly AccountMode[] = ['login', 'register']
@@ -196,6 +197,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
   const account = useAccount((state) => state.account)
   const logout = useAccount((state) => state.logout)
   const [isRemoving, setIsRemoving] = useState(false)
+  const [isShowingCases, setIsShowingCases] = useState(false)
 
   let content = <EnterForm onClose={onClose} />
   if (account && isRemoving) content = <RemoveForm onBack={() => setIsRemoving(false)} />
@@ -209,6 +211,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
         </div>
         {account.soloBest > 0 && <p className="font-hand text-2xl leading-none font-bold text-stamp">{t.soloBest(account.soloBest)}</p>}
         <p className="text-sm opacity-75">{t.perks}</p>
+        <Button onClick={() => setIsShowingCases(true)}>{t.openCases}</Button>
         <div className="flex gap-2">
           <Button
             look="plain"
@@ -220,13 +223,14 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
           >
             {t.logout}
           </Button>
-          <Button onClick={onClose} className="flex-1">
+          <Button look="plain" onClick={onClose} className="flex-1">
             {t.close}
           </Button>
         </div>
         <button type="button" onClick={() => setIsRemoving(true)} className="cursor-pointer self-center text-sm text-stamp underline">
           {t.remove}
         </button>
+        {isShowingCases && <CasesDialog onClose={() => setIsShowingCases(false)} />}
       </div>
     )
   }

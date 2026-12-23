@@ -1,6 +1,7 @@
 import {
   type AvatarId,
   type ItemId,
+  type Outcome,
   MAX_PLAYERS,
   NAME_MAX,
   NAME_MIN,
@@ -70,6 +71,7 @@ export type Texts = {
     signedIn: (name: string) => string
     perks: string
     soloBest: (score: number) => string
+    openCases: string
     logout: string
     remove: string
     removeTitle: string
@@ -78,6 +80,26 @@ export type Texts = {
     cancel: string
     close: string
     problems: Record<AccountProblem, string>
+  }
+  cases: {
+    title: string
+    loading: string
+    empty: string
+    close: string
+    friends: string
+    solo: string
+    stats: Record<'games' | 'thief' | 'team' | 'caught' | 'accuracy' | 'soloBest', string>
+    ofGames: (count: number) => string
+    wins: (count: number) => string
+    accuracyNote: string
+    roles: Record<Role, string>
+    outcomes: Record<Outcome, string>
+    correct: (correct: number, toWin: number) => string
+    caught: (round: number) => string
+    notCaught: string
+    players: (count: number) => string
+    score: (score: number) => string
+    levels: (passed: number, levels: number) => string
   }
   avatars: Record<AvatarId, string>
   problems: Record<RoomProblem, string>
@@ -397,8 +419,9 @@ export const uk: Texts = {
     passwordHint: `Щонайменше ${PASSWORD_MIN} символів. Відновити забутий пароль не можна, тож запиши його`,
     submit: { login: 'Увійти', register: 'Створити акаунт' },
     signedIn: (name) => `Ти в акаунті ${name}`,
-    perks: 'Ім’я, аватар і твої ігри зберігаються в акаунті. Скоро тут з’являться історія, статистика й рекорди',
+    perks: 'Ім’я, аватар і твої ігри зберігаються в акаунті. Скоро з’являться таблиця рекордів і стікери',
     soloBest: (score) => `Рекорд у грі самому: ${score}`,
+    openCases: 'Мої справи',
     logout: 'Вийти',
     remove: 'Видалити акаунт',
     removeTitle: 'Видалити акаунт?',
@@ -414,6 +437,33 @@ export const uk: Texts = {
       unavailable: 'Акаунти зараз недоступні. Грати можна й без них',
       'no-answer': 'Сервер не відповідає. Спробуй ще раз',
     },
+  },
+  cases: {
+    title: 'Мої справи',
+    loading: 'Відкриваю теку…',
+    empty: 'Справ поки немає. Зіграй, увійшовши в акаунт, і гра з’явиться тут',
+    close: 'Закрити',
+    friends: 'З друзями',
+    solo: 'Самому',
+    stats: {
+      games: 'Ігор з друзями',
+      thief: 'Перемог злодієм',
+      team: 'Перемог свідком',
+      caught: 'Злодія викрито',
+      accuracy: 'Точність',
+      soloBest: 'Рекорд соло',
+    },
+    ofGames: (count) => `ігор: ${count}`,
+    wins: (count) => `перемог: ${count}`,
+    accuracyNote: 'предметів на своїх місцях',
+    roles: { witness: 'Свідок', detective: 'Детектив', thief: 'Злодій' },
+    outcomes: { win: 'Перемога', loss: 'Поразка', none: 'Без переможця' },
+    correct: (correct, toWin) => `предметів: ${correct} з ${toWin}`,
+    caught: (round) => `злодія викрито в ${round}-му раунді`,
+    notCaught: 'злодія не викрито',
+    players: (count) => `гравців: ${count}`,
+    score: (score) => `рахунок: ${score}`,
+    levels: (passed, levels) => `пройдено рівнів: ${passed} з ${levels}`,
   },
   avatars: {
     bear: 'Ведмідь',

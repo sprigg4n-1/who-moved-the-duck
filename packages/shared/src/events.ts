@@ -1,4 +1,4 @@
-import type { Account, AccountError, Credentials, Session } from './account.ts'
+import type { Account, AccountError, Credentials, History, Session } from './account.ts'
 import type { ChatMessage } from './chat.ts'
 import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
@@ -71,6 +71,8 @@ export type ClientToServerEvents = {
   'account:logout': () => void
   /** Запам'ятати аватар, з яким гравець грав останнім. */
   'account:avatar': (data: { avatar: AvatarId }) => void
+  /** «Мої справи»: статистика й останні ігри того, хто увійшов. */
+  'account:history': (reply: AccountReply<History>) => void
   /** Видалити акаунт назавжди. Пароль - щоб не видалити випадково чи з чужого пристрою. */
   'account:delete': (data: { password: string }, reply: AccountReply<null>) => void
 }

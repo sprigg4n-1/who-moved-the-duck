@@ -1,5 +1,5 @@
 import { type Account, AVATAR_IDS, type AvatarId } from '@duck/shared'
-import type { GameResult, HistoryStore, SoloResult } from './history.ts'
+import { type GameResult, type HistoryStore, type SoloResult, summarize } from './history.ts'
 
 export type StoredAccount = Account & { passwordHash: string }
 
@@ -56,6 +56,28 @@ export function createMemoryStore(): MemoryStore {
     },
     saveSolo: async (id, result) => {
       if (accounts.has(id)) saved.solos.push([id, result])
+    },
+    getHistory: async (id, limit) => {
+      const mine = <T>(list: [string, T][]) => list.filter(([owner]) => owner === id).map(([, item]) => item)
+      const games = mine(saved.games)
+      const solos = mine(saved.solos)
+      const latest = <T extends { at: string }>(list: T[]) =>
+        [...list].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
+      return {
+        stats: summarize(games, solos),
+        games: latest(games).map(({ at, role, outcome, players, rounds, correct, correctToWin, caughtRound, places }) => ({
+          at,
+          role,
+          outcome,
+          players,
+          rounds,
+          correct,
+          correctToWin,
+          caughtRound,
+          places,
+        })),
+        solos: latest(solos).map(({ at, score, levels, passed }) => ({ at, score, levels, passed })),
+      }
     },
   }
 }

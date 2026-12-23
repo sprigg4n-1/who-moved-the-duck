@@ -3,6 +3,7 @@ import {
   type Account,
   type AccountError,
   AVATAR_IDS,
+  HISTORY_LIMIT,
   NAME_MAX,
   NAME_MIN,
   PASSWORD_MAX,
@@ -13,6 +14,7 @@ import { z } from 'zod'
 import type { GameServer, GameSocket } from '../rooms/handlers.ts'
 import { Limiter } from './Limiter.ts'
 import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.ts'
+import type { HistoryStore } from './history.ts'
 import type { AccountStore, StoredAccount } from './store.ts'
 import type { Tokens } from './tokens.ts'
 
@@ -36,6 +38,8 @@ export type AccountOptions = {
   /** null - акаунти вимкнено: немає бази або секрету для токенів. */
   store: AccountStore | null
   tokens: Tokens | null
+  /** Звідки брати «Мої справи». */
+  history?: HistoryStore | null
   /** Для тестів: власний годинник обмежень. */
   now?: () => number
   /** Помилка бази. Сам гравець бачить лише unavailable. */
@@ -58,7 +62,7 @@ function addressOf(socket: GameSocket): string {
   return last || socket.handshake.address
 }
 
-export function registerAccounts(io: GameServer, { store, tokens, now, onError }: AccountOptions): void {
+export function registerAccounts(io: GameServer, { store, tokens, history, now, onError }: AccountOptions): void {
   const fails = new Limiter(FAILS_PER_ADDRESS, FAIL_WINDOW_MS, now)
   const nameFails = new Limiter(FAILS_PER_NAME, FAIL_WINDOW_MS, now)
   const registrations = new Limiter(REGISTRATIONS, REGISTRATION_WINDOW_MS, now)
@@ -136,6 +140,15 @@ export function registerAccounts(io: GameServer, { store, tokens, now, onError }
       if (!store || !id || !request.success) return
       store.setAvatar(id, request.data.avatar).catch((error: unknown) => onError?.(error))
     })
+
+    socket.on('account:history', (reply) =>
+      handle(reply, async () => {
+        const id = socket.data.account?.id
+        if (!history) return fail('unavailable')
+        if (!id) return fail('invalid')
+        return { ok: true, value: await history.getHistory(id, HISTORY_LIMIT) } as const
+      }),
+    )
 
     socket.on('account:delete', (data, reply) =>
       handle(reply, async (store) => {

@@ -1,9 +1,6 @@
-import type { PlaceId, Role } from '@duck/shared'
+import type { History, Outcome, PlaceId, Role } from '@duck/shared'
 import type { Ending, GameReport } from '../game/report.ts'
 import type { SoloReport } from '../solo/SoloRunner.ts'
-
-/** none - гру перервано або злодій вийшов: переможця немає. */
-export type Outcome = 'win' | 'loss' | 'none'
 
 /** Гра з друзями очима одного гравця. Без імен і коду кімнати. */
 export type GameResult = {
@@ -65,4 +62,27 @@ export function toSoloResult(report: SoloReport): SoloResult {
 export type HistoryStore = {
   saveGame: (accountId: string, result: GameResult) => Promise<void>
   saveSolo: (accountId: string, result: SoloResult) => Promise<void>
+  /** Статистика за весь час і останні limit ігор кожного виду, від найновіших. */
+  getHistory: (accountId: string, limit: number) => Promise<History>
+}
+
+/** Статистика з повного списку ігор. Нею рахує сховище в пам'яті, а тести звіряють з Postgres-логікою. */
+export function summarize(games: GameResult[], solos: SoloResult[]): History['stats'] {
+  const count = (list: GameResult[], check: (game: GameResult) => boolean) => list.filter(check).length
+  const thief = games.filter((game) => game.role === 'thief')
+  const team = games.filter((game) => game.role !== 'thief')
+  return {
+    games: games.length,
+    wins: count(games, (game) => game.outcome === 'win'),
+    thiefGames: thief.length,
+    thiefWins: count(thief, (game) => game.outcome === 'win'),
+    teamGames: team.length,
+    teamWins: count(team, (game) => game.outcome === 'win'),
+    caught: count(team, (game) => game.caughtRound !== null),
+    correct: games.reduce((sum, game) => sum + game.correct, 0),
+    rounds: games.reduce((sum, game) => sum + game.rounds, 0),
+    soloGames: solos.length,
+    soloBest: Math.max(0, ...solos.map((solo) => solo.score)),
+    soloLevels: solos.reduce((sum, solo) => sum + solo.passed, 0),
+  }
 }

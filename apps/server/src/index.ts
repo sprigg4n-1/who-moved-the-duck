@@ -69,6 +69,7 @@ registerRooms(io, {
 
 registerAccounts(io, {
   store,
+  history: store,
   tokens: config.JWT_SECRET ? createTokens(config.JWT_SECRET) : null,
   onError: (error) => console.error('Помилка бази акаунтів, код', errorCode(error)),
 })

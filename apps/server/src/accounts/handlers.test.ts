@@ -1,6 +1,7 @@
 import { createServer, type Server as HttpServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { ClientToServerEvents, ServerToClientEvents } from '@duck/shared'
+import { type ClientToServerEvents, HISTORY_LIMIT, type ServerToClientEvents } from '@duck/shared'
+import type { GameResult } from './history.ts'
 import { Server } from 'socket.io'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -23,7 +24,7 @@ async function start(options: Partial<AccountOptions> = {}) {
   http = createServer()
   io = new Server(http)
   store = createMemoryStore()
-  registerAccounts(io, { store, tokens: createTokens('s'.repeat(32)), now: () => time, ...options })
+  registerAccounts(io, { store, history: store, tokens: createTokens('s'.repeat(32)), now: () => time, ...options })
   await new Promise<void>((resolve) => http.listen(0, resolve))
 }
 
@@ -128,6 +129,61 @@ describe('акаунти', () => {
     await login(client)
     await client.emitWithAck('account:delete', { password: KIT.password })
     expect(store.saved.solos).toHaveLength(0)
+  })
+
+  it('«Мої справи»: лише своя історія, статистика за весь час і останні ігри від найновішої', async () => {
+    const client = createClient()
+    expect(await client.emitWithAck('account:history')).toEqual({ ok: false, error: 'invalid' })
+
+    const result = await register(client)
+    if (!result.ok) throw new Error(result.error)
+    const { id } = result.value.account
+    const empty = await client.emitWithAck('account:history')
+    expect(empty).toMatchObject({ ok: true, value: { games: [], solos: [], stats: { games: 0, soloBest: 0 } } })
+
+    const game: GameResult = {
+      at: '',
+      role: 'witness',
+      outcome: 'win',
+      ending: 'team',
+      players: 4,
+      rounds: 2,
+      correct: 9,
+      correctToWin: 12,
+      caughtRound: 2,
+      places: ['cafe', 'museum'],
+    }
+    for (let day = 1; day <= HISTORY_LIMIT + 2; day++) {
+      const at = `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z`
+      await store.saveGame(id, day % 2 ? { ...game, at } : { ...game, at, role: 'thief', outcome: 'loss', caughtRound: 1 })
+    }
+    await store.saveSolo(id, { at: '2026-12-01T10:00:00.000Z', score: 5, levels: 2, passed: 1, ending: 'over' })
+    // Чужа гра не має потрапити в мою історію.
+    const other = await register(createClient(), { name: 'Пес', password: KIT.password })
+    if (!other.ok) throw new Error(other.error)
+    await store.saveSolo(other.value.account.id, { at: '2026-12-02T10:00:00.000Z', score: 99, levels: 9, passed: 9, ending: 'over' })
+
+    const history = await client.emitWithAck('account:history')
+    if (!history.ok) throw new Error(history.error)
+    const { stats, games, solos } = history.value
+    expect(games).toHaveLength(HISTORY_LIMIT)
+    expect(games[0].at).toBe('2026-12-22T10:00:00.000Z')
+    expect(games[0]).not.toHaveProperty('ending')
+    expect(solos).toEqual([{ at: '2026-12-01T10:00:00.000Z', score: 5, levels: 2, passed: 1 }])
+    expect(stats).toEqual({
+      games: 22,
+      wins: 11,
+      thiefGames: 11,
+      thiefWins: 0,
+      teamGames: 11,
+      teamWins: 11,
+      caught: 11,
+      correct: 22 * 9,
+      rounds: 44,
+      soloGames: 1,
+      soloBest: 5,
+      soloLevels: 1,
+    })
   })
 
   it('після виходу видалити акаунт не можна', async () => {
