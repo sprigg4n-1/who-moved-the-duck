@@ -10,6 +10,7 @@ export function Pin({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
+      data-pin
       className={`size-4 rounded-full bg-thread shadow-[inset_-2px_-2px_0_rgb(0_0_0/0.2),0_3px_3px_rgb(43_33_24/0.35)] ${className}`}
     />
   )
@@ -55,6 +56,7 @@ export function Photo({ index, isSwinging = false, className = '', children }: P
   const swing = isSwinging ? 'motion-safe:animate-swing' : 'motion-safe:animate-settle'
   return (
     <div
+      data-photo
       style={{ rotate: `${TILTS[index % TILTS.length]}deg` }}
       className={`relative origin-top rounded-md bg-white shadow-[0_4px_8px_rgb(43_33_24/0.3)] ${swing} ${className}`}
     >

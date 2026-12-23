@@ -14,6 +14,7 @@ export function Button({ look = 'main', className = '', ...props }: Props) {
   return (
     <button
       type="button"
+      data-button={look}
       className={`min-h-12 cursor-pointer rounded-2xl px-6 text-lg font-extrabold transition-[translate,box-shadow] duration-100 enabled:active:shadow-none disabled:cursor-default disabled:opacity-50 ${LOOK[look]} ${className}`}
       {...props}
     />

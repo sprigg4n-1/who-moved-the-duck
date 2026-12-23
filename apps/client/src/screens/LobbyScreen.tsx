@@ -42,7 +42,7 @@ function PlayerCard({ index, player, isHost, isMe, onKick }: SeatProps) {
   const notes = [isMe && t.you, isHost && t.host].filter(Boolean).join(', ')
   const isStamped = player.isReady && player.isOnline
   return (
-    <li>
+    <li data-me={isMe || undefined}>
       <Photo
         index={index}
         className={`flex h-full flex-col items-center p-2 text-center ${player.isOnline ? '' : 'opacity-60'}`}
@@ -120,6 +120,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
         {Array.from({ length: emptySeats }, (_, index) => (
           <li
             key={index}
+            data-seat
             className="flex min-h-36 items-center justify-center rounded-md border-2 border-dashed border-ink/40"
           >
             {t.emptySeat}
@@ -128,7 +129,7 @@ export function LobbyScreen({ room, myId }: { room: RoomState; myId: string }) {
       </ul>
 
       {/* Кнопки видно завжди, навіть коли місця гравців не вміщаються на екран. */}
-      <footer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 rounded-t-2xl bg-paper shadow-[0_-6px_18px_rgb(43_33_24/0.3)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
+      <footer data-drawer className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 rounded-t-2xl bg-paper shadow-[0_-6px_18px_rgb(43_33_24/0.3)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:gap-1 short:pt-1">
         <p aria-live="polite" className="text-center text-lg font-bold">
           {getHint(room, amHost)}
         </p>

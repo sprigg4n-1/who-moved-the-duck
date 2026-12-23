@@ -47,6 +47,24 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Заголовки паперової аплікації. */
+@font-face {
+  font-family: 'Rubik';
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rubik-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Rubik';
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/rubik-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @font-face {
   font-family: 'Nunito';
   font-weight: 400 800;
@@ -295,4 +313,110 @@ body::before {
   70% {
     opacity: 0;
   }
+}
+
+/*
+ * Паперова аплікація: усе ніби вирізане з кольорового паперу й наклеєне.
+ * Товстий темний контур, різка тінь без розмиття, крафтове тло в крапку.
+ * Правила поза шарами Tailwind, тож переважують його класи. Стиль «Дошка» не чіпають.
+ */
+[data-look='papercut'] {
+  --font-display: 'Rubik', 'Nunito', system-ui, sans-serif;
+  --color-cork: #e9d3a8;
+  --color-paper: #fffaf0;
+  --color-ink: #2b1d14;
+  --color-thread: #e2483d;
+  --color-thread-dark: #2b1d14;
+  --color-sticker: #ffc83d;
+  --color-stamp: #c2352b;
+  --color-folder: #ffc83d;
+  --color-felt: #3a8a68;
+  --cut-shadow: 4px 5px 0 var(--color-ink);
+}
+
+[data-look='papercut'] body {
+  background-image: radial-gradient(rgb(120 80 40 / 0.2) 1px, transparent 1.4px);
+  background-size: 9px 9px;
+}
+
+[data-look='papercut'] body::before {
+  display: none;
+}
+
+[data-look='papercut'] .paper,
+[data-look='papercut'] [data-photo],
+[data-look='papercut'] dialog {
+  border: 3px solid var(--color-ink);
+  box-shadow: var(--cut-shadow);
+}
+
+[data-look='papercut'] [data-photo] {
+  background-color: var(--color-paper);
+  border-radius: 14px;
+}
+
+/* Скотч і кнопки-шпильки - речі коркової дошки. На аплікації аркуші просто наклеєні. */
+[data-look='papercut'] .tape::before,
+[data-look='papercut'] [data-pin] {
+  display: none;
+}
+
+[data-look='papercut'] .drawer,
+[data-look='papercut'] [data-drawer] {
+  border-top: 3px solid var(--color-ink);
+  box-shadow: 0 -4px 0 rgb(43 29 20 / 0.25);
+}
+
+[data-look='papercut'] [data-button] {
+  border: 3px solid var(--color-ink);
+  box-shadow: 3px 4px 0 var(--color-ink);
+}
+
+[data-look='papercut'] [data-button]:active:enabled {
+  translate: 2px 3px;
+  box-shadow: 1px 1px 0 var(--color-ink);
+}
+
+[data-look='papercut'] .chunky {
+  box-shadow: 3px 4px 0 var(--color-ink);
+}
+
+/* Головна дія - червоний вирізаний аркуш, текст на ньому товстим заголовковим шрифтом. */
+[data-look='papercut'] [data-button='main'] {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* Свою картку в лобі видно здалеку: вона жовта. */
+[data-look='papercut'] [data-me] [data-photo] {
+  background-color: var(--color-sticker);
+}
+
+[data-look='papercut'] [data-seat] {
+  border-width: 3px;
+  border-radius: 14px;
+}
+
+/* Тека з роллю: вирізана з жовтого картону, з язичком згори. */
+[data-look='papercut'] [data-folder] {
+  border: 3px solid var(--color-ink);
+  box-shadow: var(--cut-shadow);
+}
+
+[data-look='papercut'] [data-folder-tab] {
+  top: -27px;
+  left: -3px;
+  border: 3px solid var(--color-ink);
+  border-bottom: 0;
+}
+
+[data-look='papercut'] [data-folder] strong {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* Світлі записи від руки, що на корку читались, на світлому крафті стають червоними. */
+[data-look='papercut'] [data-light-note] {
+  color: var(--color-stamp);
+  filter: none;
 }

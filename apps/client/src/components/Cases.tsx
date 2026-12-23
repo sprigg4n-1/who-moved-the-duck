@@ -142,7 +142,7 @@ export function CasesDialog({ onClose }: { onClose: () => void }) {
     }
   }, [loadHistory])
 
-  let content = <p className="text-center font-hand text-2xl text-paper">{t.loading}</p>
+  let content = <p data-light-note className="text-center font-hand text-2xl text-paper">{t.loading}</p>
   if (problem) content = <p role="alert" className="rounded-sm bg-paper p-4 text-center font-bold text-thread">{texts.account.problems[problem]}</p>
   else if (history) content = <Content history={history} />
 

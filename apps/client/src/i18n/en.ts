@@ -335,6 +335,8 @@ export const en: Texts = {
     qualities: { high: 'High', low: 'Low' },
     motion: 'Animation',
     motions: { system: 'Auto', less: 'Reduced', more: 'Full' },
+    look: 'Style',
+    looks: { board: 'Corkboard', papercut: 'Paper cutout' },
     done: 'Done',
   },
   menu: {

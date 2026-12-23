@@ -65,7 +65,7 @@ export function RebuildScreen({ room, myId, round, endsAt, solo }: Props) {
           <BuildScene />
         </RoomCanvas>
         {/* Рукописна примітка на дошці: відновлюють кімнату до темряви, а не після. */}
-        <p aria-hidden="true" className="pointer-events-none absolute top-1 left-3 -rotate-3 font-hand text-2xl text-paper drop-shadow-[0_1px_1px_rgb(43_33_24/0.6)] short:text-xl">
+        <p aria-hidden="true" data-light-note className="pointer-events-none absolute top-1 left-3 -rotate-3 font-hand text-2xl text-paper drop-shadow-[0_1px_1px_rgb(43_33_24/0.6)] short:text-xl">
           {texts.rebuild.handNote}
         </p>
       </div>

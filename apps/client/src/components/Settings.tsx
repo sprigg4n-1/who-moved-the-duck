@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { language, type Language, LANGUAGE_NAMES, switchLanguage, texts } from '../i18n'
-import { CAMERA_SPEEDS, MOTIONS, QUALITIES, useSettings } from '../stores/settings'
+import { CAMERA_SPEEDS, LOOKS, MOTIONS, QUALITIES, useSettings } from '../stores/settings'
 import { Button } from './Button'
 import { Choice } from './Choice'
 import { Dialog } from './Dialog'
@@ -11,7 +11,7 @@ const LANGUAGES: Language[] = ['uk', 'en']
 /** Усе, що гравець налаштовує під себе. Діє одразу, кнопки «Зберегти» немає. */
 function SettingsDialog({ onClose }: { onClose: () => void }) {
   const t = texts.settings
-  const { isMuted, cameraSpeed, quality, motion, change } = useSettings()
+  const { isMuted, cameraSpeed, quality, motion, look, change } = useSettings()
   return (
     <Dialog label={t.title} onCancel={onClose}>
       <h2 tabIndex={-1} className="mb-2 text-2xl font-bold outline-none short:mb-1 short:text-xl">
@@ -31,6 +31,13 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
             {t.mute}
           </label>
         </div>
+        <Choice
+          label={t.look}
+          options={LOOKS}
+          value={look}
+          format={(option) => t.looks[option]}
+          onChange={(option) => change({ look: option })}
+        />
         <Choice
           label={t.language}
           options={LANGUAGES}

@@ -5,6 +5,7 @@ import { AccountButton } from '../components/Account'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { Magnifier } from '../components/Magnifier'
+import { PaperDuck } from '../components/PaperDuck'
 import { Photo } from '../components/Photo'
 import { SettingsButton } from '../components/Settings'
 import { ProfileForm } from '../components/ProfileForm'
@@ -12,6 +13,7 @@ import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { type RoomProblem, useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
+import { useSettings } from '../stores/settings'
 import { useSoloBest } from '../stores/solo'
 import { HomeBoard } from './HomeBoard'
 
@@ -58,6 +60,36 @@ function CodeForm() {
   )
 }
 
+/** Нахил кожної смужки з назвою: ніби наклеювали руками. */
+const STRIP_TILTS = ['-rotate-3', 'rotate-2 ml-3', '-rotate-1 ml-1']
+
+/** Назва в паперовій аплікації: слова на смужках паперу, поруч качка в масці. */
+function PaperTitle({ isChoosing }: { isChoosing: boolean }) {
+  const t = texts.home
+  const words = texts.title.split(' ')
+  return (
+    <div className={`relative flex w-full max-w-md flex-col items-center short:col-start-2 short:mt-12 ${isChoosing ? 'short:hidden' : ''}`}>
+      <div className="relative w-full">
+        <PaperDuck className="absolute -top-5 right-0 w-32 rotate-6 sm:w-44 short:-top-2 short:w-24" />
+        <h1 className="relative flex flex-col items-start gap-2 text-left font-display text-4xl leading-none font-black sm:text-5xl short:gap-1 short:text-2xl">
+          {words.map((word, index) => (
+            <span
+              key={word}
+              className={`border-3 border-ink px-3 pt-1 pb-2 shadow-[4px_5px_0_var(--color-ink)] ${index === 1 ? 'bg-sticker' : 'bg-paper'} ${STRIP_TILTS[index % STRIP_TILTS.length]}`}
+            >
+              {word}
+            </span>
+          ))}
+        </h1>
+      </div>
+      <p className="mt-3 -rotate-2 font-hand text-3xl leading-none font-bold text-stamp short:mt-1 short:text-2xl">{t.tagline}</p>
+      <p className={`mx-auto mt-2 max-w-sm leading-snug font-bold text-balance short:hidden ${isChoosing ? 'hidden' : ''}`}>
+        {t.rules}
+      </p>
+    </div>
+  )
+}
+
 type CardProps = { index: number; picture: ReactNode; title: string; note: string; children: ReactNode }
 
 /** Режим гри на приколотому фото. */
@@ -76,6 +108,7 @@ export function HomeScreen() {
   const createRoom = useRoom((state) => state.createRoom)
   const goSolo = useRoute((state) => state.goSolo)
   const best = useSoloBest()
+  const look = useSettings((state) => state.look)
   const [isChoosing, setIsChoosing] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [isEnteringCode, setIsEnteringCode] = useState(false)
@@ -97,8 +130,11 @@ export function HomeScreen() {
           ‹ {t.back}
         </Button>
       )}
-      {/* Назва - на аркуші, приклеєному скотчем до дошки. Під час вибору на низькому екрані її місце займають картки. */}
-      <div className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 ${isChoosing ? 'short:hidden' : ''}`}>
+      {/* Назва - на аркуші, приклеєному скотчем до дошки, або на паперових смужках. Під час вибору на низькому екрані її місце займають картки. */}
+      {look === 'papercut' && <PaperTitle isChoosing={isChoosing} />}
+      <div
+        className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 ${isChoosing ? 'short:hidden' : ''} ${look === 'papercut' ? 'hidden' : ''}`}
+      >
         <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
           <img
             src="/logo.svg"

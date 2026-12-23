@@ -15,7 +15,7 @@ import {
 } from '@duck/shared'
 import type { AccountProblem } from '../stores/account'
 import type { RoomProblem } from '../stores/room'
-import type { CameraSpeed, Motion, Quality } from '../stores/settings'
+import type { CameraSpeed, Look, Motion, Quality } from '../stores/settings'
 
 export type Texts = {
   title: string
@@ -240,6 +240,8 @@ export type Texts = {
     qualities: Record<Quality, string>
     motion: string
     motions: Record<Motion, string>
+    look: string
+    looks: Record<Look, string>
     done: string
   }
   menu: {
@@ -668,6 +670,8 @@ export const uk: Texts = {
     qualities: { high: 'Висока', low: 'Низька' },
     motion: 'Анімація',
     motions: { system: 'Авто', less: 'Менше', more: 'Повна' },
+    look: 'Стиль',
+    looks: { board: 'Дошка', papercut: 'Аплікація' },
     done: 'Готово',
   },
   menu: {
