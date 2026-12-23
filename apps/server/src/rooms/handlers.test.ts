@@ -20,6 +20,9 @@ import {
 import { Server } from 'socket.io'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerAccounts } from '../accounts/handlers.ts'
+import { createMemoryStore, type MemoryStore } from '../accounts/store.ts'
+import { createTokens } from '../accounts/tokens.ts'
 import type { GameReport } from '../game/report.ts'
 import type { SoloReport } from '../solo/SoloRunner.ts'
 import { type GameServer, registerRooms } from './handlers.ts'
@@ -43,6 +46,7 @@ let io: GameServer
 let clients: Client[] = []
 let reports: GameReport[] = []
 let soloReports: SoloReport[] = []
+let store: MemoryStore
 
 beforeEach(async () => {
   http = createServer()
@@ -54,7 +58,17 @@ beforeEach(async () => {
   const solos: SoloReport[] = []
   soloReports = solos
   const onSoloEnd = (report: SoloReport) => solos.push(report)
-  registerRooms(io, { minPlayers: 2, seatHoldMs: SEAT_HOLD_MS, timing: TIMING, onGameEnd, onSoloEnd, version: 'test' })
+  store = createMemoryStore()
+  registerAccounts(io, { store, tokens: createTokens('s'.repeat(32)) })
+  registerRooms(io, {
+    minPlayers: 2,
+    seatHoldMs: SEAT_HOLD_MS,
+    timing: TIMING,
+    onGameEnd,
+    onSoloEnd,
+    version: 'test',
+    history: store,
+  })
   await new Promise<void>((resolve) => http.listen(0, resolve))
 })
 
@@ -103,8 +117,14 @@ function unwrap<T>(result: Result<T>): T {
   return result.value
 }
 
-async function createRoom(): Promise<ReturnType<typeof createClient> & { seat: Seat }> {
-  const client = createClient()
+/** Входить в акаунт і повертає його id. */
+async function signIn(socket: Client, name: string): Promise<string> {
+  const result = await socket.emitWithAck('account:register', { name, password: 'пароль-1234' })
+  if (!result.ok) throw new Error(result.error)
+  return result.value.account.id
+}
+
+async function createRoom(client = createClient()): Promise<ReturnType<typeof createClient> & { seat: Seat }> {
   const seat = unwrap(await client.socket.emitWithAck('room:create', profile(0)))
   return { ...client, seat }
 }
@@ -343,8 +363,8 @@ describe('чат', () => {
 describe('раунд', () => {
   type Player = Pick<ReturnType<typeof createClient>, 'seen'>
 
-  async function startGame() {
-    const host = await createRoom()
+  async function startGame(hostClient = createClient()) {
+    const host = await createRoom(hostClient)
     const { code } = host.seat.room
     const joined = await joinRoom(code, 1)
     const guest = { ...joined, seat: unwrap(joined.result) }
@@ -590,6 +610,34 @@ describe('раунд', () => {
     for (const secret of [code, 'Гравець', host.seat.playerId, AVATAR_IDS[0]]) expect(line).not.toContain(secret)
   })
 
+  it('гра пишеться в історію лише тому, хто в акаунті, з його роллю й результатом', async () => {
+    const hostClient = createClient()
+    const accountId = await signIn(hostClient.socket, 'Ведучий')
+    const { host, guest } = await startGame(hostClient)
+    await catchThief(host, guest)
+    await vi.waitFor(() => expect(store.saved.games).toHaveLength(1))
+    const [[owner, result]] = store.saved.games
+    expect(owner).toBe(accountId)
+    expect(result).toMatchObject({
+      role: host.role,
+      outcome: host.role === 'thief' ? 'loss' : 'win',
+      ending: 'team',
+      players: 2,
+      rounds: 1,
+      caughtRound: 1,
+      places: ['apartment'],
+    })
+  })
+
+  it('гру, покинуту до кінця першого раунду, в історію не пишемо', async () => {
+    const hostClient = createClient()
+    await signIn(hostClient.socket, 'Ведучий')
+    const { guest } = await startGame(hostClient)
+    guest.socket.emit('room:leave')
+    await vi.waitFor(() => expect(reports).toMatchObject([{ ending: 'abandoned' }]))
+    expect(store.saved.games).toHaveLength(0)
+  })
+
   it('якщо злодія не викрито, після перерви починається новий раунд', async () => {
     const { host, guest } = await startGame()
     await untilPhase(host, 'break')
@@ -643,6 +691,27 @@ describe('соло', () => {
     expect(solo.last()).toMatchObject({ lives: 2, round: null, result: { isPassed: false } })
     solo.socket.emit('solo:next')
     await solo.until((state) => state?.level === 2 && state.round?.phase === 'look')
+  })
+
+  it('зіграний рівень пишеться в історію акаунта й дає рекорд, а гра гостя - ні', async () => {
+    const client = createClient()
+    const accountId = await signIn(client.socket, 'Сова')
+    const solo = { ...client, states: [] as SoloState[] }
+    solo.socket.on('solo:state', (state) => solo.states.push(state))
+    solo.socket.emit('solo:start')
+    await vi.waitFor(() => expect(solo.states.at(-1)?.round?.phase).toBe('rebuild'), { timeout: 3000 })
+    solo.socket.emit('round:done', { isDone: true })
+    await vi.waitFor(() => expect(solo.states.at(-1)?.result).not.toBeNull(), { timeout: 3000 })
+    solo.socket.emit('solo:leave')
+    await vi.waitFor(() => expect(store.saved.solos).toHaveLength(1))
+    expect(store.saved.solos[0]).toEqual([accountId, expect.objectContaining({ levels: 1, passed: 0, ending: 'abandoned' })])
+
+    // Гість, що лише подивився й пішов, нічого не записує.
+    const guest = startSolo()
+    await guest.until((state) => state?.round?.phase === 'look')
+    guest.socket.emit('solo:leave')
+    await vi.waitFor(() => expect(soloReports).toHaveLength(2))
+    expect(store.saved.solos).toHaveLength(1)
   })
 
   it('кімната соло нікому не заважає, а вихід записує підсумок без імен', async () => {

@@ -6,6 +6,7 @@ import type {
   ServerToClientEvents,
 } from '@duck/shared'
 import type { Server, Socket } from 'socket.io'
+import { type HistoryStore, toGameResult, toSoloResult } from '../accounts/history.ts'
 import { GameRunner, type GameTiming } from '../game/GameRunner.ts'
 import type { GameReport } from '../game/report.ts'
 import { type SoloReport, SoloRunner } from '../solo/SoloRunner.ts'
@@ -51,6 +52,9 @@ type Options = {
   onSoloEnd?: (report: SoloReport) => void
   /** Версія гри в підсумку: коміт або local. */
   version?: string
+  /** Куди писати результати тих, хто в акаунті. Без нього історії немає. */
+  history?: HistoryStore | null
+  onHistoryError?: (error: unknown) => void
 }
 
 /** Темрява в соло: злодій «думає», а гравець чекає. */
@@ -70,7 +74,7 @@ function safe<T>(reply: (result: Result<T>) => void): (result: Result<T>) => voi
 
 export function registerRooms(
   io: GameServer,
-  { minPlayers, seatHoldMs, timing, onGameEnd, onSoloEnd, version }: Options,
+  { minPlayers, seatHoldMs, timing, onGameEnd, onSoloEnd, version, history, onHistoryError }: Options,
 ): void {
   const rooms = new Map<string, Room>()
   const games = new Map<Room, GameRunner>()
@@ -89,10 +93,33 @@ export function registerRooms(
     for (const playerId of room.onlineIds) sendRound(room, playerId)
   }
 
+  const saveHistory = (save: () => Promise<void>) => {
+    save().catch((error: unknown) => onHistoryError?.(error))
+  }
+
+  /** Хто з гравців в акаунті на початку гри. Один акаунт у двох вкладках рахуємо раз. */
+  const getAccounts = (room: Room) => {
+    const accounts = new Map<string, string>()
+    for (const { id } of room.onlinePlayers) {
+      const accountId = connections.get(id)?.data.account?.id
+      if (accountId && ![...accounts.values()].includes(accountId)) accounts.set(id, accountId)
+    }
+    return accounts
+  }
+
   const startRound = (room: Room) => {
     games.get(room)?.stop()
     const onChange = () => broadcastRound(room)
-    const game = new GameRunner(room.onlinePlayers, room.placeId, room.rules, timing, onChange, onGameEnd, version)
+    const accounts = getAccounts(room)
+    const onEnd = (report: GameReport) => {
+      onGameEnd?.(report)
+      // Гру, що не дійшла до кінця першого раунду, в історію не пишемо.
+      if (!history || report.rounds.length === 0) return
+      for (const [playerId, accountId] of accounts) {
+        saveHistory(() => history.saveGame(accountId, toGameResult(report, game.roleOf(playerId))))
+      }
+    }
+    const game: GameRunner = new GameRunner(room.onlinePlayers, room.placeId, room.rules, timing, onChange, onEnd, version)
     games.set(room, game)
     broadcast(room)
     broadcastRound(room)
@@ -356,10 +383,17 @@ export function registerRooms(
     socket.on('solo:start', () => {
       leaveCurrentRoom(socket)
       leaveSolo(socket)
+      const onEnd = (report: SoloReport) => {
+        onSoloEnd?.(report)
+        const accountId = socket.data.account?.id
+        if (history && accountId && report.rounds.length > 0) {
+          saveHistory(() => history.saveSolo(accountId, toSoloResult(report)))
+        }
+      }
       const solo: SoloRunner = new SoloRunner(
         soloTiming,
         () => socket.emit('solo:state', solo.view()),
-        onSoloEnd,
+        onEnd,
         version,
       )
       socket.data.solo = solo

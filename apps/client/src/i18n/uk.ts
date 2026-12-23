@@ -69,6 +69,7 @@ export type Texts = {
     submit: Record<'login' | 'register', string>
     signedIn: (name: string) => string
     perks: string
+    soloBest: (score: number) => string
     logout: string
     remove: string
     removeTitle: string
@@ -396,7 +397,8 @@ export const uk: Texts = {
     passwordHint: `Щонайменше ${PASSWORD_MIN} символів. Відновити забутий пароль не можна, тож запиши його`,
     submit: { login: 'Увійти', register: 'Створити акаунт' },
     signedIn: (name) => `Ти в акаунті ${name}`,
-    perks: 'Ім’я й аватар запам’ятовуються. Скоро тут будуть історія ігор, статистика й рекорди',
+    perks: 'Ім’я, аватар і твої ігри зберігаються в акаунті. Скоро тут з’являться історія, статистика й рекорди',
+    soloBest: (score) => `Рекорд у грі самому: ${score}`,
     logout: 'Вийти',
     remove: 'Видалити акаунт',
     removeTitle: 'Видалити акаунт?',

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
 import { registerAccounts } from './accounts/handlers.ts'
 import { createPostgresStore } from './accounts/postgresStore.ts'
+import type { HistoryStore } from './accounts/history.ts'
 import type { AccountStore } from './accounts/store.ts'
 import { createTokens } from './accounts/tokens.ts'
 import { config } from './config.ts'
@@ -20,7 +21,35 @@ const CLIENT = fileURLToPath(new URL('../../client/dist', import.meta.url))
 const http = createServer(createSite(CLIENT))
 const io: GameServer = new Server(http, { maxHttpBufferSize: MAX_MESSAGE })
 
+/**
+ * Без бази гра працює, лише без акаунтів. Пишемо тільки код помилки: текст може містити
+ * частину рядка підключення, а в ньому пароль.
+ */
+const errorCode = (error: unknown) => {
+  const { code, name } = error as { code?: string; name?: string }
+  return code ?? name ?? 'unknown'
+}
+
+async function connectAccounts(): Promise<(AccountStore & HistoryStore) | null> {
+  if (!config.DATABASE_URL || !config.JWT_SECRET) {
+    console.log('Акаунти вимкнено: немає DATABASE_URL або JWT_SECRET')
+    return null
+  }
+  try {
+    const store = await createPostgresStore(config.DATABASE_URL)
+    console.log('Акаунти увімкнено')
+    return store
+  } catch (error) {
+    console.error('Акаунти вимкнено: не вдалося підключитися до бази, код', errorCode(error))
+    return null
+  }
+}
+
+const store = await connectAccounts()
+
 registerRooms(io, {
+  history: store,
+  onHistoryError: (error) => console.error('Не вдалося записати гру в історію, код', errorCode(error)),
   minPlayers: config.MIN_PLAYERS,
   seatHoldMs: SEAT_HOLD_MS,
   version: config.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local',
@@ -38,26 +67,10 @@ registerRooms(io, {
   },
 })
 
-/** Без бази гра працює, лише без акаунтів. Самого рядка підключення в лог не пишемо: там пароль. */
-async function connectAccounts(): Promise<AccountStore | null> {
-  if (!config.DATABASE_URL || !config.JWT_SECRET) {
-    console.log('Акаунти вимкнено: немає DATABASE_URL або JWT_SECRET')
-    return null
-  }
-  try {
-    const store = await createPostgresStore(config.DATABASE_URL)
-    console.log('Акаунти увімкнено')
-    return store
-  } catch (error) {
-    console.error('Акаунти вимкнено: не вдалося підключитися до бази', (error as Error).message)
-    return null
-  }
-}
-
 registerAccounts(io, {
-  store: await connectAccounts(),
+  store,
   tokens: config.JWT_SECRET ? createTokens(config.JWT_SECRET) : null,
-  onError: (error) => console.error('Помилка бази акаунтів', (error as Error).message),
+  onError: (error) => console.error('Помилка бази акаунтів, код', errorCode(error)),
 })
 
 http.listen(config.PORT, () => {

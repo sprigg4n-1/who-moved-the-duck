@@ -12,7 +12,7 @@ import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { type RoomProblem, useRoom } from '../stores/room'
 import { useRoute } from '../stores/route'
-import { useSolo } from '../stores/solo'
+import { useSoloBest } from '../stores/solo'
 import { HomeBoard } from './HomeBoard'
 
 function CodeForm() {
@@ -75,7 +75,7 @@ function ModeCard({ index, picture, title, note, children }: CardProps) {
 export function HomeScreen() {
   const createRoom = useRoom((state) => state.createRoom)
   const goSolo = useRoute((state) => state.goSolo)
-  const best = useSolo((state) => state.best)
+  const best = useSoloBest()
   const [isChoosing, setIsChoosing] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [isEnteringCode, setIsEnteringCode] = useState(false)

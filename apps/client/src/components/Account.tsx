@@ -207,6 +207,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
           {account.avatar && <Avatar id={account.avatar} className="size-14" />}
           <p className="font-bold">{t.signedIn(account.name)}</p>
         </div>
+        {account.soloBest > 0 && <p className="font-hand text-2xl leading-none font-bold text-stamp">{t.soloBest(account.soloBest)}</p>}
         <p className="text-sm opacity-75">{t.perks}</p>
         <div className="flex gap-2">
           <Button

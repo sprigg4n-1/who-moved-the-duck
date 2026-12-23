@@ -6,7 +6,7 @@ import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GameServer } from '../rooms/handlers.ts'
 import { type AccountOptions, registerAccounts } from './handlers.ts'
-import { type AccountStore, createMemoryStore } from './store.ts'
+import { createMemoryStore, type MemoryStore } from './store.ts'
 import { createTokens } from './tokens.ts'
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>
@@ -15,7 +15,7 @@ const KIT = { name: 'Кіт', password: 'мяу-мяу-мяу' }
 
 let http: HttpServer
 let io: GameServer
-let store: AccountStore
+let store: MemoryStore
 let clients: Client[] = []
 let time = 0
 
@@ -112,6 +112,22 @@ describe('акаунти', () => {
       ok: false,
       error: 'wrong',
     })
+  })
+
+  it('вхід повертає рекорд соло, а видалення стирає й історію', async () => {
+    const result = await register(createClient())
+    if (!result.ok) throw new Error(result.error)
+    const { id } = result.value.account
+    expect(result.value.account.soloBest).toBe(0)
+    const solo = { at: 'зараз', levels: 3, passed: 2, ending: 'over' } as const
+    await store.saveSolo(id, { ...solo, score: 7 })
+    await store.saveSolo(id, { ...solo, score: 12 })
+    expect(await login(createClient())).toMatchObject({ ok: true, value: { account: { soloBest: 12 } } })
+
+    const client = createClient()
+    await login(client)
+    await client.emitWithAck('account:delete', { password: KIT.password })
+    expect(store.saved.solos).toHaveLength(0)
   })
 
   it('після виходу видалити акаунт не можна', async () => {

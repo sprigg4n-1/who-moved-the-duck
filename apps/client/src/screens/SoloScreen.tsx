@@ -12,7 +12,7 @@ import { RoomCanvas } from '../room/RoomCanvas'
 import { StillScene, type Verdict } from '../room/StillScene'
 import { useRound } from '../stores/round'
 import { useRoute } from '../stores/route'
-import { useSolo } from '../stores/solo'
+import { useSolo, useSoloBest } from '../stores/solo'
 import { DarkScreen } from './DarkScreen'
 import { LookScreen } from './LookScreen'
 import { RebuildScreen } from './RebuildScreen'
@@ -34,7 +34,8 @@ function SoloInfo({ solo, className = '' }: { solo: SoloState; className?: strin
 
 function Result({ solo, result }: { solo: SoloState; result: SoloResult }) {
   const t = texts.solo
-  const { next, start, best, isRecord } = useSolo()
+  const { next, start, isRecord } = useSolo()
+  const best = useSoloBest()
   const goHome = useRoute((state) => state.goHome)
   const { placeId, placed, actual, correct, trick, isPassed } = result
   const { isOver } = solo

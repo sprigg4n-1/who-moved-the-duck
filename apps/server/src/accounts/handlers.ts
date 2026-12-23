@@ -46,7 +46,7 @@ type Reply<T> = (result: Result<T, AccountError>) => void
 
 const fail = (error: AccountError) => ({ ok: false, error }) as const
 
-const publicAccount = ({ id, name, avatar }: StoredAccount): Account => ({ id, name, avatar })
+const publicAccount = ({ id, name, avatar, soloBest }: StoredAccount): Account => ({ id, name, avatar, soloBest })
 
 /**
  * Адреса гравця. На Render перед сервером стоїть проксі, і справжню адресу він дописує

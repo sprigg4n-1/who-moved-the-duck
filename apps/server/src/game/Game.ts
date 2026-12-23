@@ -498,6 +498,11 @@ export class Game {
     this.#dealSides()
   }
 
+  /** Роль гравця: для історії в акаунті після кінця гри. */
+  roleOf(playerId: string): Role {
+    return this.#getRole(playerId)
+  }
+
   #getRole(playerId: string): Role {
     if (playerId === this.#thief.id) return 'thief'
     return playerId === this.#detective?.id ? 'detective' : 'witness'

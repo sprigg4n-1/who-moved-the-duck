@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import type { Cell, CheckRequest, ItemId, PlaceChoice, RoundState, Rules, TrickRequest } from '@duck/shared'
+import type { Cell, CheckRequest, ItemId, PlaceChoice, Role, RoundState, Rules, TrickRequest } from '@duck/shared'
 import { arrange } from '../scenes/arrange.ts'
 import { createRoute } from '../scenes/route.ts'
 import { Game, type Participant } from './Game.ts'
@@ -158,6 +158,10 @@ export class GameRunner {
     const { lastVoteMs } = this.#timing
     if (isFinished && this.#getLeft() > lastVoteMs) this.#endIn(lastVoteMs)
     this.#onChange()
+  }
+
+  roleOf(playerId: string): Role {
+    return this.#game.roleOf(playerId)
   }
 
   /** Гру зупинили до розв'язки: усі пішли або гравців замало. */

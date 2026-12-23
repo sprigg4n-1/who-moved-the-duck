@@ -16,6 +16,8 @@ type AccountStore = {
   remove: (password: string) => Promise<AccountProblem | null>
   /** Запам'ятати аватар, з яким гравець щойно сів грати. */
   rememberAvatar: (avatar: AvatarId) => void
+  /** Гра самому закінчилася: рекорд в акаунті міг вирости. */
+  noteSoloScore: (score: number) => void
 }
 
 async function ask<T>(request: Promise<Result<T, AccountError>>): Promise<Result<T, AccountProblem>> {
@@ -66,6 +68,10 @@ export const useAccount = create<AccountStore>()((set, get) => {
       forgetAccountToken()
       set({ account: null })
       return null
+    },
+    noteSoloScore: (score) => {
+      const { account } = get()
+      if (account && score > account.soloBest) set({ account: { ...account, soloBest: score } })
     },
     rememberAvatar: (avatar) => {
       const { account } = get()

@@ -1,4 +1,5 @@
 import { type Account, AVATAR_IDS, type AvatarId } from '@duck/shared'
+import type { GameResult, HistoryStore, SoloResult } from './history.ts'
 
 export type StoredAccount = Account & { passwordHash: string }
 
@@ -18,30 +19,43 @@ export const nameKey = (name: string) => name.normalize('NFC').toLowerCase()
 export const toAvatar = (value: unknown): AvatarId | null =>
   AVATAR_IDS.find((id) => id === value) ?? null
 
-export function createMemoryStore(): AccountStore {
-  const accounts = new Map<string, StoredAccount>()
+/** Сховище в пам'яті для тестів. saved - що записано в історію. */
+export type MemoryStore = AccountStore &
+  HistoryStore & { saved: { games: [string, GameResult][]; solos: [string, SoloResult][] } }
+
+export function createMemoryStore(): MemoryStore {
+  const accounts = new Map<string, Omit<StoredAccount, 'soloBest'>>()
+  const saved: MemoryStore['saved'] = { games: [], solos: [] }
   const find = (name: string) => [...accounts.values()].find((account) => nameKey(account.name) === nameKey(name))
+  const withBest = (account: Omit<StoredAccount, 'soloBest'> | undefined): StoredAccount | null => {
+    if (!account) return null
+    const scores = saved.solos.filter(([id]) => id === account.id).map(([, solo]) => solo.score)
+    return { ...account, soloBest: Math.max(0, ...scores) }
+  }
   return {
+    saved,
     create: async (name, passwordHash) => {
       if (find(name)) return 'taken'
       const account = { id: crypto.randomUUID(), name, avatar: null, passwordHash }
       accounts.set(account.id, account)
-      return { ...account }
+      return withBest(account) ?? 'taken'
     },
-    findByName: async (name) => {
-      const account = find(name)
-      return account ? { ...account } : null
-    },
-    findById: async (id) => {
-      const account = accounts.get(id)
-      return account ? { ...account } : null
-    },
+    findByName: async (name) => withBest(find(name)),
+    findById: async (id) => withBest(accounts.get(id)),
     setAvatar: async (id, avatar) => {
       const account = accounts.get(id)
       if (account) account.avatar = avatar
     },
     remove: async (id) => {
       accounts.delete(id)
+      saved.games = saved.games.filter(([owner]) => owner !== id)
+      saved.solos = saved.solos.filter(([owner]) => owner !== id)
+    },
+    saveGame: async (id, result) => {
+      if (accounts.has(id)) saved.games.push([id, result])
+    },
+    saveSolo: async (id, result) => {
+      if (accounts.has(id)) saved.solos.push([id, result])
     },
   }
 }
