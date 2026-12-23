@@ -68,7 +68,7 @@ function PaperTitle({ isChoosing }: { isChoosing: boolean }) {
   const t = texts.home
   const words = texts.title.split(' ')
   return (
-    <div className={`relative flex w-full max-w-md flex-col items-center short:col-start-2 short:mt-12 ${isChoosing ? 'short:hidden' : ''}`}>
+    <div className={`relative flex w-full max-w-md flex-col items-center short:col-start-2 short:mt-12 lg:col-start-1 lg:row-start-1 lg:self-end ${isChoosing ? 'short:hidden' : ''}`}>
       <div className="relative w-full">
         <PaperDuck className="absolute -top-5 right-0 w-32 rotate-6 sm:w-44 short:-top-2 short:w-24" />
         <h1 className="relative flex flex-col items-start gap-2 text-left font-display text-4xl leading-none font-black sm:text-5xl short:gap-1 short:text-2xl">
@@ -120,7 +120,7 @@ export function HomeScreen() {
   }
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4 lg:grid lg:grid-cols-[minmax(0,30rem)_minmax(0,40rem)] lg:content-center lg:justify-center lg:gap-x-12 lg:gap-y-8">
       <div className="absolute top-4 right-4 flex gap-2">
         <AccountButton />
         <SettingsButton />
@@ -133,7 +133,7 @@ export function HomeScreen() {
       {/* Назва - на аркуші, приклеєному скотчем до дошки, або на паперових смужках. Під час вибору на низькому екрані її місце займають картки. */}
       {look === 'papercut' && <PaperTitle isChoosing={isChoosing} />}
       <div
-        className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 ${isChoosing ? 'short:hidden' : ''} ${look === 'papercut' ? 'hidden' : ''}`}
+        className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 lg:col-start-1 lg:row-start-1 lg:self-end ${isChoosing ? 'short:hidden' : ''} ${look === 'papercut' ? 'hidden' : ''}`}
       >
         <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
           <img
@@ -151,10 +151,10 @@ export function HomeScreen() {
       </div>
       {/* На телефоні під час вибору картки стають на місце кімнати. */}
       <HomeBoard
-        className={`min-h-32 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80 ${isChoosing ? 'hidden short:block' : ''}`}
+        className={`min-h-32 w-full max-w-xl flex-1 sm:max-h-96 short:col-start-1 short:row-span-2 short:row-start-1 short:h-80 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[32rem] lg:max-h-none lg:max-w-none ${isChoosing ? 'hidden short:block lg:block' : ''}`}
       />
       {isChoosing ? (
-        <section aria-label={t.choose} className="flex flex-col items-center gap-4 short:col-start-2 short:row-span-2 short:row-start-1 short:gap-2">
+        <section aria-label={t.choose} className="flex flex-col items-center gap-4 short:col-start-2 short:row-span-2 short:row-start-1 short:gap-2 lg:col-start-1 lg:row-span-1 lg:row-start-2 lg:self-start">
           <h2 className="font-hand text-3xl leading-none font-bold short:text-2xl">{t.choose}</h2>
           <div className="flex items-start justify-center gap-3 sm:gap-5 short:gap-2">
             <ModeCard
@@ -200,7 +200,7 @@ export function HomeScreen() {
           </div>
         </section>
       ) : (
-        <div className="flex w-full flex-col items-center gap-3 short:col-start-2">
+        <div className="flex w-full flex-col items-center gap-3 short:col-start-2 lg:col-start-1 lg:row-start-2 lg:self-start">
           <Button onClick={() => setIsChoosing(true)} className="min-h-16! w-full max-w-80 font-display text-2xl! tracking-wide short:min-h-14!">
             {t.play}
           </Button>
