@@ -2,6 +2,9 @@ import {
   type AvatarId,
   type ItemId,
   MAX_PLAYERS,
+  NAME_MAX,
+  NAME_MIN,
+  PASSWORD_MIN,
   type PlaceChoice,
   type Print,
   type Role,
@@ -9,6 +12,7 @@ import {
   type RuleId,
   type Side,
 } from '@duck/shared'
+import type { AccountProblem } from '../stores/account'
 import type { RoomProblem } from '../stores/room'
 import type { CameraSpeed, Motion, Quality } from '../stores/settings'
 
@@ -50,6 +54,27 @@ export type Texts = {
     taken: string
     submit: string
     cancel: string
+  }
+  account: {
+    signIn: string
+    /** Вкладки вікна. */
+    modes: Record<'login' | 'register', string>
+    title: string
+    name: string
+    password: string
+    nameHint: string
+    passwordHint: string
+    submit: Record<'login' | 'register', string>
+    signedIn: (name: string) => string
+    perks: string
+    logout: string
+    remove: string
+    removeTitle: string
+    removeNote: string
+    removeConfirm: string
+    cancel: string
+    close: string
+    problems: Record<AccountProblem, string>
   }
   avatars: Record<AvatarId, string>
   problems: Record<RoomProblem, string>
@@ -356,6 +381,33 @@ export const uk: Texts = {
     taken: 'зайнято',
     submit: 'Увійти',
     cancel: 'Скасувати',
+  },
+  account: {
+    signIn: 'Увійти',
+    modes: { login: 'Вхід', register: 'Реєстрація' },
+    title: 'Акаунт',
+    name: 'Нікнейм',
+    password: 'Пароль',
+    nameHint: `${NAME_MIN}–${NAME_MAX} символів: літери, цифри, _ і -`,
+    passwordHint: `Щонайменше ${PASSWORD_MIN} символів. Відновити забутий пароль не можна, тож запиши його`,
+    submit: { login: 'Увійти', register: 'Створити акаунт' },
+    signedIn: (name) => `Ти в акаунті ${name}`,
+    perks: 'Ім’я й аватар запам’ятовуються. Скоро тут будуть історія ігор, статистика й рекорди',
+    logout: 'Вийти',
+    remove: 'Видалити акаунт',
+    removeTitle: 'Видалити акаунт?',
+    removeNote: 'Акаунт зникне назавжди. Щоб підтвердити, введи пароль',
+    removeConfirm: 'Видалити назавжди',
+    cancel: 'Скасувати',
+    close: 'Закрити',
+    problems: {
+      invalid: 'Перевір нікнейм і пароль: вони не підходять під правила',
+      taken: 'Такий нікнейм уже зайнято',
+      wrong: 'Нікнейм або пароль не підходять',
+      limited: 'Забагато спроб. Спробуй за хвилину',
+      unavailable: 'Акаунти зараз недоступні. Грати можна й без них',
+      'no-answer': 'Сервер не відповідає. Спробуй ще раз',
+    },
   },
   avatars: {
     bear: 'Ведмідь',

@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Avatar } from '../avatars/Avatar'
 import { texts } from '../i18n'
 import { loadProfile } from '../net/memory'
+import { useAccount } from '../stores/account'
 import type { RoomProblem } from '../stores/room'
 import { Button } from './Button'
 
@@ -15,9 +16,12 @@ type Props = {
 }
 
 export function ProfileForm({ takenAvatars = NO_AVATARS, onSubmit, onCancel }: Props) {
+  const account = useAccount((state) => state.account)
+  const rememberAvatar = useAccount((state) => state.rememberAvatar)
   const [saved] = useState(loadProfile)
-  const [name, setName] = useState(saved?.name ?? '')
-  const [wanted, setWanted] = useState(saved?.avatar ?? AVATAR_IDS[0])
+  // Хто в акаунті, грає під своїм нікнеймом і з останнім аватаром.
+  const [name, setName] = useState(account?.name ?? saved?.name ?? '')
+  const [wanted, setWanted] = useState(account?.avatar ?? saved?.avatar ?? AVATAR_IDS[0])
   const [problem, setProblem] = useState<RoomProblem | null>(null)
   const [isSending, setIsSending] = useState(false)
 
@@ -28,7 +32,9 @@ export function ProfileForm({ takenAvatars = NO_AVATARS, onSubmit, onCancel }: P
     event.preventDefault()
     if (!avatar) return
     setIsSending(true)
-    setProblem(await onSubmit({ name: name.trim(), avatar }))
+    const found = await onSubmit({ name: name.trim(), avatar })
+    if (!found) rememberAvatar(avatar)
+    setProblem(found)
     setIsSending(false)
   }
 

@@ -16,3 +16,8 @@ services:
       # За правилами 4, для тестів з друзями вистачить 3.
       - key: MIN_PLAYERS
         value: "3"
+      # Секрети акаунтів: значення вписують у Render, у git їх немає.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false

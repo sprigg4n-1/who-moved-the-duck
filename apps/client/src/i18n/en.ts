@@ -1,4 +1,4 @@
-import { MAX_PLAYERS } from '@duck/shared'
+import { MAX_PLAYERS, NAME_MAX, NAME_MIN, PASSWORD_MIN } from '@duck/shared'
 import type { Texts } from './uk'
 
 export const en: Texts = {
@@ -81,6 +81,33 @@ export const en: Texts = {
     taken: 'taken',
     submit: 'Join',
     cancel: 'Cancel',
+  },
+  account: {
+    signIn: 'Sign in',
+    modes: { login: 'Sign in', register: 'Sign up' },
+    title: 'Account',
+    name: 'Nickname',
+    password: 'Password',
+    nameHint: `${NAME_MIN}–${NAME_MAX} characters: letters, digits, _ and -`,
+    passwordHint: `At least ${PASSWORD_MIN} characters. A forgotten password cannot be recovered, so write it down`,
+    submit: { login: 'Sign in', register: 'Create account' },
+    signedIn: (name) => `Signed in as ${name}`,
+    perks: 'Your name and avatar are remembered. Game history, stats and records are coming soon',
+    logout: 'Sign out',
+    remove: 'Delete account',
+    removeTitle: 'Delete account?',
+    removeNote: 'The account will be gone for good. Enter your password to confirm',
+    removeConfirm: 'Delete for good',
+    cancel: 'Cancel',
+    close: 'Close',
+    problems: {
+      invalid: 'Check the nickname and password: they do not follow the rules',
+      taken: 'This nickname is taken',
+      wrong: 'Wrong nickname or password',
+      limited: 'Too many attempts. Try again in a minute',
+      unavailable: 'Accounts are unavailable right now. You can still play without one',
+      'no-answer': 'The server does not answer. Try again',
+    },
   },
   avatars: {
     bear: 'Bear',

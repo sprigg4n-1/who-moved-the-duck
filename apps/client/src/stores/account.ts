@@ -1,0 +1,77 @@
+import type { Account, AccountError, AvatarId, Credentials, Result, Session } from '@duck/shared'
+import { create } from 'zustand'
+import { forgetAccountToken, loadAccountToken, saveAccountToken } from '../net/memory'
+import { socket } from '../net/socket'
+
+const REPLY_TIMEOUT = 8_000
+
+export type AccountProblem = AccountError | 'no-answer'
+export type AccountMode = 'login' | 'register'
+
+type AccountStore = {
+  /** null - гравець не увійшов. Грати можна й так. */
+  account: Account | null
+  enter: (mode: AccountMode, credentials: Credentials) => Promise<AccountProblem | null>
+  logout: () => void
+  remove: (password: string) => Promise<AccountProblem | null>
+  /** Запам'ятати аватар, з яким гравець щойно сів грати. */
+  rememberAvatar: (avatar: AvatarId) => void
+}
+
+async function ask<T>(request: Promise<Result<T, AccountError>>): Promise<Result<T, AccountProblem>> {
+  try {
+    return await request
+  } catch {
+    return { ok: false, error: 'no-answer' }
+  }
+}
+
+const server = () => socket.timeout(REPLY_TIMEOUT)
+
+export const useAccount = create<AccountStore>()((set, get) => {
+  // Після кожного підключення, і після обриву теж, сервер має знову дізнатися, хто це.
+  const resume = async () => {
+    const token = loadAccountToken()
+    if (!token) return
+    const result = await ask<Account>(server().emitWithAck('account:resume', { token }))
+    if (result.ok) set({ account: result.value })
+    // Токен прострочений або акаунт видалено. Якщо ж база тимчасово спить, токен лишаємо.
+    else if (result.error === 'wrong') {
+      forgetAccountToken()
+      set({ account: null })
+    }
+  }
+  socket.on('connect', resume)
+  // Сховище могло створитися вже після першого підключення.
+  if (socket.connected) void resume()
+
+  return {
+    account: null,
+    enter: async (mode, credentials) => {
+      const event = mode === 'login' ? 'account:login' : 'account:register'
+      const result = await ask<Session>(server().emitWithAck(event, credentials))
+      if (!result.ok) return result.error
+      saveAccountToken(result.value.token)
+      set({ account: result.value.account })
+      return null
+    },
+    logout: () => {
+      socket.emit('account:logout')
+      forgetAccountToken()
+      set({ account: null })
+    },
+    remove: async (password) => {
+      const result = await ask<null>(server().emitWithAck('account:delete', { password }))
+      if (!result.ok) return result.error
+      forgetAccountToken()
+      set({ account: null })
+      return null
+    },
+    rememberAvatar: (avatar) => {
+      const { account } = get()
+      if (!account || account.avatar === avatar) return
+      socket.emit('account:avatar', { avatar })
+      set({ account: { ...account, avatar } })
+    },
+  }
+})

@@ -1,6 +1,7 @@
 import { CODE_LENGTH } from '@duck/shared'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { Avatar } from '../avatars/Avatar'
+import { AccountButton } from '../components/Account'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { Magnifier } from '../components/Magnifier'
@@ -87,7 +88,10 @@ export function HomeScreen() {
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-clip px-4 pt-18 pb-6 text-center short:grid short:grid-cols-2 short:content-center short:gap-y-3 short:py-4">
-      <SettingsButton className="absolute top-4 right-4" />
+      <div className="absolute top-4 right-4 flex gap-2">
+        <AccountButton />
+        <SettingsButton />
+      </div>
       {isChoosing && (
         <Button look="plain" onClick={back} className="absolute top-4 left-4 z-10 min-h-11! px-4! text-base!">
           ‹ {t.back}

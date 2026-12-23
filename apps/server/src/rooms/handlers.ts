@@ -29,11 +29,16 @@ import {
   VoteSchema,
 } from './schemas.ts'
 
-type SocketData = { seat?: { room: Room; playerId: string }; solo?: SoloRunner }
+type SocketData = {
+  seat?: { room: Room; playerId: string }
+  solo?: SoloRunner
+  /** Акаунт, якщо гравець увійшов. Гра без акаунта працює так само. */
+  account?: { id: string }
+}
 type NoEvents = Record<string, never>
 
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, NoEvents, SocketData>
-type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, NoEvents, SocketData>
+export type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, NoEvents, SocketData>
 
 type Options = {
   minPlayers: number
@@ -48,7 +53,7 @@ type Options = {
   version?: string
 }
 
-/** Темрява в соло: злодій «думає», а гравець встигає позначити, що запам'ятав. */
+/** Темрява в соло: злодій «думає», а гравець чекає. */
 const SOLO_DARK_SECONDS = 3
 const SOLO_AGAIN_SECONDS = 5
 const SOLO_REBUILD_SECONDS = 120

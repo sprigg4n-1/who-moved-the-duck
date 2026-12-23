@@ -1,0 +1,157 @@
+import {
+  ACCOUNT_NAME_PATTERN,
+  type Account,
+  type AccountError,
+  AVATAR_IDS,
+  NAME_MAX,
+  NAME_MIN,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  type Result,
+} from '@duck/shared'
+import { z } from 'zod'
+import type { GameServer, GameSocket } from '../rooms/handlers.ts'
+import { Limiter } from './Limiter.ts'
+import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.ts'
+import type { AccountStore, StoredAccount } from './store.ts'
+import type { Tokens } from './tokens.ts'
+
+const CredentialsSchema = z.object({
+  name: z.string().min(NAME_MIN).max(NAME_MAX).regex(ACCOUNT_NAME_PATTERN),
+  password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
+})
+const ResumeSchema = z.object({ token: z.string().max(2_000) })
+const AvatarSchema = z.object({ avatar: z.enum(AVATAR_IDS) })
+const DeleteSchema = z.object({ password: z.string().max(PASSWORD_MAX) })
+
+/** Невдалі спроби входу: з однієї адреси й на один нікнейм. */
+const FAILS_PER_ADDRESS = 10
+const FAILS_PER_NAME = 5
+const FAIL_WINDOW_MS = 60_000
+/** Нові акаунти з однієї адреси. */
+const REGISTRATIONS = 5
+const REGISTRATION_WINDOW_MS = 10 * 60_000
+
+export type AccountOptions = {
+  /** null - акаунти вимкнено: немає бази або секрету для токенів. */
+  store: AccountStore | null
+  tokens: Tokens | null
+  /** Для тестів: власний годинник обмежень. */
+  now?: () => number
+  /** Помилка бази. Сам гравець бачить лише unavailable. */
+  onError?: (error: unknown) => void
+}
+
+type Reply<T> = (result: Result<T, AccountError>) => void
+
+const fail = (error: AccountError) => ({ ok: false, error }) as const
+
+const publicAccount = ({ id, name, avatar }: StoredAccount): Account => ({ id, name, avatar })
+
+/**
+ * Адреса гравця. На Render перед сервером стоїть проксі, і справжню адресу він дописує
+ * в кінець X-Forwarded-For. Початок заголовка може підробити сам клієнт, тому беремо кінець.
+ */
+function addressOf(socket: GameSocket): string {
+  const forwarded = socket.handshake.headers['x-forwarded-for']
+  const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)?.split(',').pop()?.trim()
+  return last || socket.handshake.address
+}
+
+export function registerAccounts(io: GameServer, { store, tokens, now, onError }: AccountOptions): void {
+  const fails = new Limiter(FAILS_PER_ADDRESS, FAIL_WINDOW_MS, now)
+  const nameFails = new Limiter(FAILS_PER_NAME, FAIL_WINDOW_MS, now)
+  const registrations = new Limiter(REGISTRATIONS, REGISTRATION_WINDOW_MS, now)
+
+  io.on('connection', (socket) => {
+    const address = `address:${addressOf(socket)}`
+
+    /** Обгортка: відповідає рівно раз, а збій бази перетворює на unavailable. */
+    const handle = <T>(reply: unknown, run: (store: AccountStore, tokens: Tokens) => Promise<Result<T, AccountError>>) => {
+      const send: Reply<T> = typeof reply === 'function' ? (reply as Reply<T>) : () => {}
+      if (!store || !tokens) return send(fail('unavailable'))
+      run(store, tokens).then(send, (error: unknown) => {
+        onError?.(error)
+        send(fail('unavailable'))
+      })
+    }
+
+    const signIn = async (account: StoredAccount, tokens: Tokens) => {
+      socket.data.account = { id: account.id }
+      return { ok: true, value: { token: await tokens.sign(account.id), account: publicAccount(account) } } as const
+    }
+
+    socket.on('account:register', (data, reply) =>
+      handle(reply, async (store, tokens) => {
+        const request = CredentialsSchema.safeParse(data)
+        if (!request.success) return fail('invalid')
+        if (registrations.isBlocked(address)) return fail('limited')
+        const account = await store.create(request.data.name, await hashPassword(request.data.password))
+        if (account === 'taken') return fail('taken')
+        registrations.count(address)
+        return signIn(account, tokens)
+      }),
+    )
+
+    socket.on('account:login', (data, reply) =>
+      handle(reply, async (store, tokens) => {
+        const request = CredentialsSchema.safeParse(data)
+        // Неправильний формат - теж просто «не підходить»: так не видно, які нікнейми можливі.
+        if (!request.success) return fail('wrong')
+        const nameKey = `name:${request.data.name.toLowerCase()}`
+        if (fails.isBlocked(address) || nameFails.isBlocked(nameKey)) return fail('limited')
+
+        const account = await store.findByName(request.data.name)
+        // Пароль перевіряємо й тоді, коли акаунта немає: за часом відповіді не видно, чи він є.
+        const isRight = await verifyPassword(request.data.password, account?.passwordHash ?? DUMMY_HASH)
+        if (!account || !isRight) {
+          fails.count(address)
+          nameFails.count(nameKey)
+          return fail('wrong')
+        }
+        nameFails.reset(nameKey)
+        return signIn(account, tokens)
+      }),
+    )
+
+    socket.on('account:resume', (data, reply) =>
+      handle(reply, async (store, tokens) => {
+        const request = ResumeSchema.safeParse(data)
+        const id = request.success ? await tokens.verify(request.data.token) : null
+        // Акаунт могли видалити, поки токен ще дійсний.
+        const account = id ? await store.findById(id) : null
+        if (!account) return fail('wrong')
+        socket.data.account = { id: account.id }
+        return { ok: true, value: publicAccount(account) } as const
+      }),
+    )
+
+    socket.on('account:logout', () => {
+      socket.data.account = undefined
+    })
+
+    socket.on('account:avatar', (data) => {
+      const id = socket.data.account?.id
+      const request = AvatarSchema.safeParse(data)
+      if (!store || !id || !request.success) return
+      store.setAvatar(id, request.data.avatar).catch((error: unknown) => onError?.(error))
+    })
+
+    socket.on('account:delete', (data, reply) =>
+      handle(reply, async (store) => {
+        const id = socket.data.account?.id
+        const request = DeleteSchema.safeParse(data)
+        if (!id || !request.success) return fail('invalid')
+        if (fails.isBlocked(address)) return fail('limited')
+        const account = await store.findById(id)
+        if (!account || !(await verifyPassword(request.data.password, account.passwordHash))) {
+          fails.count(address)
+          return fail('wrong')
+        }
+        await store.remove(id)
+        socket.data.account = undefined
+        return { ok: true, value: null } as const
+      }),
+    )
+  })
+}

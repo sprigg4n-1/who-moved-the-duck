@@ -1,3 +1,4 @@
+import type { Account, AccountError, Credentials, Session } from './account.ts'
 import type { ChatMessage } from './chat.ts'
 import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
@@ -14,9 +15,10 @@ export type ClosedReason = 'kicked' | 'replaced'
 /** Місце в кімнаті. token - секрет гравця: з ним він повертається після перезавантаження. */
 export type Seat = { playerId: string; token: string; room: RoomState }
 
-export type Result<T> = { ok: true; value: T } | { ok: false; error: RoomError }
+export type Result<T, E = RoomError> = { ok: true; value: T } | { ok: false; error: E }
 
-type Reply<T> = (result: Result<T>) => void
+type Reply<T, E = RoomError> = (result: Result<T, E>) => void
+type AccountReply<T> = Reply<T, AccountError>
 
 export type ClientToServerEvents = {
   'room:create': (profile: Profile, reply: Reply<Seat>) => void
@@ -61,6 +63,16 @@ export type ClientToServerEvents = {
   /** Після підсумку раунду: наступний рівень. */
   'solo:next': () => void
   'solo:leave': () => void
+  /** Новий акаунт. Після нього гравець одразу увійшов. */
+  'account:register': (data: Credentials, reply: AccountReply<Session>) => void
+  'account:login': (data: Credentials, reply: AccountReply<Session>) => void
+  /** Увійти збереженим токеном, наприклад після перезавантаження. */
+  'account:resume': (data: { token: string }, reply: AccountReply<Account>) => void
+  'account:logout': () => void
+  /** Запам'ятати аватар, з яким гравець грав останнім. */
+  'account:avatar': (data: { avatar: AvatarId }) => void
+  /** Видалити акаунт назавжди. Пароль - щоб не видалити випадково чи з чужого пристрою. */
+  'account:delete': (data: { password: string }, reply: AccountReply<null>) => void
 }
 
 export type ServerToClientEvents = {

@@ -5,6 +5,7 @@ const LANGUAGE_KEY = 'duck:language'
 const VOLUME_KEY = 'duck:volume'
 const SETTINGS_KEY = 'duck:settings'
 const SOLO_BEST_KEY = 'duck:solo-best'
+const ACCOUNT_KEY = 'duck:account'
 const tokenKey = (code: string) => `duck:token:${code}`
 
 /** Ім'я й аватар пам'ятає браузер, щоб не вводити їх щоразу. */
@@ -78,6 +79,25 @@ export function saveSoloBest(score: number) {
     localStorage.setItem(SOLO_BEST_KEY, String(score))
   } catch {
     // Сховище заборонене: рекорд діє до перезавантаження.
+  }
+}
+
+/** Токен входу в акаунт: з ним гравець лишається в акаунті після перезавантаження. */
+export const loadAccountToken = () => loadSetting(ACCOUNT_KEY)
+
+export function saveAccountToken(token: string) {
+  try {
+    localStorage.setItem(ACCOUNT_KEY, token)
+  } catch {
+    // Сховище заборонене: гравець у акаунті до перезавантаження.
+  }
+}
+
+export function forgetAccountToken() {
+  try {
+    localStorage.removeItem(ACCOUNT_KEY)
+  } catch {
+    // Нічого не зберігалося.
   }
 }
 
