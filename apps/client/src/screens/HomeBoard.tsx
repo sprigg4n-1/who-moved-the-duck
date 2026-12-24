@@ -31,13 +31,16 @@ const SAGGING_THREAD = SUSPECTS.map((from, index) => {
 
 /** Кімната, що повільно крутиться, а довкола фото підозрюваних. Лише прикраса. */
 export function HomeBoard({ className = '' }: { className?: string }) {
-  const isPapercut = useSettings((state) => state.look === 'papercut')
+  const look = useSettings((state) => state.look)
+  const isCutout = look !== 'board'
   return (
     <div aria-hidden="true" className={`pointer-events-none relative ${className}`}>
+      {/* У коміксі кімната в центрі променів, як головний кадр сторінки. */}
+      {look === 'noir' && <div data-rays className="absolute -inset-8" />}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-        {isPapercut ? (
+        {isCutout ? (
           <>
-            {/* Нитка з темним контуром, як усе вирізане з паперу. */}
+            {/* Нитка з темним контуром, як усе вирізане з паперу чи намальоване в коміксі. */}
             <path d={SAGGING_THREAD} fill="none" stroke="var(--color-ink)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             <path d={SAGGING_THREAD} fill="none" stroke="var(--color-thread)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </>

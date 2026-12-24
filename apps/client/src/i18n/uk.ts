@@ -671,7 +671,7 @@ export const uk: Texts = {
     motion: 'Анімація',
     motions: { system: 'Авто', less: 'Менше', more: 'Повна' },
     look: 'Стиль',
-    looks: { board: 'Дошка', papercut: 'Аплікація' },
+    looks: { board: 'Дошка', papercut: 'Аплікація', noir: 'Комікс' },
     done: 'Готово',
   },
   menu: {

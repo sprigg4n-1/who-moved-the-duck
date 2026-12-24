@@ -7,8 +7,6 @@ type Props = {
   /** paper - аркуш, board - широка коркова дошка. */
   look?: keyof typeof LOOK
   onCancel: () => void
-  /** Закривати й кліком у вільну зону навколо вікна. */
-  closesOutside?: boolean
   children: ReactNode
 }
 
@@ -20,8 +18,8 @@ function isOutside(event: MouseEvent<HTMLDialogElement> | PointerEvent<HTMLDialo
   return x < box.left || x > box.right || y < box.top || y > box.bottom
 }
 
-/** Вікно поверх екрана. Esc закриває його, а решта сторінки поки недоступна. */
-export function Dialog({ label, look = 'paper', onCancel, closesOutside = false, children }: Props) {
+/** Вікно поверх екрана. Esc або клік поза ним закриває його, а решта сторінки поки недоступна. */
+export function Dialog({ label, look = 'paper', onCancel, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   // Виділення тексту, яке закінчилося за рамкою, вікна не закриває.
   const isPressedOutside = useRef(false)
@@ -42,7 +40,7 @@ export function Dialog({ label, look = 'paper', onCancel, closesOutside = false,
         if (event.target === event.currentTarget) onCancel()
       }}
       onPointerDown={(event) => {
-        isPressedOutside.current = closesOutside && isOutside(event)
+        isPressedOutside.current = isOutside(event)
       }}
       onClick={(event) => {
         if (isPressedOutside.current && isOutside(event)) onCancel()

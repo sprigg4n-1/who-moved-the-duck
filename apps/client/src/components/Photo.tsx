@@ -31,6 +31,7 @@ export function Portrait({ avatar, size, hasFrame = false, className = '', child
   const color = AVATAR_COLOR[avatar]
   return (
     <span
+      data-portrait
       className={`flex justify-center rounded-sm pt-1 ${hasFrame ? 'border-3' : ''} ${className}`}
       style={{ background: `color-mix(in srgb, ${color} 30%, white)`, borderColor: color }}
     >

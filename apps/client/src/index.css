@@ -47,6 +47,24 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Заголовки коміксу: вузькі й високі, як написи на обкладинці. */
+@font-face {
+  font-family: 'Oswald';
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('./fonts/oswald-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Oswald';
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('./fonts/oswald-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Заголовки паперової аплікації. */
 @font-face {
   font-family: 'Rubik';
@@ -428,4 +446,198 @@ body::before {
 [data-look='papercut'] [data-light-note] {
   color: var(--color-stamp);
   filter: none;
+}
+
+/*
+ * Нуар-комікс: чорно-білі кадри з товстою рамкою, растрові крапки,
+ * один яскравий колір - жовтий, як качка. Червоний лише для печаток.
+ * Правила поза шарами Tailwind, тож переважують його класи.
+ */
+[data-look='noir'] {
+  --font-display: 'Oswald', 'Nunito', system-ui, sans-serif;
+  --color-cork: #ecebe6;
+  --color-paper: #ffffff;
+  --color-ink: #121212;
+  --color-thread: #ffd400;
+  --color-thread-dark: #121212;
+  --color-sticker: #ffd400;
+  --color-stamp: #d7261e;
+  --color-folder: #121212;
+  --color-felt: #2a2a2a;
+  --color-night: #0b0b0b;
+  --panel-shadow: 3px 3px 0 var(--color-ink);
+  --newsprint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .07 0 0 0 0 .07 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23a)' opacity='.35'/%3E%3C/svg%3E");
+}
+
+/* Сторінка коміксу: дрібний растр, а до країв крапки густішають, ніби там тінь. */
+[data-look='noir'] body {
+  background-image: var(--newsprint), radial-gradient(rgb(18 18 18 / 0.13) 1px, transparent 1.3px);
+  background-size: 240px 240px, 6px 6px;
+}
+
+/* Газетний папір: ледь помітні волокна на кожному аркуші. */
+[data-look='noir'] .paper,
+[data-look='noir'] dialog,
+[data-look='noir'] [data-photo],
+[data-look='noir'] [data-sheet] {
+  background-image: var(--newsprint);
+  background-size: 240px 240px;
+}
+
+[data-look='noir'] body::before {
+  background: radial-gradient(rgb(18 18 18 / 0.55) 1.6px, transparent 2px) 0 0 / 9px 9px;
+  mask-image: radial-gradient(ellipse at center, transparent 50%, black 110%);
+}
+
+/* Кожен аркуш - кадр: прямі кути, товста рамка, різка тінь. */
+[data-look='noir'] .paper,
+[data-look='noir'] [data-photo],
+[data-look='noir'] dialog {
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: var(--panel-shadow);
+}
+
+[data-look='noir'] dialog::backdrop {
+  background: radial-gradient(rgb(255 212 0 / 0.35) 1.5px, transparent 2px) 0 0 / 8px 8px, rgb(11 11 11 / 0.8);
+}
+
+[data-look='noir'] [data-photo] {
+  background-color: var(--color-paper);
+}
+
+/* Знімок підозрюваного: растрові крапки поверх кольору, як друк у коміксі. */
+[data-look='noir'] [data-portrait] {
+  background-image: radial-gradient(rgb(18 18 18 / 0.16) 1.1px, transparent 1.5px) !important;
+  background-size: 5px 5px !important;
+  border-radius: 0;
+}
+
+/* Звірі намальовані тушшю: кожна деталь у чорному контурі. */
+[data-look='noir'] [data-avatar] {
+  stroke: var(--color-ink);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  overflow: visible;
+}
+
+/* Предмети в лотку теж обведені, щоб не випадали зі сторінки. */
+[data-look='noir'] [data-item-icon] {
+  filter: drop-shadow(1.5px 0 0 var(--color-ink)) drop-shadow(-1.5px 0 0 var(--color-ink))
+    drop-shadow(0 1.5px 0 var(--color-ink)) drop-shadow(0 -1.5px 0 var(--color-ink));
+}
+
+/* Промені за головним кадром: тонкі чорні клини, що тануть до країв. */
+[data-look='noir'] [data-rays] {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgb(18 18 18 / 0.14) 0deg 3deg, transparent 3deg 12deg);
+  mask-image: radial-gradient(closest-side, transparent 25%, black 55%, transparent 100%);
+}
+
+/* Аркуш усередині кадру тіні не має: тіні не накопичуються одна на одній. */
+[data-look='noir'] :is(.paper, dialog, [data-photo], [data-sheet], [data-folder]) :is(.paper, [data-photo]) {
+  box-shadow: none;
+}
+
+[data-look='noir'] .tape::before {
+  display: none;
+}
+
+/* Кнопка-шпилька - жовта цятка з чорним контуром. */
+[data-look='noir'] [data-pin] {
+  border: 3px solid var(--color-ink);
+  background-color: var(--color-sticker);
+  box-shadow: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+[data-look='noir'] .drawer,
+[data-look='noir'] [data-drawer] {
+  border-top: 3px solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: 0 -3px 0 rgb(18 18 18 / 0.15);
+}
+
+/* Кнопки - таблички з написом великими літерами. */
+[data-look='noir'] [data-button] {
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--color-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-look='noir'] [data-button]:active:enabled {
+  translate: 2px 2px;
+  box-shadow: none;
+}
+
+/* Головна дія - жовта, як качка: її видно першою на чорно-білій сторінці. */
+[data-look='noir'] [data-button='main'] {
+  background-color: var(--color-sticker);
+  color: var(--color-ink);
+}
+
+[data-look='noir'] .chunky {
+  border-width: 2.5px;
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+
+[data-look='noir'] input,
+[data-look='noir'] select,
+[data-look='noir'] textarea {
+  border-radius: 0;
+}
+
+/* Свою картку в лобі видно здалеку: вона жовта й кольорова. */
+[data-look='noir'] [data-me] [data-photo] {
+  background-color: var(--color-sticker);
+}
+
+[data-look='noir'] [data-seat] {
+  border-width: 3px;
+  border-radius: 0;
+}
+
+/* Тека з роллю - чорна, з білими літерами, як засекречене досьє. */
+[data-look='noir'] [data-folder] {
+  border: 3px solid var(--color-ink);
+  border-radius: 0;
+  color: var(--color-paper);
+  background-image: radial-gradient(rgb(255 255 255 / 0.12) 1.2px, transparent 1.6px);
+  background-size: 7px 7px;
+  box-shadow: var(--panel-shadow);
+}
+
+[data-look='noir'] [data-folder-tab] {
+  top: -27px;
+  left: -3px;
+  border: 3px solid var(--color-ink);
+  border-bottom: 0;
+  border-radius: 0;
+  background-color: var(--color-sticker);
+}
+
+[data-look='noir'] [data-folder] strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+[data-look='noir'] [data-sheet] {
+  border-radius: 0;
+}
+
+[data-look='noir'] [data-light-note] {
+  color: var(--color-stamp);
+  filter: none;
+}
+
+[data-look='noir'] .drawer li > button {
+  border-radius: 0;
 }

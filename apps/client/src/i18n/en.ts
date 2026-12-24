@@ -336,7 +336,7 @@ export const en: Texts = {
     motion: 'Animation',
     motions: { system: 'Auto', less: 'Reduced', more: 'Full' },
     look: 'Style',
-    looks: { board: 'Corkboard', papercut: 'Paper cutout' },
+    looks: { board: 'Corkboard', papercut: 'Paper cutout', noir: 'Noir comic' },
     done: 'Done',
   },
   menu: {

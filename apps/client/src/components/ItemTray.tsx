@@ -58,6 +58,7 @@ export function ItemTray({ place, items }: { place: Place; items: ItemId[] }) {
                 className={`relative flex w-full cursor-pointer flex-col items-center rounded-xl border-3 border-ink/15 bg-white pb-1 transition-transform duration-150 disabled:cursor-default aria-pressed:-translate-y-1.5 aria-pressed:border-ink aria-pressed:bg-sticker aria-pressed:shadow-[0_4px_0_var(--color-ink)] ${isTaken ? '' : 'disabled:opacity-40'}`}
               >
                 <img
+                  data-item-icon
                   src={icons[id]}
                   alt=""
                   draggable={false}

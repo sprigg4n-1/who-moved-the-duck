@@ -81,7 +81,7 @@ export function Avatar({ id, className }: { id: AvatarId; className?: string }) 
   const eyeY = id === 'frog' ? 18 : 33
   const eyeShift = id === 'frog' ? 12 : 9
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={className} fill={AVATAR_COLOR[id]}>
+    <svg data-avatar viewBox="0 0 64 64" aria-hidden="true" className={className} fill={AVATAR_COLOR[id]}>
       {BEHIND[id]}
       <ellipse cx="32" cy="38" rx="21" ry="20" />
       {FACE[id]}

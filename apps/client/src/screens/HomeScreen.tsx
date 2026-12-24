@@ -90,6 +90,46 @@ function PaperTitle({ isChoosing }: { isChoosing: boolean }) {
   )
 }
 
+/** Промені вибуху з коміксу: зірка з нерівними кінцями навколо качки. */
+const BURST = Array.from({ length: 24 }, (_, index) => {
+  const angle = (index / 24) * Math.PI * 2
+  const radius = index % 2 ? 30 : index % 4 ? 46 : 50
+  return `${(50 + Math.cos(angle) * radius).toFixed(1)},${(50 + Math.sin(angle) * radius).toFixed(1)}`
+}).join(' ')
+
+/** Назва як обкладинка коміксу: підпис у жовтій плашці, останнє слово величезне, качка на вибуху. */
+function NoirTitle({ isChoosing }: { isChoosing: boolean }) {
+  const t = texts.home
+  const words = texts.title.split(' ')
+  const last = words.pop()
+  return (
+    <div className={`relative flex w-full max-w-md flex-col items-start short:col-start-2 short:mt-12 lg:col-start-1 lg:row-start-1 lg:self-end ${isChoosing ? 'short:hidden' : ''}`}>
+      <div className="pointer-events-none absolute top-2 right-2 w-28 sm:w-40 short:top-4 short:right-4 short:w-20">
+        <svg viewBox="0 0 100 100" className="absolute inset-0 size-full scale-125 motion-safe:animate-swing">
+          <polygon points={BURST} fill="var(--color-sticker)" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinejoin="round" />
+        </svg>
+        <PaperDuck className="relative w-full -rotate-6 drop-shadow-[2px_3px_0_var(--color-ink)]!" />
+      </div>
+      <h1 className="relative flex flex-col items-start text-left font-display leading-none font-bold uppercase">
+        <span className="-rotate-2 border-3 border-ink bg-sticker px-3 py-1 text-xl tracking-wide shadow-[2px_2px_0_var(--color-ink)] sm:text-2xl short:text-base">
+          {words.join(' ')}
+        </span>
+        <span className="mt-2 text-7xl tracking-tight text-paper [paint-order:stroke] [-webkit-text-stroke:7px_var(--color-ink)] [text-shadow:3px_3px_0_var(--color-ink)] sm:text-8xl short:mt-1 short:text-5xl">
+          {last}
+        </span>
+      </h1>
+      {/* Репліка в бульбашці з хвостиком донизу ліворуч. */}
+      <p className="relative mt-4 ml-6 rotate-1 border-3 border-ink bg-paper px-4 py-2 text-lg leading-tight font-extrabold uppercase shadow-[2px_2px_0_var(--color-ink)] short:mt-2 short:text-base">
+        {t.tagline}
+        <span aria-hidden="true" className="absolute -bottom-3.5 left-6 size-5 rotate-45 border-r-3 border-b-3 border-ink bg-paper" />
+      </p>
+      <p className={`mt-5 max-w-sm border-l-4 border-ink bg-paper/80 px-3 py-1 text-left leading-snug font-bold text-balance short:hidden ${isChoosing ? 'hidden' : ''}`}>
+        {t.rules}
+      </p>
+    </div>
+  )
+}
+
 type CardProps = { index: number; picture: ReactNode; title: string; note: string; children: ReactNode }
 
 /** Режим гри на приколотому фото. */
@@ -130,10 +170,11 @@ export function HomeScreen() {
           ‹ {t.back}
         </Button>
       )}
-      {/* Назва - на аркуші, приклеєному скотчем до дошки, або на паперових смужках. Під час вибору на низькому екрані її місце займають картки. */}
+      {/* Назва - на аркуші, приклеєному скотчем до дошки, на паперових смужках або обкладинкою коміксу. Під час вибору на низькому екрані її місце займають картки. */}
       {look === 'papercut' && <PaperTitle isChoosing={isChoosing} />}
+      {look === 'noir' && <NoirTitle isChoosing={isChoosing} />}
       <div
-        className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 lg:col-start-1 lg:row-start-1 lg:self-end ${isChoosing ? 'short:hidden' : ''} ${look === 'papercut' ? 'hidden' : ''}`}
+        className={`paper tape relative -rotate-1 px-5 py-4 short:col-start-2 short:mt-12 short:mr-12 short:px-4 short:py-2 lg:col-start-1 lg:row-start-1 lg:self-end ${isChoosing ? 'short:hidden' : ''} ${look !== 'board' ? 'hidden' : ''}`}
       >
         <div className="flex items-center justify-center gap-3 sm:gap-4 short:gap-3">
           <img

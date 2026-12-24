@@ -147,7 +147,7 @@ export function CasesDialog({ onClose }: { onClose: () => void }) {
   else if (history) content = <Content history={history} />
 
   return (
-    <Dialog look="board" label={t.title} onCancel={onClose} closesOutside>
+    <Dialog look="board" label={t.title} onCancel={onClose}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 tabIndex={-1} className="paper -rotate-1 px-4 py-1 font-display text-xl font-extrabold text-ink outline-none sm:text-2xl">
           {t.title}

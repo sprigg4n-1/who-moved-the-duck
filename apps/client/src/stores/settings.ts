@@ -4,8 +4,8 @@ import { loadSettings, saveSettings } from '../net/memory'
 export const CAMERA_SPEEDS = ['slow', 'normal', 'fast'] as const
 export const QUALITIES = ['high', 'low'] as const
 export const MOTIONS = ['system', 'less', 'more'] as const
-/** board - коркова дошка детектива, papercut - паперова аплікація. */
-export const LOOKS = ['board', 'papercut'] as const
+/** board - коркова дошка детектива, papercut - паперова аплікація, noir - чорно-білий комікс. */
+export const LOOKS = ['board', 'papercut', 'noir'] as const
 
 export type CameraSpeed = (typeof CAMERA_SPEEDS)[number]
 export type Quality = (typeof QUALITIES)[number]
