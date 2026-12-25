@@ -279,6 +279,7 @@ export type Texts = {
   menu: {
     title: string
     notPaused: string
+    paused: string
     resume: string
     leave: string
     leaveQuestion: string
@@ -763,6 +764,7 @@ export const uk: Texts = {
   menu: {
     title: 'Меню',
     notPaused: 'Гра не зупиняється.',
+    paused: 'Пауза: час стоїть, доки не повернешся.',
     resume: 'Назад до гри',
     leave: 'Вийти з гри',
     leaveQuestion: 'Вийти з гри?',

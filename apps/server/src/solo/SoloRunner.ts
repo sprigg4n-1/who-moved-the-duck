@@ -47,6 +47,8 @@ export class SoloRunner {
   readonly #onEnd: (report: SoloReport) => void
   readonly #version: string
   #endsAt = 0
+  /** Скільки лишалося, коли гравець поставив паузу. null - гра йде. */
+  #pausedLeft: number | null = null
   #timer: NodeJS.Timeout | undefined
   #isReported = false
 
@@ -73,28 +75,51 @@ export class SoloRunner {
   }
 
   view(): SoloState {
-    return this.#game.view(Math.max(0, this.#endsAt - Date.now()))
+    const left = this.#pausedLeft ?? Math.max(0, this.#endsAt - Date.now())
+    return { ...this.#game.view(left), isPaused: this.isPaused }
   }
 
+  get isPaused(): boolean {
+    return this.#pausedLeft !== null
+  }
+
+  /** Меню відкрито: годинник фази стоїть. Після раунду годинника немає, тож і зупиняти нічого. */
+  pause(): void {
+    if (this.isPaused || this.#game.phase === 'result') return
+    this.stop()
+    this.#pausedLeft = Math.max(0, this.#endsAt - Date.now())
+    this.#onChange()
+  }
+
+  resume(): void {
+    if (this.#pausedLeft === null) return
+    const left = this.#pausedLeft
+    this.#pausedLeft = null
+    this.#endsAt = Date.now() + left
+    this.#timer = setTimeout(() => this.#nextPhase(), left)
+    this.#onChange()
+  }
+
+  // Поки пауза, у кімнаті нічого не змінюється.
   openWardrobe(): void {
-    if (this.#game.openWardrobe()) this.#onChange()
+    if (!this.isPaused && this.#game.openWardrobe()) this.#onChange()
   }
 
   hold(item: ItemId | null): void {
-    if (this.#game.hold(item)) this.#onChange()
+    if (!this.isPaused && this.#game.hold(item)) this.#onChange()
   }
 
   place(cell: Cell): void {
-    if (this.#game.place(cell)) this.#onChange()
+    if (!this.isPaused && this.#game.place(cell)) this.#onChange()
   }
 
   remove(): void {
-    if (this.#game.remove()) this.#onChange()
+    if (!this.isPaused && this.#game.remove()) this.#onChange()
   }
 
   /** «Готово» під час відновлення. Передумати в соло нема на кого чекати, тож раунд одразу закінчується. */
   finish(): void {
-    if (this.#game.phase === 'rebuild') this.#nextPhase()
+    if (!this.isPaused && this.#game.phase === 'rebuild') this.#nextPhase()
   }
 
   /** «Далі» після підсумку. */

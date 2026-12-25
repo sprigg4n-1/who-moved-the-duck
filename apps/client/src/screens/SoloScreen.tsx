@@ -102,7 +102,7 @@ function Result({ solo, result }: { solo: SoloState; result: SoloResult }) {
 
 /** Гра самому за адресою /solo. Раунд показують ті самі екрани, що й у грі з друзями. */
 export function SoloScreen() {
-  const { solo, isLost, start } = useSolo()
+  const { solo, isLost, start, pause, resume } = useSolo()
   const { round, endsAt } = useRound()
   const goHome = useRoute((state) => state.goHome)
   const t = texts.solo
@@ -123,7 +123,7 @@ export function SoloScreen() {
   if (solo.result) return <Result solo={solo} result={solo.result} />
 
   const info = <SoloInfo solo={solo} />
-  const menu = (time: number | null) => <GameMenu endsAt={time} hasChat={false} leaveWarning={t.leaveWarning} />
+  const menu = (time: number | null) => <GameMenu endsAt={time} hasChat={false} leaveWarning={t.leaveWarning} pause={{ onPause: pause, onResume: resume }} />
   switch (round?.phase) {
     case 'look':
       return (

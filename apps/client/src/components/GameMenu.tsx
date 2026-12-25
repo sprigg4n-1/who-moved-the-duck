@@ -24,19 +24,26 @@ type Props = {
   hasChat?: boolean
   /** Що втратить гравець, якщо вийде. */
   leaveWarning?: string
+  /** Гра самому: поки меню відкрите, час стоїть, а кімнату не видно. */
+  pause?: { onPause: () => void; onResume: () => void }
 }
 
-/** Меню під час гри. Гру воно не зупиняє, тому таймер видно і в ньому. */
-/** Меню під час гри, а поруч чат. */
-export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12', hasChat = true, leaveWarning }: Props) {
+/** Меню під час гри, а поруч чат. З друзями гра не зупиняється, тому таймер видно і в меню. Самому - пауза. */
+export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12', hasChat = true, leaveWarning, pause }: Props) {
   const goHome = useRoute((state) => state.goHome)
   const [isOpen, setIsOpen] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
   const t = texts.menu
 
+  const open = () => {
+    setIsOpen(true)
+    pause?.onPause()
+  }
+
   const close = () => {
     setIsOpen(false)
     setIsLeaving(false)
+    pause?.onResume()
   }
 
   return (
@@ -47,7 +54,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
         type="button"
         aria-label={t.title}
         title={t.title}
-        onClick={() => setIsOpen(true)}
+        onClick={open}
         className={`chunky flex cursor-pointer items-center justify-center rounded-xl ${size}`}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
@@ -56,7 +63,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
       </button>
       </div>
       {isOpen && (
-        <Dialog label={t.title} onCancel={close}>
+        <Dialog label={t.title} onCancel={close} hidesBehind={pause !== undefined}>
           <header className="mb-1 flex items-center justify-between gap-3">
             <h2 tabIndex={-1} className="text-2xl font-bold outline-none">
               {isLeaving ? t.leaveQuestion : t.title}
@@ -77,7 +84,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
             </>
           ) : (
             <>
-              <p className="mb-4">{t.notPaused}</p>
+              <p className="mb-4">{pause ? t.paused : t.notPaused}</p>
               <div className="flex flex-col gap-2">
                 <Button onClick={close}>{t.resume}</Button>
                 <div className="flex gap-2">

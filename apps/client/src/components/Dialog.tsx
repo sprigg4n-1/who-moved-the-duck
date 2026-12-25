@@ -7,6 +7,8 @@ type Props = {
   /** paper - аркуш, board - широка коркова дошка. */
   look?: keyof typeof LOOK
   onCancel: () => void
+  /** Повністю закриває екран за вікном: на паузі кімнату не видно. */
+  hidesBehind?: boolean
   children: ReactNode
 }
 
@@ -19,7 +21,7 @@ function isOutside(event: MouseEvent<HTMLDialogElement> | PointerEvent<HTMLDialo
 }
 
 /** Вікно поверх екрана. Esc або клік поза ним закриває його, а решта сторінки поки недоступна. */
-export function Dialog({ label, look = 'paper', onCancel, children }: Props) {
+export function Dialog({ label, look = 'paper', onCancel, hidesBehind = false, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   // Виділення тексту, яке закінчилося за рамкою, вікна не закриває.
   const isPressedOutside = useRef(false)
@@ -34,6 +36,7 @@ export function Dialog({ label, look = 'paper', onCancel, children }: Props) {
     <dialog
       ref={dialog}
       aria-label={label}
+      data-hides-behind={hidesBehind || undefined}
       onCancel={(event) => {
         event.preventDefault()
         // Esc у вкладеному вікні закриває лише його.
@@ -46,7 +49,7 @@ export function Dialog({ label, look = 'paper', onCancel, children }: Props) {
         if (isPressedOutside.current && isOutside(event)) onCancel()
         isPressedOutside.current = false
       }}
-      className={`m-auto w-[calc(100%-2rem)] rounded-2xl p-5 text-left text-ink backdrop:bg-ink/60 motion-safe:animate-appear ${LOOK[look]}`}
+      className={`m-auto w-[calc(100%-2rem)] rounded-2xl p-5 text-left text-ink ${hidesBehind ? 'backdrop:bg-night' : 'backdrop:bg-ink/60'} motion-safe:animate-appear ${LOOK[look]}`}
     >
       {children}
     </dialog>

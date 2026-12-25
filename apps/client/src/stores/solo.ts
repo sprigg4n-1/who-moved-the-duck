@@ -16,6 +16,9 @@ type SoloStore = {
   start: () => void
   next: () => void
   leave: () => void
+  /** Меню відкрито й закрито: сервер зупиняє й пускає час. */
+  pause: () => void
+  resume: () => void
 }
 
 /** Рекорд: свій у браузері або з акаунта, який більший. */
@@ -31,7 +34,12 @@ export const useSolo = create<SoloStore>()((set, get) => {
   socket.on('solo:state', (solo) => {
     const { round } = solo
     // Раунд показують ті самі екрани, що й у грі з друзями, тож кладемо його туди ж.
-    useRound.setState({ round, endsAt: round && 'endsIn' in round ? Date.now() + round.endsIn : 0 })
+    const endsIn = round && 'endsIn' in round ? round.endsIn : null
+    useRound.setState({
+      round,
+      endsAt: endsIn === null ? 0 : Date.now() + endsIn,
+      pausedLeft: solo.isPaused && endsIn !== null ? endsIn : null,
+    })
     if (solo.isOver && solo.score > getBest(get().best)) {
       saveSoloBest(solo.score)
       set({ best: solo.score, isRecord: true })
@@ -46,7 +54,7 @@ export const useSolo = create<SoloStore>()((set, get) => {
 
   const reset = () => {
     set({ solo: null, isLost: false, isRecord: false })
-    useRound.setState({ round: null, endsAt: 0 })
+    useRound.setState({ round: null, endsAt: 0, pausedLeft: null })
   }
 
   return {
@@ -59,6 +67,8 @@ export const useSolo = create<SoloStore>()((set, get) => {
       socket.emit('solo:start')
     },
     next: () => socket.emit('solo:next'),
+    pause: () => socket.emit('solo:pause'),
+    resume: () => socket.emit('solo:resume'),
     leave: () => {
       socket.emit('solo:leave')
       reset()

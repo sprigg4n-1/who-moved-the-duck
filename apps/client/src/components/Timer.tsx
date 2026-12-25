@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useRound } from '../stores/round'
 
 const secondsUntil = (moment: number) => Math.max(0, Math.ceil((moment - Date.now()) / 1000))
 
@@ -12,12 +13,16 @@ type Props = {
 }
 
 export function Timer({ endsAt, look = 'board' }: Props) {
-  const [seconds, setSeconds] = useState(() => secondsUntil(endsAt))
+  const [ticking, setSeconds] = useState(() => secondsUntil(endsAt))
+  // Пауза буває лише в грі самому: тоді табло стоїть на тому, що лишилося.
+  const pausedLeft = useRound((state) => state.pausedLeft)
+  const seconds = pausedLeft === null ? ticking : Math.ceil(pausedLeft / 1000)
 
   useEffect(() => {
+    if (pausedLeft !== null) return
     const interval = setInterval(() => setSeconds(secondsUntil(endsAt)), 200)
     return () => clearInterval(interval)
-  }, [endsAt])
+  }, [endsAt, pausedLeft])
 
   const minutes = String(Math.floor(seconds / 60)).padStart(2, '0')
   const rest = String(seconds % 60).padStart(2, '0')

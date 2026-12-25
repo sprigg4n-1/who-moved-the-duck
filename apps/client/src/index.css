@@ -645,3 +645,8 @@ body::before {
 [data-look='noir'] [role='group'] button {
   border-radius: 0;
 }
+
+/* Пауза в грі самому: за вікном нічого не видно, навіть крізь растр. */
+[data-look='noir'] dialog[data-hides-behind]::backdrop {
+  background: var(--color-night);
+}

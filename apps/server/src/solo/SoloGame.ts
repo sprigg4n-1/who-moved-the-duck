@@ -157,7 +157,8 @@ export class SoloGame {
   }
 
   /** Лише те, що гравцеві можна знати зараз. */
-  view(endsIn: number): SoloState {
+  /** Паузу знає лише годинник, тому її дописує SoloRunner. */
+  view(endsIn: number): Omit<SoloState, 'isPaused'> {
     return {
       level: this.#level,
       lives: this.#lives,

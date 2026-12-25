@@ -20,6 +20,8 @@ type RoundStore = {
   round: RoundState | null
   /** Коли закінчиться фаза за годинником цього комп'ютера. */
   endsAt: number
+  /** Гра самому на паузі: скільки мілісекунд лишилося. null - час іде. */
+  pausedLeft: number | null
   openWardrobe: () => void
   /** Злодій щось змінює. */
   playTrick: (request: TrickRequest) => void
@@ -50,6 +52,7 @@ export const useRound = create<RoundStore>()((set) => {
   return {
     round: null,
     endsAt: 0,
+    pausedLeft: null,
     openWardrobe: () => socket.emit('round:open-wardrobe'),
     playTrick: (request) => socket.emit('round:trick', request),
     cancelTrick: () => socket.emit('round:untrick'),

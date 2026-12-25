@@ -36,4 +36,6 @@ export type SoloState = {
   result: SoloResult | null
   /** Серця скінчилися. */
   isOver: boolean
+  /** Гравець відкрив меню: час стоїть, кімнату не видно. */
+  isPaused: boolean
 }

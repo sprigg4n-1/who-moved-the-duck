@@ -64,6 +64,9 @@ export type ClientToServerEvents = {
   /** Після підсумку раунду: наступний рівень. */
   'solo:next': () => void
   'solo:leave': () => void
+  /** Меню в грі самому: час зупиняється, поки гравець його не закриє. */
+  'solo:pause': () => void
+  'solo:resume': () => void
   /** Новий акаунт. Після нього гравець одразу увійшов. */
   'account:register': (data: Credentials, reply: AccountReply<Session>) => void
   'account:login': (data: Credentials, reply: AccountReply<Session>) => void

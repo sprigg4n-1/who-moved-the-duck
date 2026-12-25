@@ -396,6 +396,7 @@ export const en: Texts = {
   menu: {
     title: 'Menu',
     notPaused: 'The game does not stop.',
+    paused: 'Paused: the clock waits until you come back.',
     resume: 'Back to the game',
     leave: 'Leave the game',
     leaveQuestion: 'Leave the game?',

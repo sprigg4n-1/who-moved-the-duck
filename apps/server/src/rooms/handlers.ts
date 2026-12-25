@@ -430,6 +430,8 @@ export function registerRooms(
     })
 
     socket.on('solo:next', () => socket.data.solo?.next())
+    socket.on('solo:pause', () => socket.data.solo?.pause())
+    socket.on('solo:resume', () => socket.data.solo?.resume())
 
     socket.on('solo:leave', () => leaveSolo(socket))
 

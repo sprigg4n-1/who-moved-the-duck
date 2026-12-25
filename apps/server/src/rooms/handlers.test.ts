@@ -726,6 +726,39 @@ describe('соло', () => {
     await solo.until((state) => state?.level === 2 && state.round?.phase === 'look')
   })
 
+  it('пауза зупиняє час фази, а поки вона триває, у кімнаті нічого не змінюється', async () => {
+    const solo = startSolo()
+    await solo.until((state) => state?.round?.phase === 'look')
+    solo.socket.emit('solo:pause')
+    await solo.until((state) => state?.isPaused === true)
+    const paused = solo.last()
+    const left = paused?.round && 'endsIn' in paused.round ? paused.round.endsIn : 0
+    // Погляд у тестах - менше 0,1 с. Чекаємо втричі довше: фаза мала б скінчитися.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(solo.last()?.round?.phase).toBe('look')
+    expect(solo.last()?.isPaused).toBe(true)
+
+    solo.socket.emit('solo:resume')
+    await solo.until((state) => state?.isPaused === false)
+    const resumed = solo.last()
+    expect(resumed?.round && 'endsIn' in resumed.round ? resumed.round.endsIn : -1).toBeLessThanOrEqual(left)
+    await solo.until((state) => state?.round?.phase === 'rebuild')
+
+    // На паузі «Готово» не діє.
+    solo.socket.emit('solo:pause')
+    await solo.until((state) => state?.isPaused === true)
+    solo.socket.emit('round:done', { isDone: true })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(solo.last()?.round?.phase).toBe('rebuild')
+    solo.socket.emit('solo:resume')
+    solo.socket.emit('round:done', { isDone: true })
+    await solo.until((state) => state?.result !== null)
+    // Після раунду годинника немає: пауза нічого не робить.
+    solo.socket.emit('solo:pause')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(solo.last()?.isPaused).toBe(false)
+  })
+
   it('зіграний рівень пишеться в історію акаунта й дає рекорд, а гра гостя - ні', async () => {
     const client = createClient()
     const accountId = await signIn(client.socket, 'Сова')
