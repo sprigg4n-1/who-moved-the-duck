@@ -10,6 +10,7 @@ import { Avatar } from '../avatars/Avatar'
 import { AVATAR_COLOR } from '../avatars/colors'
 import { texts } from '../i18n'
 import { getItemIcons } from '../items/icons'
+import { useAccessories } from '../stores/room'
 import { useRound } from '../stores/round'
 import { Button } from './Button'
 import { describeCheck } from './describeCheck'
@@ -20,6 +21,7 @@ const KINDS: CheckKind[] = ['item', 'set']
 /** Хто з якого боку дивиться: детектив розпитуватиме саме їх. */
 function Witnesses({ players }: { players: RoundPlayer[] }) {
   const t = texts.detective
+  const accessoryOf = useAccessories()
   return (
     <ul className="flex flex-wrap justify-center gap-2">
       {players
@@ -30,7 +32,7 @@ function Witnesses({ players }: { players: RoundPlayer[] }) {
             style={{ borderColor: AVATAR_COLOR[player.avatar] }}
             className="flex items-center gap-1.5 rounded-full border-3 bg-paper pr-3 text-ink"
           >
-            <Avatar id={player.avatar} className="size-9" />
+            <Avatar id={player.avatar} accessory={accessoryOf(player.avatar)} className="size-9" />
             <span className="font-bold">{player.name}</span>
             {player.isDetective ? <Magnifier /> : <span>{t.side(player.side)}</span>}
           </li>

@@ -59,7 +59,7 @@ beforeEach(async () => {
   soloReports = solos
   const onSoloEnd = (report: SoloReport) => solos.push(report)
   store = createMemoryStore()
-  registerAccounts(io, { store, tokens: createTokens('s'.repeat(32)) })
+  registerAccounts(io, { store, history: store, tokens: createTokens('s'.repeat(32)) })
   registerRooms(io, {
     minPlayers: 2,
     seatHoldMs: SEAT_HOLD_MS,
@@ -627,6 +627,33 @@ describe('раунд', () => {
       caughtRound: 1,
       places: ['apartment'],
     })
+  })
+
+  it('прикраса гравця - з його акаунта, а та, що надіслав сам клієнт, не діє', async () => {
+    const hostClient = createClient()
+    const accountId = await signIn(hostClient.socket, 'Ведучий')
+    await store.saveGame(accountId, {
+      at: '2026-12-25T10:00:00.000Z',
+      role: 'witness',
+      outcome: 'win',
+      ending: 'team',
+      players: 4,
+      rounds: 1,
+      correct: 3,
+      correctToWin: 12,
+      caughtRound: 1,
+      places: ['apartment'],
+    })
+    expect(await hostClient.socket.emitWithAck('account:accessory', { accessory: 'fedora' })).toEqual({ ok: true, value: null })
+    const host = await createRoom(hostClient)
+    const guest = await joinRoom(host.seat.room.code, 1)
+    unwrap(guest.result)
+    // Гість без акаунта пробує дописати корону у свій профіль.
+    const sneaky = createClient()
+    const forged = { code: host.seat.room.code, profile: { ...profile(2), accessory: 'crown' } }
+    unwrap(await sneaky.socket.emitWithAck('room:join', forged as never))
+    await vi.waitFor(() => expect(host.seen.room?.players).toHaveLength(3))
+    expect(host.seen.room?.players.map((player) => player.accessory)).toEqual(['fedora', null, null])
   })
 
   it('гру без переможця в історію не пишемо, навіть коли пішов саме злодій', async () => {

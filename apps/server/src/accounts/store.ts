@@ -1,7 +1,8 @@
-import { type Account, AVATAR_IDS, type AvatarId } from '@duck/shared'
+import { ACCESSORY_IDS, type AccessoryId, type Account, AVATAR_IDS, type AvatarId } from '@duck/shared'
 import { type GameResult, type HistoryStore, rankSolos, type SoloResult, summarize, toLeaderboard } from './history.ts'
 
-export type StoredAccount = Account & { passwordHash: string }
+/** Що лежить у сховищі. Відкриті прикраси рахуються зі статистики, тож тут їх немає. */
+export type StoredAccount = Omit<Account, 'accessories'> & { passwordHash: string }
 
 /** Де живуть акаунти. На сервері - Postgres, у тестах - пам'ять. */
 export type AccountStore = {
@@ -10,6 +11,7 @@ export type AccountStore = {
   findByName: (name: string) => Promise<StoredAccount | null>
   findById: (id: string) => Promise<StoredAccount | null>
   setAvatar: (id: string, avatar: AvatarId) => Promise<void>
+  setAccessory: (id: string, accessory: AccessoryId | null) => Promise<void>
   remove: (id: string) => Promise<void>
 }
 
@@ -18,6 +20,9 @@ export const nameKey = (name: string) => name.normalize('NFC').toLowerCase()
 
 export const toAvatar = (value: unknown): AvatarId | null =>
   AVATAR_IDS.find((id) => id === value) ?? null
+
+export const toAccessory = (value: unknown): AccessoryId | null =>
+  ACCESSORY_IDS.find((id) => id === value) ?? null
 
 /** Сховище в пам'яті для тестів. saved - що записано в історію. */
 export type MemoryStore = AccountStore &
@@ -36,7 +41,7 @@ export function createMemoryStore(): MemoryStore {
     saved,
     create: async (name, passwordHash) => {
       if (find(name)) return 'taken'
-      const account = { id: crypto.randomUUID(), name, avatar: null, passwordHash }
+      const account = { id: crypto.randomUUID(), name, avatar: null, accessory: null, passwordHash }
       accounts.set(account.id, account)
       return withBest(account) ?? 'taken'
     },
@@ -45,6 +50,10 @@ export function createMemoryStore(): MemoryStore {
     setAvatar: async (id, avatar) => {
       const account = accounts.get(id)
       if (account) account.avatar = avatar
+    },
+    setAccessory: async (id, accessory) => {
+      const account = accounts.get(id)
+      if (account) account.accessory = accessory
     },
     remove: async (id) => {
       accounts.delete(id)

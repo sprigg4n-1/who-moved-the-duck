@@ -6,6 +6,7 @@ const player = (id: string, change: Partial<Player> = {}): Player => ({
   id,
   name: id,
   avatar: 'cat',
+  accessory: null,
   isReady: true,
   isOnline: true,
   ...change,

@@ -1,4 +1,4 @@
-import { AVATAR_IDS, type AvatarId, NAME_MAX, NAME_MIN, type Profile } from '@duck/shared'
+import { type AccessoryId, AVATAR_IDS, type AvatarId, NAME_MAX, NAME_MIN, type Profile } from '@duck/shared'
 import { type FormEvent, useState } from 'react'
 import { Avatar } from '../avatars/Avatar'
 import { texts } from '../i18n'
@@ -18,10 +18,12 @@ type Props = {
 export function ProfileForm({ takenAvatars = NO_AVATARS, onSubmit, onCancel }: Props) {
   const account = useAccount((state) => state.account)
   const rememberAvatar = useAccount((state) => state.rememberAvatar)
+  const setAccessory = useAccount((state) => state.setAccessory)
   const [saved] = useState(loadProfile)
   // Хто в акаунті, грає під своїм нікнеймом і з останнім аватаром.
   const [name, setName] = useState(account?.name ?? saved?.name ?? '')
   const [wanted, setWanted] = useState(account?.avatar ?? saved?.avatar ?? AVATAR_IDS[0])
+  const [accessory, setWorn] = useState<AccessoryId | null>(account?.accessory ?? null)
   const [problem, setProblem] = useState<RoomProblem | null>(null)
   const [isSending, setIsSending] = useState(false)
 
@@ -32,6 +34,8 @@ export function ProfileForm({ takenAvatars = NO_AVATARS, onSubmit, onCancel }: P
     event.preventDefault()
     if (!avatar) return
     setIsSending(true)
+    // Прикрасу сервер бере з акаунта, тому спершу записуємо її, а тоді сідаємо в кімнату.
+    if (account && accessory !== account.accessory) await setAccessory(accessory)
     const found = await onSubmit({ name: name.trim(), avatar })
     if (!found) rememberAvatar(avatar)
     setProblem(found)
@@ -77,6 +81,31 @@ export function ProfileForm({ takenAvatars = NO_AVATARS, onSubmit, onCancel }: P
           ))}
         </div>
       </fieldset>
+
+      {account && account.accessories.length > 0 && (
+        <fieldset>
+          <legend className="mb-1">{texts.stickers.pick}</legend>
+          <div className="flex flex-wrap gap-2">
+            {[null, ...account.accessories].map((id) => (
+              <label
+                key={id ?? 'none'}
+                title={id ? texts.stickers.accessories[id] : texts.stickers.none}
+                className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-ink/15 bg-white p-1 has-checked:border-ink has-checked:bg-sticker has-focus-visible:outline-2"
+              >
+                <input
+                  type="radio"
+                  name="accessory"
+                  checked={accessory === id}
+                  onChange={() => setWorn(id)}
+                  aria-label={id ? texts.stickers.accessories[id] : texts.stickers.none}
+                  className="sr-only"
+                />
+                {avatar && <Avatar id={avatar} accessory={id} className="size-10" />}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {problem && (
         <p role="alert" className="font-bold text-thread">

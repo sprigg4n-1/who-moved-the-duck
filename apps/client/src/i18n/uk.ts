@@ -1,4 +1,5 @@
 import {
+  type AccessoryId,
   type AvatarId,
   type ItemId,
   type LeaderboardPeriod,
@@ -13,6 +14,7 @@ import {
   type CheckKind,
   type RuleId,
   type Side,
+  type StickerId,
 } from '@duck/shared'
 import type { AccountProblem } from '../stores/account'
 import type { RoomProblem } from '../stores/room'
@@ -101,6 +103,20 @@ export type Texts = {
     players: (count: number) => string
     score: (score: number) => string
     levels: (passed: number, levels: number) => string
+  }
+  /** Наліпки-досягнення й прикраси, які вони відкривають. */
+  stickers: {
+    title: string
+    names: Record<StickerId, string>
+    goals: Record<StickerId, (goal: number) => string>
+    progress: (have: number, goal: number) => string
+    unlocks: (accessory: string) => string
+    wear: string
+    wearing: string
+    takeOff: string
+    accessories: Record<AccessoryId, string>
+    pick: string
+    none: string
   }
   /** Таблиця рекордів гри самому. */
   records: {
@@ -480,6 +496,46 @@ export const uk: Texts = {
     players: (count) => `гравців: ${count}`,
     score: (score) => `рахунок: ${score}`,
     levels: (passed, levels) => `пройдено рівнів: ${passed} з ${levels}`,
+  },
+  stickers: {
+    title: 'Наліпки',
+    names: {
+      firstCase: 'Перша справа',
+      regular: 'Завсідник',
+      quietThief: 'Тихий злодій',
+      masterOfDisguise: 'Майстер маскування',
+      gotYou: 'Викрив!',
+      sharpEye: 'Око-алмаз',
+      loneWolf: 'Самотній вовк',
+      recordHolder: 'Рекордсмен',
+    },
+    goals: {
+      firstCase: () => 'Зіграй гру з друзями',
+      regular: (goal) => `Зіграй ${goal} ігор з друзями`,
+      quietThief: () => 'Виграй злодієм',
+      masterOfDisguise: (goal) => `Виграй злодієм ${goal} разів`,
+      gotYou: (goal) => `Викрий злодія з командою ${goal} рази`,
+      sharpEye: (goal) => `Постав правильно ${goal} предметів`,
+      loneWolf: (goal) => `Пройди ${goal} рівнів самому`,
+      recordHolder: (goal) => `Набери ${goal} балів самому`,
+    },
+    progress: (have, goal) => `${have} з ${goal}`,
+    unlocks: (accessory) => `Відкриває: ${accessory}`,
+    wear: 'Надіти',
+    wearing: 'Надіто',
+    takeOff: 'Зняти',
+    accessories: {
+      fedora: 'капелюх детектива',
+      bowtie: 'метелик',
+      eyepatch: 'пов’язка на око',
+      tophat: 'циліндр',
+      monocle: 'монокль',
+      glasses: 'окуляри',
+      scarf: 'шарф',
+      crown: 'корона',
+    },
+    pick: 'Прикраса',
+    none: 'Без прикраси',
   },
   records: {
     open: 'Рекорди',

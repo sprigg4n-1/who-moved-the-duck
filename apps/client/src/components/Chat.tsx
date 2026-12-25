@@ -58,7 +58,7 @@ export function ChatToast() {
       onClick={open}
       className="fixed top-18 right-3 z-20 flex max-w-[min(20rem,calc(100vw-1.5rem))] cursor-pointer items-center gap-2 rounded-xl bg-paper py-1.5 pr-3 pl-1.5 text-left text-ink shadow-lg short:top-16"
     >
-      <Avatar id={shown.avatar} className="size-8 shrink-0" />
+      <Avatar id={shown.avatar} accessory={shown.accessory} className="size-8 shrink-0" />
       <span className="min-w-0 truncate">
         <strong>{shown.name}:</strong> {shown.text}
       </span>
@@ -69,7 +69,7 @@ export function ChatToast() {
 function Message({ message, isMine }: { message: ChatMessage; isMine: boolean }) {
   return (
     <li className={`flex items-end gap-2 ${isMine ? 'flex-row-reverse' : ''}`}>
-      <Avatar id={message.avatar} className="size-8 shrink-0" />
+      <Avatar id={message.avatar} accessory={message.accessory} className="size-8 shrink-0" />
       <p
         style={{ borderColor: AVATAR_COLOR[message.avatar] }}
         className="max-w-[80%] rounded-xl border-2 bg-white px-2.5 py-1 break-words"
@@ -97,7 +97,7 @@ function People({ myId }: { myId: string }) {
             const isMuted = muted.includes(player.id)
             return (
               <li key={player.id} className="flex items-center gap-2">
-                <Avatar id={player.avatar} className="size-9 shrink-0" />
+                <Avatar id={player.avatar} accessory={player.accessory} className="size-9 shrink-0" />
                 <span className={`flex-1 truncate font-bold ${isMuted ? 'line-through opacity-60' : ''}`}>
                   {player.name}
                 </span>

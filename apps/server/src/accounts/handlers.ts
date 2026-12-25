@@ -1,4 +1,5 @@
 import {
+  ACCESSORY_IDS,
   ACCOUNT_NAME_PATTERN,
   type Account,
   type AccountError,
@@ -12,6 +13,7 @@ import {
   PASSWORD_MAX,
   PASSWORD_MIN,
   type Result,
+  unlockedAccessories,
 } from '@duck/shared'
 import { z } from 'zod'
 import type { GameServer, GameSocket } from '../rooms/handlers.ts'
@@ -27,6 +29,7 @@ const CredentialsSchema = z.object({
 })
 const ResumeSchema = z.object({ token: z.string().max(2_000) })
 const AvatarSchema = z.object({ avatar: z.enum(AVATAR_IDS) })
+const AccessorySchema = z.object({ accessory: z.enum(ACCESSORY_IDS).nullable() })
 const DeleteSchema = z.object({ password: z.string().max(PASSWORD_MAX) })
 const LeaderboardSchema = z.object({ period: z.enum(LEADERBOARD_PERIODS) })
 
@@ -58,7 +61,6 @@ type Reply<T> = (result: Result<T, AccountError>) => void
 
 const fail = (error: AccountError) => ({ ok: false, error }) as const
 
-const publicAccount = ({ id, name, avatar, soloBest }: StoredAccount): Account => ({ id, name, avatar, soloBest })
 
 /**
  * Адреса гравця. На Render перед сервером стоїть проксі, і справжню адресу він дописує
@@ -77,6 +79,16 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
   const boards = new Limiter(LEADERBOARD_REQUESTS, LEADERBOARD_WINDOW_MS, now)
   const clock = now ?? Date.now
 
+  /** Відкриті прикраси рахуються зі статистики. Без історії відкритого немає. */
+  const getAccessories = async (id: string) =>
+    history ? unlockedAccessories((await history.getHistory(id, 0)).stats) : []
+
+  /** Що бачить сам гравець. Надіта прикраса, яку вже не відкрито (не має статися), не показується. */
+  const publicAccount = async ({ id, name, avatar, soloBest, accessory }: StoredAccount): Promise<Account> => {
+    const accessories = await getAccessories(id)
+    return { id, name, avatar, soloBest, accessory: accessory && accessories.includes(accessory) ? accessory : null, accessories }
+  }
+
   io.on('connection', (socket) => {
     const address = `address:${addressOf(socket)}`
 
@@ -90,9 +102,10 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
       })
     }
 
-    const signIn = async (account: StoredAccount, tokens: Tokens) => {
-      socket.data.account = { id: account.id }
-      return { ok: true, value: { token: await tokens.sign(account.id), account: publicAccount(account) } } as const
+    const signIn = async (stored: StoredAccount, tokens: Tokens) => {
+      const account = await publicAccount(stored)
+      socket.data.account = { id: account.id, accessory: account.accessory }
+      return { ok: true, value: { token: await tokens.sign(account.id), account } } as const
     }
 
     socket.on('account:register', (data, reply) =>
@@ -135,8 +148,9 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
         // Акаунт могли видалити, поки токен ще дійсний.
         const account = id ? await store.findById(id) : null
         if (!account) return fail('wrong')
-        socket.data.account = { id: account.id }
-        return { ok: true, value: publicAccount(account) } as const
+        const value = await publicAccount(account)
+        socket.data.account = { id: value.id, accessory: value.accessory }
+        return { ok: true, value } as const
       }),
     )
 
@@ -150,6 +164,20 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
       if (!store || !id || !request.success) return
       store.setAvatar(id, request.data.avatar).catch((error: unknown) => onError?.(error))
     })
+
+    socket.on('account:accessory', (data, reply) =>
+      handle(reply, async (store) => {
+        const signedIn = socket.data.account
+        const request = AccessorySchema.safeParse(data)
+        if (!signedIn || !request.success) return fail('invalid')
+        const { accessory } = request.data
+        if (accessory && !(await getAccessories(signedIn.id)).includes(accessory)) return fail('invalid')
+        await store.setAccessory(signedIn.id, accessory)
+        // Той самий об'єкт міг уже змінитися: гравець вийшов, поки чекали базу.
+        if (socket.data.account?.id === signedIn.id) socket.data.account.accessory = accessory
+        return { ok: true, value: null } as const
+      }),
+    )
 
     socket.on('account:history', (reply) =>
       handle(reply, async () => {

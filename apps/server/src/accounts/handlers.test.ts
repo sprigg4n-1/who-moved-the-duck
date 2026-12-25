@@ -231,6 +231,38 @@ describe('акаунти', () => {
     expect(await client.emitWithAck('account:leaderboard', { period: 'all' })).toMatchObject({ ok: true })
   })
 
+  it('прикраси відкривають наліпки, а надіти можна лише відкриту', async () => {
+    const guest = createClient()
+    expect(await guest.emitWithAck('account:accessory', { accessory: null })).toEqual({ ok: false, error: 'invalid' })
+
+    const client = createClient()
+    const result = await register(client)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.value.account).toMatchObject({ accessory: null, accessories: [] })
+    expect(await client.emitWithAck('account:accessory', { accessory: 'fedora' })).toEqual({ ok: false, error: 'invalid' })
+    expect(await client.emitWithAck('account:accessory', { accessory: 'cape' as 'fedora' })).toEqual({ ok: false, error: 'invalid' })
+
+    const game: GameResult = {
+      at: '2026-12-25T10:00:00.000Z',
+      role: 'thief',
+      outcome: 'win',
+      ending: 'thief',
+      players: 4,
+      rounds: 3,
+      correct: 5,
+      correctToWin: 12,
+      caughtRound: null,
+      places: ['apartment'],
+    }
+    await store.saveGame(result.value.account.id, game)
+    expect(await client.emitWithAck('account:accessory', { accessory: 'eyepatch' })).toEqual({ ok: true, value: null })
+
+    // Після перезавантаження сторінки прикраса та сама.
+    const again = await createClient().emitWithAck('account:resume', { token: result.value.token })
+    expect(again).toMatchObject({ ok: true, value: { accessory: 'eyepatch', accessories: ['fedora', 'eyepatch'] } })
+    expect(await client.emitWithAck('account:accessory', { accessory: null })).toEqual({ ok: true, value: null })
+  })
+
   it('після виходу видалити акаунт не можна', async () => {
     const client = createClient()
     await register(client)

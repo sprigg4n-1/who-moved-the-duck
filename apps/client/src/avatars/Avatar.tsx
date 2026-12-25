@@ -1,5 +1,6 @@
-import type { AvatarId } from '@duck/shared'
+import type { AccessoryId, AvatarId } from '@duck/shared'
 import type { ReactNode } from 'react'
+import { Accessory } from './Accessory'
 import { AVATAR_COLOR } from './colors'
 
 const INK = '#2b2118'
@@ -77,11 +78,18 @@ const FACE: Record<AvatarId, ReactNode> = {
   ),
 }
 
-export function Avatar({ id, className }: { id: AvatarId; className?: string }) {
+type Props = {
+  id: AvatarId
+  /** Прикраса з наліпок, якщо гравець її надів. */
+  accessory?: AccessoryId | null
+  className?: string
+}
+
+export function Avatar({ id, accessory = null, className }: Props) {
   const eyeY = id === 'frog' ? 18 : 33
   const eyeShift = id === 'frog' ? 12 : 9
   return (
-    <svg data-avatar viewBox="0 0 64 64" aria-hidden="true" className={className} fill={AVATAR_COLOR[id]}>
+    <svg data-avatar viewBox="0 0 64 64" aria-hidden="true" overflow="visible" className={className} fill={AVATAR_COLOR[id]}>
       {BEHIND[id]}
       <ellipse cx="32" cy="38" rx="21" ry="20" />
       {FACE[id]}
@@ -91,6 +99,7 @@ export function Avatar({ id, className }: { id: AvatarId; className?: string }) 
           <circle cx={32 + shift * 0.9} cy={eyeY + 1} r="3.2" fill={INK} />
         </g>
       ))}
+      {accessory && <Accessory id={accessory} eyeY={eyeY} eyeShift={eyeShift} isFrog={id === 'frog'} />}
     </svg>
   )
 }

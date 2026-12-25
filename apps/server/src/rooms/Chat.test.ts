@@ -8,6 +8,7 @@ const member = (id: string): Member => ({
   token: 't-' + id,
   name: 'Гравець ' + id,
   avatar: 'cat',
+  accessory: null,
   isReady: false,
   isOnline: true,
 })
@@ -26,6 +27,7 @@ describe('чат', () => {
       playerId: 'a',
       name: 'Гравець a',
       avatar: 'cat',
+      accessory: null,
       text: 'качка за диваном',
     })
     expect(chat.history).toHaveLength(1)

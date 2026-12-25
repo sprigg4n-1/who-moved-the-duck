@@ -5,6 +5,7 @@ import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { CheckRequest, RoundState, TrickRequest } from './round.ts'
 import type { Rules } from './rules.ts'
 import type { SoloState } from './solo.ts'
+import type { AccessoryId } from './stickers.ts'
 import type { Cell, ItemId } from './types.ts'
 
 export type RoomError = 'not-found' | 'full' | 'avatar-taken' | 'invalid'
@@ -71,6 +72,8 @@ export type ClientToServerEvents = {
   'account:logout': () => void
   /** Запам'ятати аватар, з яким гравець грав останнім. */
   'account:avatar': (data: { avatar: AvatarId }) => void
+  /** Надіти прикрасу з наліпок (null - зняти). Сервер перевіряє, що її відкрито. */
+  'account:accessory': (data: { accessory: AccessoryId | null }, reply: AccountReply<null>) => void
   /** «Мої справи»: статистика й останні ігри того, хто увійшов. */
   'account:history': (reply: AccountReply<History>) => void
   /** Рекорди гри самому. Дивитися може й гість. */

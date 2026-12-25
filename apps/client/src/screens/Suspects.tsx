@@ -4,6 +4,7 @@ import { Mask } from '../avatars/Mask'
 import { Portrait } from '../components/Photo'
 import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
+import { useAccessories } from '../stores/room'
 
 type Props = {
   players: RoundPlayer[]
@@ -15,6 +16,7 @@ type Props = {
 
 /** Картки підозрюваних у розв'язці: хто за кого голосував і хто насправді злодій. */
 export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
+  const accessoryOf = useAccessories()
   return (
     <ul className="mt-3 flex flex-wrap justify-center gap-2 short:mt-3 short:gap-1.5">
       {players.map((player) => {
@@ -36,7 +38,7 @@ export function Suspects({ players, votes, thiefId, isUnmasked }: Props) {
             <span className="max-w-full truncate font-hand text-xl leading-tight font-bold short:text-lg short:leading-none">{player.name}</span>
             <span className="flex h-6 items-center short:h-5" aria-label={texts.reveal.votes(voters.length)}>
               {voters.map((voter) => (
-                <Avatar key={voter.id} id={voter.avatar} className="-mx-0.5 size-5" />
+                <Avatar key={voter.id} id={voter.avatar} accessory={accessoryOf(voter.avatar)} className="-mx-0.5 size-5" />
               ))}
             </span>
           </li>

@@ -32,6 +32,7 @@ export class Chat {
       playerId: author.id,
       name: author.name,
       avatar: author.avatar,
+      accessory: author.accessory,
       text: clean,
     }
     this.#messages = [...this.#messages, message].slice(-CHAT_HISTORY)

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  type AccessoryId,
   type AvatarId,
   canStart,
   DEFAULT_RULES,
@@ -54,12 +55,15 @@ export class Room {
     return this.#members.length >= MAX_PLAYERS ? 'full' : null
   }
 
-  join(profile: Profile): Member | RoomError {
+  /** accessory - прикраса з акаунта гравця. Від клієнта її не беремо. */
+  join(profile: Profile, accessory: AccessoryId | null = null): Member | RoomError {
     if (this.closedFor) return this.closedFor
     if (this.takenAvatars.includes(profile.avatar)) return 'avatar-taken'
 
     const member: Member = {
-      ...profile,
+      name: profile.name,
+      avatar: profile.avatar,
+      accessory,
       id: randomUUID(),
       token: randomUUID(),
       isReady: false,

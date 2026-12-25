@@ -1,4 +1,5 @@
 import type {
+  AccessoryId,
   ClientToServerEvents,
   Result,
   RoomError,
@@ -34,7 +35,7 @@ type SocketData = {
   seat?: { room: Room; playerId: string }
   solo?: SoloRunner
   /** Акаунт, якщо гравець увійшов. Гра без акаунта працює так само. */
-  account?: { id: string }
+  account?: { id: string; accessory: AccessoryId | null }
 }
 type NoEvents = Record<string, never>
 
@@ -212,7 +213,7 @@ export function registerRooms(
 
       leaveCurrentRoom(socket)
       const room = new Room(createCode((code) => rooms.has(code)), minPlayers)
-      const member = room.join(profile.data)
+      const member = room.join(profile.data, socket.data.account?.accessory ?? null)
       if (typeof member === 'string') return safe(reply)(fail(member))
       rooms.set(room.code, room)
       safe(reply)(takeSeat(socket, room, member))
@@ -234,7 +235,7 @@ export function registerRooms(
       // Повторний натиск «Увійти» не має створити другого гравця.
       if (socket.data.seat?.room === room) return safe(reply)(fail('invalid'))
 
-      const member = room.join(request.data.profile)
+      const member = room.join(request.data.profile, socket.data.account?.accessory ?? null)
       if (typeof member === 'string') return safe(reply)(fail(member))
       leaveCurrentRoom(socket)
       safe(reply)(takeSeat(socket, room, member))

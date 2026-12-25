@@ -1,5 +1,6 @@
 import type { PlaceChoice } from './places.ts'
 import type { Rules } from './rules.ts'
+import type { AccessoryId } from './stickers.ts'
 
 export const MAX_PLAYERS = 6
 export const NAME_MIN = 2
@@ -26,6 +27,8 @@ export type Profile = { name: string; avatar: AvatarId }
 
 export type Player = Profile & {
   id: string
+  /** Прикраса з наліпок. Бере сервер з акаунта, клієнт її не надсилає. */
+  accessory: AccessoryId | null
   isReady: boolean
   /** false, поки гравець без зв'язку, але його місце ще тримається. */
   isOnline: boolean

@@ -206,7 +206,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-4">
         <h2 className="text-2xl font-bold">{t.title}</h2>
         <div className="flex items-center gap-3">
-          {account.avatar && <Avatar id={account.avatar} className="size-14" />}
+          {account.avatar && <Avatar id={account.avatar} accessory={account.accessory} className="size-14" />}
           <p className="font-bold">{t.signedIn(account.name)}</p>
         </div>
         {account.soloBest > 0 && <p className="font-hand text-2xl leading-none font-bold text-stamp">{t.soloBest(account.soloBest)}</p>}
@@ -251,7 +251,7 @@ export function AccountButton({ className = '' }: { className?: string }) {
       <Button look="plain" onClick={() => setIsOpen(true)} className={`min-h-11! px-3! text-base! ${className}`}>
         {account ? (
           <span className="flex max-w-32 items-center gap-1.5">
-            {account.avatar && <Avatar id={account.avatar} className="-my-1 size-8 shrink-0" />}
+            {account.avatar && <Avatar id={account.avatar} accessory={account.accessory} className="-my-1 size-8 shrink-0" />}
             <span className="truncate">{account.name}</span>
           </span>
         ) : (

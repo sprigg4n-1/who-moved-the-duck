@@ -1,13 +1,15 @@
-import type {
-  Account,
-  AccountError,
-  AvatarId,
-  Credentials,
-  History,
-  Leaderboard,
-  LeaderboardPeriod,
-  Result,
-  Session,
+import {
+  type AccessoryId,
+  type Account,
+  type AccountError,
+  type AvatarId,
+  type Credentials,
+  type History,
+  type Leaderboard,
+  type LeaderboardPeriod,
+  type Result,
+  type Session,
+  unlockedAccessories,
 } from '@duck/shared'
 import { create } from 'zustand'
 import { forgetAccountToken, loadAccountToken, saveAccountToken } from '../net/memory'
@@ -30,6 +32,8 @@ type AccountStore = {
   loadHistory: () => Promise<Result<History, AccountProblem>>
   /** Рекорди гри самому. Працює й для гостя. */
   loadLeaderboard: (period: LeaderboardPeriod) => Promise<Result<Leaderboard, AccountProblem>>
+  /** Надіти прикрасу з наліпок або зняти (null). */
+  setAccessory: (accessory: AccessoryId | null) => Promise<AccountProblem | null>
   /** Гра самому закінчилася: рекорд в акаунті міг вирости. */
   noteSoloScore: (score: number) => void
 }
@@ -83,7 +87,20 @@ export const useAccount = create<AccountStore>()((set, get) => {
       set({ account: null })
       return null
     },
-    loadHistory: () => ask<History>(server().emitWithAck('account:history')),
+    loadHistory: async () => {
+      const result = await ask<History>(server().emitWithAck('account:history'))
+      // Після нових ігор могли відкритися прикраси: статистика - найсвіжіше джерело.
+      const { account } = get()
+      if (result.ok && account) set({ account: { ...account, accessories: unlockedAccessories(result.value.stats) } })
+      return result
+    },
+    setAccessory: async (accessory) => {
+      const result = await ask<null>(server().emitWithAck('account:accessory', { accessory }))
+      if (!result.ok) return result.error
+      const { account } = get()
+      if (account) set({ account: { ...account, accessory } })
+      return null
+    },
     loadLeaderboard: (period) => ask<Leaderboard>(server().emitWithAck('account:leaderboard', { period })),
     noteSoloScore: (score) => {
       const { account } = get()

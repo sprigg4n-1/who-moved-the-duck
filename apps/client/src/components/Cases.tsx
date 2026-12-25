@@ -4,6 +4,7 @@ import { language, texts } from '../i18n'
 import { type AccountProblem, useAccount } from '../stores/account'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { Stickers } from './Stickers'
 
 const formatDate = (at: string) =>
   new Intl.DateTimeFormat(language === 'uk' ? 'uk-UA' : 'en-GB', {
@@ -94,11 +95,17 @@ function Content({ history }: { history: History }) {
   const t = texts.cases
   const { stats, games, solos } = history
   if (games.length === 0 && solos.length === 0) {
-    return <p className="rounded-sm bg-paper p-4 text-center text-ink">{t.empty}</p>
+    return (
+      <div className="flex flex-col gap-5">
+        <p className="rounded-sm bg-paper p-4 text-center text-ink">{t.empty}</p>
+        <Stickers stats={stats} />
+      </div>
+    )
   }
   return (
     <div className="flex flex-col gap-5">
       <Stats stats={stats} />
+      <Stickers stats={stats} />
       <div className="grid items-start gap-5 sm:grid-cols-2">
         {games.length > 0 && (
           <Sheet title={t.friends}>

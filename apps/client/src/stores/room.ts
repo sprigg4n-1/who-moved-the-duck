@@ -1,7 +1,9 @@
 import type {
+  AccessoryId,
   AvatarId,
   ClosedReason,
   PlaceChoice,
+  Player,
   Profile,
   Result,
   RoomError,
@@ -9,6 +11,7 @@ import type {
   Rules,
   Seat,
 } from '@duck/shared'
+import { useCallback } from 'react'
 import { create } from 'zustand'
 import { forgetToken, loadToken, saveProfile, saveToken } from '../net/memory'
 import { socket } from '../net/socket'
@@ -180,3 +183,11 @@ export const useRoom = create<RoomStore>()((set, get) => {
 })
 
 export const useMyId = () => useRoom(({ view }) => (view.kind === 'inside' ? view.myId : null))
+
+const NO_PLAYERS: Player[] = []
+
+/** Прикраса гравця кімнати за його аватаром: аватари в кімнаті не повторюються. Поза кімнатою - жодної. */
+export function useAccessories(): (avatar: AvatarId) => AccessoryId | null {
+  const players = useRoom(({ view }) => (view.kind === 'inside' ? view.room.players : NO_PLAYERS))
+  return useCallback((avatar) => players.find((player) => player.avatar === avatar)?.accessory ?? null, [players])
+}

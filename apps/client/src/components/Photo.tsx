@@ -2,6 +2,7 @@ import type { AvatarId } from '@duck/shared'
 import type { ReactNode } from 'react'
 import { Avatar } from '../avatars/Avatar'
 import { AVATAR_COLOR } from '../avatars/colors'
+import { useAccessories } from '../stores/room'
 
 /** Фото висять трохи криво, але для того самого місця завжди однаково. */
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1]
@@ -29,6 +30,7 @@ type PortraitProps = {
 /** Знімок: аватар на світлому тлі свого кольору. */
 export function Portrait({ avatar, size, hasFrame = false, className = '', children }: PortraitProps) {
   const color = AVATAR_COLOR[avatar]
+  const accessoryOf = useAccessories()
   return (
     <span
       data-portrait
@@ -36,7 +38,7 @@ export function Portrait({ avatar, size, hasFrame = false, className = '', child
       style={{ background: `color-mix(in srgb, ${color} 30%, white)`, borderColor: color }}
     >
       <span className={`relative ${size}`}>
-        <Avatar id={avatar} className="size-full" />
+        <Avatar id={avatar} accessory={accessoryOf(avatar)} className="size-full" />
         {children}
       </span>
     </span>

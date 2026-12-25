@@ -1,12 +1,19 @@
 import type { HistoryGame, HistorySolo, Outcome, PlaceId, Role } from '@duck/shared'
 import postgres from 'postgres'
 import { type HistoryStore, toLeaderboard } from './history.ts'
-import { type AccountStore, nameKey, type StoredAccount, toAvatar } from './store.ts'
+import { type AccountStore, nameKey, type StoredAccount, toAccessory, toAvatar } from './store.ts'
 
 /** Postgres повертає цей код, коли порушено унікальність. */
 const UNIQUE_VIOLATION = '23505'
 
-type Row = { id: string; name: string; avatar: string | null; password_hash: string; solo_best: number }
+type Row = {
+  id: string
+  name: string
+  avatar: string | null
+  accessory: string | null
+  password_hash: string
+  solo_best: number
+}
 
 type GameRow = {
   played_at: Date
@@ -40,6 +47,7 @@ const toAccount = (row: Row | undefined): StoredAccount | null =>
         id: row.id,
         name: row.name,
         avatar: toAvatar(row.avatar),
+        accessory: toAccessory(row.accessory),
         passwordHash: row.password_hash,
         soloBest: row.solo_best,
       }
@@ -64,6 +72,8 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
       created_at timestamptz not null default now()
     )
   `
+  // Прикраса з наліпок з'явилася пізніше за таблицю.
+  await sql`alter table users add column if not exists accessory text`
   await sql`
     create table if not exists solo_games (
       id bigint generated always as identity primary key,
@@ -113,7 +123,7 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
   `
 
   const select = sql`
-    select id, name, avatar, password_hash,
+    select id, name, avatar, accessory, password_hash,
       coalesce((select max(score) from solo_games where user_id = users.id), 0)::int as solo_best
     from users
   `
@@ -124,7 +134,7 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
         const [row] = await sql<Row[]>`
           insert into users (name, name_key, password_hash)
           values (${name}, ${nameKey(name)}, ${passwordHash})
-          returning id, name, avatar, password_hash, 0 as solo_best
+          returning id, name, avatar, accessory, password_hash, 0 as solo_best
         `
         return toAccount(row) ?? 'taken'
       } catch (error) {
@@ -142,6 +152,9 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
     },
     setAvatar: async (id, avatar) => {
       await sql`update users set avatar = ${avatar} where id = ${id}`
+    },
+    setAccessory: async (id, accessory) => {
+      await sql`update users set accessory = ${accessory} where id = ${id}`
     },
     remove: async (id) => {
       await sql`delete from users where id = ${id}`

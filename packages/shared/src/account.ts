@@ -1,6 +1,7 @@
 import type { PlaceId } from './places.ts'
 import type { AvatarId } from './room.ts'
 import type { Role } from './round.ts'
+import type { AccessoryId } from './stickers.ts'
 
 /** Нікнейм акаунта такий самий завдовжки, як ім'я в грі: ним гравець і грає. */
 export const PASSWORD_MIN = 8
@@ -16,6 +17,10 @@ export type Account = {
   avatar: AvatarId | null
   /** Найкращий рахунок у грі самому серед ігор, записаних на сервері. */
   soloBest: number
+  /** Обрана прикраса: її бачать інші в кімнаті. */
+  accessory: AccessoryId | null
+  /** Прикраси, які відкрили наліпки. */
+  accessories: AccessoryId[]
 }
 
 /** token - секрет для повернення після перезавантаження. Клієнт зберігає його в браузері. */
