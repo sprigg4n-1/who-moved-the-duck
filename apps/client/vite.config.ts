@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 /**
- * Адреса сайту для пошуку й карток посилань. Коли з'явиться свій домен,
- * досить задати SITE_URL під час збірки (на Render - у налаштуваннях).
+ * Адреса сайту для пошуку й карток посилань. Інший домен можна задати
+ * змінною SITE_URL під час збірки (на Render - у налаштуваннях).
  */
-const SITE_URL = (process.env.SITE_URL ?? 'https://who-moved-the-duck.onrender.com').replace(/\/$/, '')
+const SITE_URL = (process.env.SITE_URL ?? 'https://whomovedtheduck.com').replace(/\/$/, '')
 
 /** Сторінки, які варто показувати в пошуку. Кімнати (/r/КОД) - ні: це одноразові запрошення. */
 const PAGES = ['/', '/privacy']

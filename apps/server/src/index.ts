@@ -20,7 +20,12 @@ const MAX_MESSAGE = 10_000
 
 const CLIENT = fileURLToPath(new URL('../../client/dist', import.meta.url))
 
-const http = createServer(createSite(CLIENT))
+const http = createServer(
+  createSite(CLIENT, {
+    siteUrl: config.SITE_URL,
+    oldHosts: config.RENDER_EXTERNAL_HOSTNAME ? [config.RENDER_EXTERNAL_HOSTNAME] : [],
+  }),
+)
 const io: GameServer = new Server(http, { maxHttpBufferSize: MAX_MESSAGE })
 
 /**

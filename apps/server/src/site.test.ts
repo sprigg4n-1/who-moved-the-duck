@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer, type RequestListener, type Server } from 'node:http'
+import { createServer, request, type RequestListener, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,5 +70,23 @@ describe('сайт', () => {
     const { port } = empty.address() as AddressInfo
     expect((await fetch(`http://localhost:${port}/`)).status).toBe(404)
     empty.close()
+  })
+
+  it('зі старої адреси назавжди перенаправляє на головну, зберігаючи шлях', async () => {
+    const http = await start(
+      createSite(join(root, 'dist'), { siteUrl: 'https://duck.example/', oldHosts: ['old.example', 'duck.example'] }),
+    )
+    const port = (http.address() as AddressInfo).port
+    const ask = (host: string) =>
+      new Promise<{ status?: number; location?: string }>((resolve) => {
+        request({ port, path: '/r/AB23?x=1', headers: { host } }, (response) => {
+          response.resume()
+          resolve({ status: response.statusCode, location: response.headers.location })
+        }).end()
+      })
+    expect(await ask('old.example')).toEqual({ status: 301, location: 'https://duck.example/r/AB23?x=1' })
+    expect((await ask('duck.example')).status).toBe(200)
+    expect((await ask(`localhost:${port}`)).status).toBe(200)
+    http.close()
   })
 })

@@ -46,10 +46,24 @@ function readFiles(folder: string): Map<string, File> {
  * може дістати з диска нічого іншого. Адреси екранів, як-от /r/КОД, ведуть на
  * index.html. Під час розробки папки немає: сторінку віддає Vite.
  */
-export function createSite(folder: string): RequestListener {
+export type SiteOptions = {
+  /** Головна адреса сайту, наприклад https://whomovedtheduck.com. */
+  siteUrl?: string
+  /** Старі адреси (як-от who-moved-the-duck.onrender.com): з них назавжди перенаправляємо на siteUrl. */
+  oldHosts?: string[]
+}
+
+export function createSite(folder: string, { siteUrl, oldHosts = [] }: SiteOptions = {}): RequestListener {
   const files = readFiles(folder)
+  const target = siteUrl?.replace(/\/$/, '')
+  const moved = new Set(oldHosts.filter((host) => target && host !== new URL(target).host))
 
   return (request, response) => {
+    // Одна адреса для пошуку: інакше Google бачить дві копії сайту.
+    if (target && moved.has(String(request.headers.host))) {
+      response.writeHead(301, { Location: target + (request.url ?? '/') }).end()
+      return
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405).end()
       return
