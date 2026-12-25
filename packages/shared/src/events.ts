@@ -5,7 +5,7 @@ import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { CheckRequest, RoundState, TrickRequest } from './round.ts'
 import type { Rules } from './rules.ts'
 import type { SoloState } from './solo.ts'
-import type { AccessoryId } from './stickers.ts'
+import type { AccessoryId, StickerId } from './stickers.ts'
 import type { Cell, ItemId } from './types.ts'
 
 export type RoomError = 'not-found' | 'full' | 'avatar-taken' | 'invalid'
@@ -86,6 +86,8 @@ export type ServerToClientEvents = {
   'room:state': (room: RoomState) => void
   /** Гравець вийшов назовсім. */
   'room:left': (name: string) => void
+  /** Після гри: наліпки, які гравець щойно отримав. */
+  'account:stickers': (stickers: StickerId[]) => void
   'round:state': (round: RoundState) => void
   'room:closed': (reason: ClosedReason) => void
   /** Останні повідомлення: щойно гравець сів у кімнату. */

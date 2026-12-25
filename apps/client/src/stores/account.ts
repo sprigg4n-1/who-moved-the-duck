@@ -9,6 +9,8 @@ import {
   type LeaderboardPeriod,
   type Result,
   type Session,
+  STICKERS,
+  type StickerId,
   unlockedAccessories,
 } from '@duck/shared'
 import { create } from 'zustand'
@@ -23,6 +25,10 @@ export type AccountMode = 'login' | 'register'
 type AccountStore = {
   /** null - гравець не увійшов. Грати можна й так. */
   account: Account | null
+  /** Наліпки, отримані щойно після гри: про них ще треба сказати. */
+  newStickers: StickerId[]
+  /** Гравець побачив першу з нових наліпок. */
+  dismissSticker: () => void
   enter: (mode: AccountMode, credentials: Credentials) => Promise<AccountProblem | null>
   logout: () => void
   remove: (password: string) => Promise<AccountProblem | null>
@@ -62,11 +68,20 @@ export const useAccount = create<AccountStore>()((set, get) => {
     }
   }
   socket.on('connect', resume)
+  socket.on('account:stickers', (ids) => {
+    const { account, newStickers } = get()
+    if (!account) return
+    const opened = STICKERS.filter((sticker) => ids.includes(sticker.id)).map((sticker) => sticker.accessory)
+    const accessories = [...new Set([...account.accessories, ...opened])]
+    set({ account: { ...account, accessories }, newStickers: [...newStickers, ...ids] })
+  })
   // Сховище могло створитися вже після першого підключення.
   if (socket.connected) void resume()
 
   return {
     account: null,
+    newStickers: [],
+    dismissSticker: () => set({ newStickers: get().newStickers.slice(1) }),
     enter: async (mode, credentials) => {
       const event = mode === 'login' ? 'account:login' : 'account:register'
       const result = await ask<Session>(server().emitWithAck(event, credentials))
@@ -78,7 +93,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
     logout: () => {
       socket.emit('account:logout')
       forgetAccountToken()
-      set({ account: null })
+      set({ account: null, newStickers: [] })
     },
     remove: async (password) => {
       const result = await ask<null>(server().emitWithAck('account:delete', { password }))

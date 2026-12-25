@@ -179,6 +179,8 @@ export const en: Texts = {
     },
     pick: 'Accessory',
     none: 'None',
+    earned: 'New sticker!',
+    later: 'Later',
   },
   records: {
     open: 'Records',

@@ -1,10 +1,12 @@
-import type {
-  AccessoryId,
-  ClientToServerEvents,
-  Result,
-  RoomError,
-  Seat,
-  ServerToClientEvents,
+import {
+  type AccessoryId,
+  type ClientToServerEvents,
+  hasSticker,
+  type Result,
+  type RoomError,
+  type Seat,
+  type ServerToClientEvents,
+  STICKERS,
 } from '@duck/shared'
 import type { Server, Socket } from 'socket.io'
 import { type HistoryStore, toGameResult, toSoloResult } from '../accounts/history.ts'
@@ -98,6 +100,26 @@ export function registerRooms(
     save().catch((error: unknown) => onHistoryError?.(error))
   }
 
+  /** Записує гру й каже гравцеві, які наліпки він щойно отримав. */
+  const saveWithStickers = (
+    store: HistoryStore,
+    accountId: string,
+    socketOf: () => GameSocket | undefined,
+    save: () => Promise<void>,
+  ) => {
+    saveHistory(async () => {
+      const before = (await store.getHistory(accountId, 0)).stats
+      await save()
+      const after = (await store.getHistory(accountId, 0)).stats
+      const earned = STICKERS.filter((sticker) => hasSticker(after, sticker) && !hasSticker(before, sticker))
+      const socket = socketOf()
+      // Гравець міг уже вийти з акаунта або зайти в інший.
+      if (earned.length > 0 && socket?.data.account?.id === accountId) {
+        socket.emit('account:stickers', earned.map((sticker) => sticker.id))
+      }
+    })
+  }
+
   /** Хто з гравців в акаунті на початку гри. Один акаунт у двох вкладках рахуємо раз. */
   const getAccounts = (room: Room) => {
     const accounts = new Map<string, string>()
@@ -118,7 +140,12 @@ export function registerRooms(
       // погляді), гра обривається, і такий запис нічого б не сказав.
       if (!history || (report.ending !== 'team' && report.ending !== 'thief')) return
       for (const [playerId, accountId] of accounts) {
-        saveHistory(() => history.saveGame(accountId, toGameResult(report, game.roleOf(playerId))))
+        saveWithStickers(
+          history,
+          accountId,
+          () => connections.get(playerId),
+          () => history.saveGame(accountId, toGameResult(report, game.roleOf(playerId))),
+        )
       }
     }
     const game: GameRunner = new GameRunner(room.onlinePlayers, room.placeId, room.rules, timing, onChange, onEnd, version)
@@ -389,7 +416,7 @@ export function registerRooms(
         onSoloEnd?.(report)
         const accountId = socket.data.account?.id
         if (history && accountId && report.rounds.length > 0) {
-          saveHistory(() => history.saveSolo(accountId, toSoloResult(report)))
+          saveWithStickers(history, accountId, () => socket, () => history.saveSolo(accountId, toSoloResult(report)))
         }
       }
       const solo: SoloRunner = new SoloRunner(

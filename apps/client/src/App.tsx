@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { NewSticker } from './components/NewSticker'
 import { Notice } from './components/Notice'
 import { Reconnecting } from './components/Reconnecting'
 import { getLanguage, subscribeLanguage } from './i18n'
@@ -35,6 +36,7 @@ export default function App() {
     <>
       <Reconnecting />
       <Notice />
+      <NewSticker />
       {code && <RoomScreen />}
       {!code && (isSolo ? <SoloScreen /> : <HomeScreen />)}
     </>

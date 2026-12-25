@@ -117,6 +117,8 @@ export type Texts = {
     accessories: Record<AccessoryId, string>
     pick: string
     none: string
+    earned: string
+    later: string
   }
   /** Таблиця рекордів гри самому. */
   records: {
@@ -536,6 +538,8 @@ export const uk: Texts = {
     },
     pick: 'Прикраса',
     none: 'Без прикраси',
+    earned: 'Нова наліпка!',
+    later: 'Пізніше',
   },
   records: {
     open: 'Рекорди',

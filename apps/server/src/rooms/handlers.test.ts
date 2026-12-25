@@ -613,9 +613,13 @@ describe('раунд', () => {
   it('гра пишеться в історію лише тому, хто в акаунті, з його роллю й результатом', async () => {
     const hostClient = createClient()
     const accountId = await signIn(hostClient.socket, 'Ведучий')
+    const stickers: string[][] = []
+    hostClient.socket.on('account:stickers', (ids) => stickers.push(ids))
     const { host, guest } = await startGame(hostClient)
     await catchThief(host, guest)
     await vi.waitFor(() => expect(store.saved.games).toHaveLength(1))
+    // Перша гра з друзями - перша наліпка. Гість без акаунта нічого не отримує.
+    await vi.waitFor(() => expect(stickers).toEqual([['firstCase']]))
     const [[owner, result]] = store.saved.games
     expect(owner).toBe(accountId)
     expect(result).toMatchObject({
