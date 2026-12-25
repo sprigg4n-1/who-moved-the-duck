@@ -252,10 +252,8 @@ export function HomeScreen() {
           <RulesButton className="px-4!" />
         </div>
       )}
-      <footer className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-baseline gap-4 short:bottom-1 short:left-auto short:right-3 short:translate-x-0">
-        <SupportButton className="text-sm font-bold whitespace-nowrap" />
-        <PrivacyLink className="text-xs whitespace-nowrap opacity-70" />
-      </footer>
+      <PrivacyLink className="absolute bottom-1.5 left-3 text-xs whitespace-nowrap opacity-70 short:bottom-1" />
+      <SupportButton look="float" className="absolute right-3 bottom-3 short:bottom-2" />
       {isCreating && (
         <Dialog label={texts.profile.title} onCancel={() => setIsCreating(false)}>
           <ProfileForm onSubmit={createRoom} onCancel={() => setIsCreating(false)} />

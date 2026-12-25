@@ -43,8 +43,11 @@ function SupportDialog({ onClose }: { onClose: () => void }) {
 }
 
 type Props = {
-  /** link - підкреслений текст, button - звичайна кнопка (у налаштуваннях). */
-  look?: 'link' | 'button'
+  /**
+   * link - підкреслений текст (після гри), button - звичайна кнопка (у налаштуваннях),
+   * float - кругла кнопка з чашкою в кутку головної, на ширшому екрані з підписом.
+   */
+  look?: 'link' | 'button' | 'float'
   className?: string
 }
 
@@ -54,7 +57,22 @@ export function SupportButton({ look = 'link', className = '' }: Props) {
   if (supportMethods(language).length === 0) return null
   return (
     <>
-      {look === 'link' ? (
+      {look === 'float' ? (
+        <Button
+          look="plain"
+          aria-label={texts.support.title}
+          title={texts.support.title}
+          onClick={() => setIsOpen(true)}
+          className={`flex size-12 items-center justify-center gap-2 rounded-full! p-0! text-base! sm:w-auto sm:px-4! short:w-12! short:px-0! ${className}`}
+        >
+          <span aria-hidden="true" className="text-2xl leading-none">
+            ☕
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline short:hidden!">
+            {texts.support.short}
+          </span>
+        </Button>
+      ) : look === 'link' ? (
         <button type="button" onClick={() => setIsOpen(true)} className={`cursor-pointer underline ${className}`}>
           {texts.support.open}
         </button>

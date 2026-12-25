@@ -111,6 +111,8 @@ export type Texts = {
   /** Сторінка «Приватність» за адресою /privacy. */
   support: {
     open: string
+    /** Підпис круглої кнопки на ширшому екрані. */
+    short: string
     title: string
     note: string[]
     methods: Record<SupportMethod, string>
@@ -541,6 +543,7 @@ export const uk: Texts = {
     levels: (passed, levels) => `пройдено рівнів: ${passed} з ${levels}`,
   },
   support: {
+    short: 'Підтримати',
     open: '☕ Підтримати гру',
     title: 'Підтримати гру',
     note: [

@@ -143,6 +143,7 @@ export const en: Texts = {
     levels: (passed, levels) => `levels passed: ${passed} of ${levels}`,
   },
   support: {
+    short: 'Support',
     open: '☕ Support the game',
     title: 'Support the game',
     note: [
