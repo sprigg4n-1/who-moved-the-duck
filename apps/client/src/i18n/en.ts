@@ -142,6 +142,32 @@ export const en: Texts = {
     score: (score) => `score: ${score}`,
     levels: (passed, levels) => `levels passed: ${passed} of ${levels}`,
   },
+  feedback: {
+    open: 'Feedback or bug',
+    link: 'Found a bug? Tell us',
+    title: 'Feedback',
+    kind: 'About',
+    kinds: { bug: 'Bug', idea: 'Idea', other: 'Other' },
+    text: 'What happened',
+    placeholder: {
+      bug: 'What were you doing and what went wrong? For example: on my phone I cannot put an item on the wardrobe',
+      idea: 'What should we add or change?',
+      other: 'Write anything',
+    },
+    contact: 'Contact (optional)',
+    contactHint: 'Email or Telegram if you want a reply. Otherwise the feedback is anonymous',
+    send: 'Send',
+    cancel: 'Cancel',
+    thanks: 'Thank you!',
+    thanksNote: 'We got your feedback. Along with it we only received technical details: screen, style, language and browser, to find bugs faster.',
+    close: 'Close',
+    problems: {
+      invalid: 'Write at least a few words',
+      limited: 'Too much feedback in a row. Try again in a few minutes',
+      unavailable: 'Could not send it right now. Try again later',
+      'no-answer': 'The server is not answering. Check your connection and try again',
+    },
+  },
   privacy: {
     link: 'Privacy',
     title: 'Privacy',
@@ -181,8 +207,17 @@ export const en: Texts = {
         ],
       },
       {
+        heading: 'Feedback',
+        body: [
+          'If you send feedback or a bug report, we keep its text, your contact (if you gave one) and technical details: game screen, style, language, window size, browser and game version. We do not keep your name, account or IP address with it.',
+          'Feedback is stored in the database and emailed to the game mailbox through Resend (USA).',
+        ],
+      },
+      {
         heading: 'Where it is stored',
-        body: ['The game server runs on Render (Frankfurt, Germany), the account database on Supabase (Stockholm, Sweden).'],
+        body: [
+          'The game server runs on Render (Frankfurt, Germany), the account and feedback database on Supabase (Stockholm, Sweden).',
+        ],
       },
       {
         heading: 'How to delete everything',

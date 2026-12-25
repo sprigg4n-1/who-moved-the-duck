@@ -1,6 +1,7 @@
 export * from './account.ts'
 export * from './chat.ts'
 export * from './events.ts'
+export * from './feedback.ts'
 export * from './grid.ts'
 export * from './look.ts'
 export * from './places.ts'

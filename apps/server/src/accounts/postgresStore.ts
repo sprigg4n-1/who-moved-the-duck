@@ -1,5 +1,6 @@
 import type { HistoryGame, HistorySolo, Outcome, PlaceId, Role } from '@duck/shared'
 import postgres from 'postgres'
+import type { FeedbackStore } from '../feedback/handlers.ts'
 import { type HistoryStore, toLeaderboard } from './history.ts'
 import { type AccountStore, nameKey, type StoredAccount, toAccessory, toAvatar } from './store.ts'
 
@@ -59,7 +60,7 @@ const toAccount = (row: Row | undefined): StoredAccount | null =>
  * Supabase таблиць не бачить. Сервер заходить власником бази, і RLS його не стосується.
  * Видалення акаунта стирає і його історію (on delete cascade).
  */
-export async function createPostgresStore(url: string): Promise<AccountStore & HistoryStore> {
+export async function createPostgresStore(url: string): Promise<AccountStore & HistoryStore & FeedbackStore> {
   // prepare: false - щоб працював і пул з'єднань Supabase у режимі транзакцій.
   const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 30, connect_timeout: 10, onnotice: () => {} })
   await sql`
@@ -103,6 +104,22 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
     )
   `
   await sql`create index if not exists team_games_by_user on team_games (user_id, played_at desc)`
+  // Відгуки з гри. Без зв'язку з акаунтом: хто написав, не зберігаємо.
+  await sql`
+    create table if not exists feedback (
+      id bigint generated always as identity primary key,
+      created_at timestamptz not null default now(),
+      kind text not null,
+      text text not null,
+      contact text not null,
+      screen text not null,
+      look text not null,
+      language text not null,
+      viewport text not null,
+      device text not null,
+      version text not null
+    )
+  `
   // Публічні ролі Supabase не мають торкатися таблиць взагалі, навіть із RLS.
   // На звичайному Postgres таких ролей немає, тому забираємо права лише в наявних.
   await sql`
@@ -111,7 +128,7 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
       table_name text;
       role_name text;
     begin
-      foreach table_name in array array['users', 'solo_games', 'team_games'] loop
+      foreach table_name in array array['users', 'solo_games', 'team_games', 'feedback'] loop
         execute format('alter table %I enable row level security', table_name);
         foreach role_name in array array['anon', 'authenticated'] loop
           if exists (select 1 from pg_roles where rolname = role_name) then
@@ -129,6 +146,13 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
   `
 
   return {
+    saveFeedback: async ({ kind, text, contact, context, device, version }) => {
+      await sql`
+        insert into feedback (kind, text, contact, screen, look, language, viewport, device, version)
+        values (${kind}, ${text}, ${contact}, ${context.screen}, ${context.look}, ${context.language},
+          ${context.viewport}, ${device}, ${version})
+      `
+    },
     create: async (name, passwordHash) => {
       try {
         const [row] = await sql<Row[]>`

@@ -10,6 +10,12 @@ const Env = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   /** Секрет для підпису токенів входу. Щонайменше 32 символи. */
   JWT_SECRET: z.string().min(32).optional(),
+  /** Ключ Resend для листів з відгуками. Без нього відгуки лише зберігаються в базі. */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** Пошта, куди приходять відгуки. */
+  FEEDBACK_EMAIL: z.email().optional(),
+  /** Від кого лист. Без свого домену в Resend - лише onboarding@resend.dev. */
+  FEEDBACK_FROM: z.string().min(1).default('Who Moved the Duck <onboarding@resend.dev>'),
 })
 
 export const config = Env.parse(process.env)

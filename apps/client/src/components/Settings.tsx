@@ -4,6 +4,7 @@ import { CAMERA_SPEEDS, LOOKS, MOTIONS, QUALITIES, useSettings } from '../stores
 import { Button } from './Button'
 import { Choice } from './Choice'
 import { Dialog } from './Dialog'
+import { FeedbackForm } from './Feedback'
 import { VolumeSlider } from './VolumeSlider'
 
 const LANGUAGES: Language[] = ['uk', 'en']
@@ -12,6 +13,14 @@ const LANGUAGES: Language[] = ['uk', 'en']
 function SettingsDialog({ onClose }: { onClose: () => void }) {
   const t = texts.settings
   const { isMuted, cameraSpeed, quality, motion, look, change } = useSettings()
+  const [isFeedback, setIsFeedback] = useState(false)
+  if (isFeedback) {
+    return (
+      <Dialog label={texts.feedback.title} onCancel={onClose}>
+        <FeedbackForm onClose={() => setIsFeedback(false)} />
+      </Dialog>
+    )
+  }
   return (
     <Dialog label={t.title} onCancel={onClose}>
       <h2 tabIndex={-1} className="mb-2 text-2xl font-bold outline-none short:mb-1 short:text-xl">
@@ -66,9 +75,12 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
           format={(option) => t.motions[option]}
           onChange={(option) => change({ motion: option })}
         />
-        <Button onClick={onClose} className="mt-2 self-stretch short:mt-auto">
-          {t.done}
-        </Button>
+        <div className="mt-2 flex flex-col gap-2 short:mt-auto">
+          <Button look="plain" onClick={() => setIsFeedback(true)}>
+            {texts.feedback.open}
+          </Button>
+          <Button onClick={onClose}>{t.done}</Button>
+        </div>
       </div>
     </Dialog>
   )

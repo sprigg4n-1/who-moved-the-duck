@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from 'react'
 import { play } from '../audio/player'
 import { Button } from '../components/Button'
+import { FeedbackLink } from '../components/Feedback'
 import { describeCheck } from '../components/describeCheck'
 import { Stamp } from '../components/Stamp'
 import { texts } from '../i18n'
@@ -50,6 +51,7 @@ function Actions({ room, isHost }: { room: RoomState; isHost: boolean }) {
       <Button look="plain" onClick={goHome} className={COMPACT}>
         {texts.leave}
       </Button>
+      <FeedbackLink className="basis-full" />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { Account, AccountError, Credentials, History, Leaderboard, LeaderboardPeriod, Session } from './account.ts'
 import type { ChatMessage } from './chat.ts'
+import type { Feedback, FeedbackError } from './feedback.ts'
 import type { PlaceChoice } from './places.ts'
 import type { AvatarId, Profile, RoomState } from './room.ts'
 import type { CheckRequest, RoundState, TrickRequest } from './round.ts'
@@ -83,6 +84,8 @@ export type ClientToServerEvents = {
   'account:leaderboard': (data: { period: LeaderboardPeriod }, reply: AccountReply<Leaderboard>) => void
   /** Видалити акаунт назавжди. Пароль - щоб не видалити випадково чи з чужого пристрою. */
   'account:delete': (data: { password: string }, reply: AccountReply<null>) => void
+  /** Відгук або баг: сервер зберігає його й надсилає розробникові на пошту. */
+  'feedback:send': (data: Feedback, reply: (result: Result<null, FeedbackError>) => void) => void
 }
 
 export type ServerToClientEvents = {

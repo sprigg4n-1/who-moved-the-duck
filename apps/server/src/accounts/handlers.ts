@@ -16,7 +16,8 @@ import {
   unlockedAccessories,
 } from '@duck/shared'
 import { z } from 'zod'
-import type { GameServer, GameSocket } from '../rooms/handlers.ts'
+import { addressOf } from '../address.ts'
+import type { GameServer } from '../rooms/handlers.ts'
 import { Limiter } from './Limiter.ts'
 import { isRudeName } from './names.ts'
 import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.ts'
@@ -62,16 +63,6 @@ type Reply<T> = (result: Result<T, AccountError>) => void
 
 const fail = (error: AccountError) => ({ ok: false, error }) as const
 
-
-/**
- * Адреса гравця. На Render перед сервером стоїть проксі, і справжню адресу він дописує
- * в кінець X-Forwarded-For. Початок заголовка може підробити сам клієнт, тому беремо кінець.
- */
-function addressOf(socket: GameSocket): string {
-  const forwarded = socket.handshake.headers['x-forwarded-for']
-  const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)?.split(',').pop()?.trim()
-  return last || socket.handshake.address
-}
 
 export function registerAccounts(io: GameServer, { store, tokens, history, now, onError }: AccountOptions): void {
   const fails = new Limiter(FAILS_PER_ADDRESS, FAIL_WINDOW_MS, now)

@@ -2,6 +2,7 @@ import { PLACES, SOLO_LIVES, SOLO_PLAYER_ID, type SoloResult, type SoloState } f
 import { useEffect } from 'react'
 import { play } from '../audio/player'
 import { Button } from '../components/Button'
+import { FeedbackLink } from '../components/Feedback'
 import { describeTrick } from '../components/describeTrick'
 import { GameMenu } from '../components/GameMenu'
 import { Interlude } from '../components/Interlude'
@@ -94,6 +95,7 @@ function Result({ solo, result }: { solo: SoloState; result: SoloResult }) {
           <Button look="plain" onClick={goHome}>
             {texts.toHome}
           </Button>
+          {isOver && <FeedbackLink className="basis-full" />}
         </div>
       </footer>
     </main>

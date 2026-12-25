@@ -7,6 +7,8 @@ import type { HistoryStore } from './accounts/history.ts'
 import type { AccountStore } from './accounts/store.ts'
 import { createTokens } from './accounts/tokens.ts'
 import { config } from './config.ts'
+import { type FeedbackStore, registerFeedback } from './feedback/handlers.ts'
+import { createMailer } from './feedback/mail.ts'
 import { formatReport } from './game/report.ts'
 import { type GameServer, registerRooms } from './rooms/handlers.ts'
 import { formatSoloReport } from './solo/SoloRunner.ts'
@@ -30,7 +32,7 @@ const errorCode = (error: unknown) => {
   return code ?? name ?? 'unknown'
 }
 
-async function connectAccounts(): Promise<(AccountStore & HistoryStore) | null> {
+async function connectAccounts(): Promise<(AccountStore & HistoryStore & FeedbackStore) | null> {
   if (!config.DATABASE_URL || !config.JWT_SECRET) {
     console.log('Акаунти вимкнено: немає DATABASE_URL або JWT_SECRET')
     return null
@@ -72,6 +74,15 @@ registerAccounts(io, {
   history: store,
   tokens: config.JWT_SECRET ? createTokens(config.JWT_SECRET) : null,
   onError: (error) => console.error('Помилка бази акаунтів, код', errorCode(error)),
+})
+
+const { RESEND_API_KEY, FEEDBACK_EMAIL, FEEDBACK_FROM } = config
+if (!RESEND_API_KEY || !FEEDBACK_EMAIL) console.log('Листи з відгуками вимкнено: немає RESEND_API_KEY або FEEDBACK_EMAIL')
+registerFeedback(io, {
+  store,
+  notify: RESEND_API_KEY && FEEDBACK_EMAIL ? createMailer({ apiKey: RESEND_API_KEY, to: FEEDBACK_EMAIL, from: FEEDBACK_FROM }) : null,
+  version: config.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local',
+  onError: (error) => console.error('Не вдалося зберегти чи надіслати відгук, код', errorCode(error)),
 })
 
 http.listen(config.PORT, () => {

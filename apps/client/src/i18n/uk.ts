@@ -1,6 +1,8 @@
 import {
   type AccessoryId,
   type AvatarId,
+  type FeedbackError,
+  type FeedbackKind,
   type ItemId,
   type LeaderboardPeriod,
   type Outcome,
@@ -106,6 +108,23 @@ export type Texts = {
     levels: (passed: number, levels: number) => string
   }
   /** Сторінка «Приватність» за адресою /privacy. */
+  feedback: {
+    open: string
+    link: string
+    title: string
+    kind: string
+    kinds: Record<FeedbackKind, string>
+    text: string
+    placeholder: Record<FeedbackKind, string>
+    contact: string
+    contactHint: string
+    send: string
+    cancel: string
+    thanks: string
+    thanksNote: string
+    close: string
+    problems: Record<FeedbackError | 'no-answer', string>
+  }
   privacy: {
     link: string
     title: string
@@ -512,6 +531,32 @@ export const uk: Texts = {
     score: (score) => `рахунок: ${score}`,
     levels: (passed, levels) => `пройдено рівнів: ${passed} з ${levels}`,
   },
+  feedback: {
+    open: 'Відгук або баг',
+    link: 'Знайшов баг? Напиши нам',
+    title: 'Відгук',
+    kind: 'Про що',
+    kinds: { bug: 'Баг', idea: 'Ідея', other: 'Інше' },
+    text: 'Що сталося',
+    placeholder: {
+      bug: 'Що ти робив і що пішло не так? Наприклад: на телефоні не ставиться предмет на шафу',
+      idea: 'Що додати чи змінити в грі?',
+      other: 'Пиши що завгодно',
+    },
+    contact: 'Контакт (необов’язково)',
+    contactHint: 'Пошта чи Telegram, якщо хочеш відповідь. Інакше відгук анонімний',
+    send: 'Надіслати',
+    cancel: 'Скасувати',
+    thanks: 'Дякуємо!',
+    thanksNote: 'Відгук уже в нас. Разом з ним ми отримали лише технічне: екран, стиль, мову й браузер, щоб легше знайти баг.',
+    close: 'Закрити',
+    problems: {
+      invalid: 'Напиши хоча б кілька слів',
+      limited: 'Забагато відгуків поспіль. Спробуй за кілька хвилин',
+      unavailable: 'Зараз не вийшло надіслати. Спробуй пізніше',
+      'no-answer': 'Сервер не відповідає. Перевір інтернет і спробуй ще раз',
+    },
+  },
   privacy: {
     link: 'Приватність',
     title: 'Приватність',
@@ -551,9 +596,16 @@ export const uk: Texts = {
         ],
       },
       {
+        heading: 'Відгуки',
+        body: [
+          'Якщо надішлеш відгук чи баг, ми збережемо його текст, контакт (якщо ти його вказав) і технічне: екран гри, стиль, мову, розмір вікна, браузер і версію гри. Імені, акаунта й IP-адреси з відгуком не зберігаємо.',
+          'Відгук лежить у базі й приходить листом на пошту гри через сервіс Resend (США).',
+        ],
+      },
+      {
         heading: 'Де це зберігається',
         body: [
-          'Сервер гри працює на Render (Франкфурт, Німеччина), база акаунтів - у Supabase (Стокгольм, Швеція).',
+          'Сервер гри працює на Render (Франкфурт, Німеччина), база акаунтів і відгуків - у Supabase (Стокгольм, Швеція).',
         ],
       },
       {
