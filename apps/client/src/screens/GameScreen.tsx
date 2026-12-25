@@ -13,11 +13,15 @@ import { RevealScreen } from './RevealScreen'
 import { RoleScreen } from './RoleScreen'
 import { VoteScreen } from './VoteScreen'
 
-/** На ролі меню немає: вона триває 6 секунд. Хто чекає на раунд, має кнопку «Вийти» на екрані. */
+/**
+ * Меню є в кожній фазі гри, навіть у 6-секундній ролі: воно ж питає «Вийти з гри?»,
+ * коли гравець натискає «Назад» у браузері. Хто чекає на раунд, має кнопку «Вийти» на екрані.
+ */
 function getMenu(round: RoundState | null, endsAt: number) {
   switch (round?.phase) {
     case 'dark':
       return <GameMenu endsAt={null} />
+    case 'role':
     case 'look':
     case 'rebuild':
     case 'vote':

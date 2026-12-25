@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { texts } from '../i18n'
 import { useRoute } from '../stores/route'
 import { Button } from './Button'
@@ -31,18 +31,41 @@ type Props = {
 /** Меню під час гри, а поруч чат. З друзями гра не зупиняється, тому таймер видно і в меню. Самому - пауза. */
 export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12', hasChat = true, leaveWarning, pause }: Props) {
   const goHome = useRoute((state) => state.goHome)
+  const guardLeave = useRoute((state) => state.guardLeave)
   const [isOpen, setIsOpen] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
+  /** Питання про вихід з'явилося від «Назад»: «Лишитися» тоді одразу повертає в гру. */
+  const [isFromBack, setIsFromBack] = useState(false)
   const t = texts.menu
 
+  // Поки меню на екрані, «Назад» у браузері не виводить з гри, а питає.
+  useEffect(guardLeave, [guardLeave])
+
   const open = () => {
+    if (!isOpen) pause?.onPause()
     setIsOpen(true)
-    pause?.onPause()
   }
+
+  // «Назад» посеред гри: одразу питання «Вийти з гри?».
+  const askLeave = useEffectEvent(() => {
+    if (!isOpen) setIsFromBack(true)
+    open()
+    setIsLeaving(true)
+  })
+  useEffect(
+    () =>
+      useRoute.subscribe((state) => {
+        if (!state.isLeaveAsked) return
+        state.answerLeave()
+        askLeave()
+      }),
+    [],
+  )
 
   const close = () => {
     setIsOpen(false)
     setIsLeaving(false)
+    setIsFromBack(false)
     pause?.onResume()
   }
 
@@ -77,7 +100,7 @@ export function GameMenu({ endsAt, className = 'top-3 right-3', size = 'size-12'
                 <Button look="plain" onClick={goHome} className="flex-1">
                   {texts.leave}
                 </Button>
-                <Button onClick={() => setIsLeaving(false)} className="flex-1">
+                <Button onClick={() => (isFromBack ? close() : setIsLeaving(false))} className="flex-1">
                   {t.stay}
                 </Button>
               </div>
