@@ -27,10 +27,11 @@ export type Account = {
 export type Session = { token: string; account: Account }
 
 /**
+ * rude - грубий нікнейм (його видно в таблиці рекордів),
  * taken - нікнейм зайнятий, wrong - неправильний нікнейм або пароль (не кажемо, що саме),
  * limited - забагато спроб, unavailable - акаунти на сервері вимкнено.
  */
-export type AccountError = 'invalid' | 'taken' | 'wrong' | 'limited' | 'unavailable'
+export type AccountError = 'invalid' | 'rude' | 'taken' | 'wrong' | 'limited' | 'unavailable'
 
 export type Credentials = { name: string; password: string }
 

@@ -6,10 +6,71 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>Хто переставив качку?</title>
+    <title>Хто переставив качку? Детективна гра з друзями в браузері</title>
+    <meta
+      name="description"
+      content="Безкоштовна браузерна гра для 4–6 друзів: кожен бачить кімнату лише зі свого боку, разом ви відновлюєте, як стояли речі, а злодій серед вас тихо заважає. Можна грати й самому. Who Moved the Duck? - a free party detective game."
+    />
+    <meta name="theme-color" content="#c98f55" />
+    <link rel="canonical" href="__SITE_URL__/" />
+
+    <!-- Картка посилання в месенджерах і соцмережах. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Хто переставив качку?" />
+    <meta property="og:title" content="Хто переставив качку?" />
+    <meta
+      property="og:description"
+      content="Детективна гра для 4–6 друзів у браузері: запам’ятай кімнату, відновлюй її разом і знайди злодія. Без встановлення, безкоштовно."
+    />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Хто переставив качку? Кімната з речами й фото підозрюваних" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Що це за сторінка, мовою пошукових систем. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Хто переставив качку?",
+        "alternateName": "Who Moved the Duck?",
+        "url": "__SITE_URL__/",
+        "image": "__SITE_URL__/og-image.png",
+        "description": "Безкоштовна браузерна детективна гра для 4–6 друзів і для одного гравця.",
+        "genre": ["Party game", "Detective", "Puzzle"],
+        "gamePlatform": "Web browser",
+        "applicationCategory": "Game",
+        "operatingSystem": "Any",
+        "inLanguage": ["uk", "en"],
+        "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 6 },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Поки гра вантажиться, і для пошуку без JavaScript: короткий опис. Гра замінить його собою. -->
+    <div id="root">
+      <main style="max-width: 36rem; margin: 3rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; color: #2b2118">
+        <h1>Хто переставив качку?</h1>
+        <p>
+          Детективна гра для 4–6 друзів просто в браузері, без встановлення. Кожен 15 секунд дивиться на кімнату лише
+          зі свого боку. Потім світло гасне, і злодій серед вас тихо щось переставляє. Разом відновіть кімнату, як вона
+          була, і проголосуйте, хто злодій.
+        </p>
+        <p>Немає компанії? Грай самому проти злодія-бота: рівні стають складнішими, а рекорд потрапляє в таблицю.</p>
+        <h2>Who Moved the Duck?</h2>
+        <p>
+          A free party detective game for 4–6 friends in the browser. Everyone sees the room only from their side,
+          together you rebuild it, and a thief among you quietly gets in the way. Solo mode included.
+        </p>
+        <p><a href="/privacy">Приватність · Privacy</a></p>
+      </main>
+    </div>
+    <noscript>Для гри потрібен JavaScript. · The game needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

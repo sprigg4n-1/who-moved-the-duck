@@ -91,6 +91,7 @@ export const en: Texts = {
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     nameHint: `${NAME_MIN}–${NAME_MAX} characters: letters, digits, _ and -`,
+    privacyNote: 'Other players will see your nickname, avatar and best score. What else we keep:',
     passwordHint: `At least ${PASSWORD_MIN} characters. A forgotten password cannot be recovered, so write it down`,
     submit: { login: 'Sign in', register: 'Create account' },
     signedIn: (name) => `Signed in as ${name}`,
@@ -106,6 +107,7 @@ export const en: Texts = {
     close: 'Close',
     problems: {
       invalid: 'Check the nickname and password: they do not follow the rules',
+      rude: 'This nickname is not allowed: everyone sees it in the records table',
       taken: 'This nickname is taken',
       wrong: 'Wrong nickname or password',
       limited: 'Too many attempts. Try again in a minute',
@@ -139,6 +141,56 @@ export const en: Texts = {
     players: (count) => `players: ${count}`,
     score: (score) => `score: ${score}`,
     levels: (passed, levels) => `levels passed: ${passed} of ${levels}`,
+  },
+  privacy: {
+    link: 'Privacy',
+    title: 'Privacy',
+    updated: 'Updated 25 December 2026',
+    sections: [
+      {
+        heading: 'In short',
+        body: [
+          'You can play without an account. There are no ads, no cookies and no tracking across other sites. We never sell or share your data.',
+        ],
+      },
+      {
+        heading: 'While you play',
+        body: [
+          'The server keeps your name, avatar and the game in memory while you are in a room. Chat lives only in the room’s memory (the last 50 messages) and disappears with it.',
+          'After each game the server logs an anonymous summary for balancing: no names, avatars, room codes or player identifiers.',
+        ],
+      },
+      {
+        heading: 'If you create an account',
+        body: [
+          'We store your nickname, a hash of your password (we never know the password itself), your avatar and accessory, and your game results: role, win or loss, score, date.',
+          'Your nickname, avatar and best solo score are visible to everyone in the records table.',
+          'We do not ask for an email or phone, so a forgotten password cannot be recovered.',
+        ],
+      },
+      {
+        heading: 'In your browser',
+        body: [
+          'Your browser storage (localStorage) keeps your settings, last name and avatar, best solo score and the sign-in key. Only you can see them, and clearing site data removes them.',
+        ],
+      },
+      {
+        heading: 'Technical data',
+        body: [
+          'The server uses your IP address only in memory, to limit password guessing and too frequent requests. It is never written to disk.',
+        ],
+      },
+      {
+        heading: 'Where it is stored',
+        body: ['The game server runs on Render (Frankfurt, Germany), the account database on Supabase (Stockholm, Sweden).'],
+      },
+      {
+        heading: 'How to delete everything',
+        body: ['Your account has a “Delete account” button: it removes the account and all its game history immediately and for good.'],
+      },
+    ],
+    contact: 'Questions? Write on the game’s GitHub page',
+    back: 'Home',
   },
   stickers: {
     title: 'Stickers',

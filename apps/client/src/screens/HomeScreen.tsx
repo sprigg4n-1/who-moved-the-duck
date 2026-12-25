@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { Magnifier } from '../components/Magnifier'
 import { PaperDuck } from '../components/PaperDuck'
+import { PrivacyLink } from '../components/PrivacyLink'
 import { Photo } from '../components/Photo'
 import { SettingsButton } from '../components/Settings'
 import { ProfileForm } from '../components/ProfileForm'
@@ -250,6 +251,7 @@ export function HomeScreen() {
           <RulesButton className="px-4!" />
         </div>
       )}
+      <PrivacyLink className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs opacity-70 short:bottom-1 short:left-auto short:right-3 short:translate-x-0" />
       {isCreating && (
         <Dialog label={texts.profile.title} onCancel={() => setIsCreating(false)}>
           <ProfileForm onSubmit={createRoom} onCancel={() => setIsCreating(false)} />

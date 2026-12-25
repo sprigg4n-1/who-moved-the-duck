@@ -21,6 +21,7 @@ beforeAll(async () => {
   mkdirSync(join(root, 'dist/assets'), { recursive: true })
   writeFileSync(join(root, 'dist/index.html'), '<p>гра</p>')
   writeFileSync(join(root, 'dist/assets/app-1a2b.js'), 'play()')
+  writeFileSync(join(root, 'dist/robots.txt'), 'User-agent: *')
   writeFileSync(join(root, 'secret.txt'), 'таємниця')
   server = await start(createSite(join(root, 'dist')))
   address = `http://localhost:${(server.address() as AddressInfo).port}`
@@ -38,6 +39,14 @@ describe('сайт', () => {
       expect(response.headers.get('content-type')).toContain('text/html')
       expect(await response.text()).toBe('<p>гра</p>')
     }
+  })
+
+  it('кімнати не потрапляють у пошук, а головна й robots.txt - так', async () => {
+    expect((await fetch(`${address}/r/AB23`)).headers.get('x-robots-tag')).toBe('noindex')
+    expect((await fetch(`${address}/`)).headers.get('x-robots-tag')).toBeNull()
+    const robots = await fetch(`${address}/robots.txt`)
+    expect(robots.headers.get('content-type')).toContain('text/plain')
+    expect(await robots.text()).toBe('User-agent: *')
   })
 
   it('файли з хешем у назві браузер може не питати знову', async () => {

@@ -11,11 +11,13 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8',
 }
 
-const COMPRESSED = new Set(['.css', '.html', '.js', '.json', '.svg'])
+const COMPRESSED = new Set(['.css', '.html', '.js', '.json', '.svg', '.txt', '.xml'])
 
 type File = { type: string; body: Buffer; gzip?: Buffer; cache: string }
 
@@ -67,6 +69,8 @@ export function createSite(folder: string): RequestListener {
       'X-Content-Type-Options': 'nosniff',
       Vary: 'Accept-Encoding',
       ...(isCompressed && { 'Content-Encoding': 'gzip' }),
+      // Посилання на кімнату - одноразове запрошення, у пошуку йому не місце.
+      ...(path.startsWith('/r/') && { 'X-Robots-Tag': 'noindex' }),
     })
     response.end(request.method === 'HEAD' ? undefined : body)
   }

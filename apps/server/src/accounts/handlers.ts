@@ -18,6 +18,7 @@ import {
 import { z } from 'zod'
 import type { GameServer, GameSocket } from '../rooms/handlers.ts'
 import { Limiter } from './Limiter.ts'
+import { isRudeName } from './names.ts'
 import { DUMMY_HASH, hashPassword, verifyPassword } from './passwords.ts'
 import type { HistoryStore } from './history.ts'
 import type { AccountStore, StoredAccount } from './store.ts'
@@ -112,6 +113,7 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
       handle(reply, async (store, tokens) => {
         const request = CredentialsSchema.safeParse(data)
         if (!request.success) return fail('invalid')
+        if (isRudeName(request.data.name)) return fail('rude')
         if (registrations.isBlocked(address)) return fail('limited')
         const account = await store.create(request.data.name, await hashPassword(request.data.password))
         if (account === 'taken') return fail('taken')

@@ -263,6 +263,10 @@ describe('акаунти', () => {
     expect(await client.emitWithAck('account:accessory', { accessory: null })).toEqual({ ok: true, value: null })
   })
 
+  it('грубий нікнейм не реєструється', async () => {
+    expect(await register(createClient(), { name: 'Fuck_you', password: KIT.password })).toEqual({ ok: false, error: 'rude' })
+  })
+
   it('після виходу видалити акаунт не можна', async () => {
     const client = createClient()
     await register(client)

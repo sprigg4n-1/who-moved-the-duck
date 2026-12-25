@@ -6,6 +6,7 @@ import { type AccountMode, type AccountProblem, useAccount } from '../stores/acc
 import { Button } from './Button'
 import { CasesDialog } from './Cases'
 import { Dialog } from './Dialog'
+import { PrivacyLink } from './PrivacyLink'
 
 const MODES: readonly AccountMode[] = ['login', 'register']
 
@@ -138,6 +139,11 @@ function EnterForm({ onClose }: { onClose: () => void }) {
         hint={isRegister ? t.passwordHint : undefined}
       />
       <Problem problem={problem} />
+      {isRegister && (
+        <p className="text-sm">
+          {t.privacyNote} <PrivacyLink className="font-bold" />
+        </p>
+      )}
       {/* Головна дія зверху на всю ширину: довгий напис не ламається в два рядки. */}
       <div className="flex flex-col gap-3">
         <Button type="submit" disabled={name.trim().length < NAME_MIN || password.length < PASSWORD_MIN || isSending}>
