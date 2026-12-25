@@ -70,3 +70,15 @@ export type PlayerStats = {
 }
 
 export type History = { stats: PlayerStats; games: HistoryGame[]; solos: HistorySolo[] }
+
+/** Таблиця рекордів гри самому: скільки місць показуємо і за скільки днів рахуємо «тиждень». */
+export const LEADERBOARD_SIZE = 10
+export const LEADERBOARD_WEEK_DAYS = 7
+export const LEADERBOARD_PERIODS = ['week', 'all'] as const
+export type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number]
+
+/** Рядок таблиці: лише нік, аватар і найкращий рахунок гравця за період. */
+export type LeaderboardEntry = { place: number; name: string; avatar: AvatarId | null; score: number; isMe: boolean }
+
+/** me - місце гравця, якщо він у таблиці, але нижче за перші місця. */
+export type Leaderboard = { top: LeaderboardEntry[]; me: LeaderboardEntry | null }

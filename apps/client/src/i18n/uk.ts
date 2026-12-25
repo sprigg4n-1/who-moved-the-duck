@@ -1,6 +1,7 @@
 import {
   type AvatarId,
   type ItemId,
+  type LeaderboardPeriod,
   type Outcome,
   MAX_PLAYERS,
   NAME_MAX,
@@ -100,6 +101,19 @@ export type Texts = {
     players: (count: number) => string
     score: (score: number) => string
     levels: (passed: number, levels: number) => string
+  }
+  /** Таблиця рекордів гри самому. */
+  records: {
+    open: string
+    title: string
+    period: string
+    periods: Record<LeaderboardPeriod, string>
+    loading: string
+    empty: string
+    guest: string
+    you: string
+    points: (score: number) => string
+    close: string
   }
   avatars: Record<AvatarId, string>
   problems: Record<RoomProblem, string>
@@ -466,6 +480,18 @@ export const uk: Texts = {
     players: (count) => `гравців: ${count}`,
     score: (score) => `рахунок: ${score}`,
     levels: (passed, levels) => `пройдено рівнів: ${passed} з ${levels}`,
+  },
+  records: {
+    open: 'Рекорди',
+    title: 'Рекорди: самому',
+    period: 'За який час',
+    periods: { week: 'Тиждень', all: 'Весь час' },
+    loading: 'Гортаю архів…',
+    empty: 'Тут ще порожньо. Зіграй першим!',
+    guest: 'Увійди в акаунт, і твій рекорд потрапить у таблицю.',
+    you: 'ти',
+    points: (score) => `${score} б.`,
+    close: 'Закрити',
   },
   avatars: {
     bear: 'Ведмідь',

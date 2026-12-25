@@ -1,6 +1,6 @@
 import type { HistoryGame, HistorySolo, Outcome, PlaceId, Role } from '@duck/shared'
 import postgres from 'postgres'
-import type { HistoryStore } from './history.ts'
+import { type HistoryStore, toLeaderboard } from './history.ts'
 import { type AccountStore, nameKey, type StoredAccount, toAvatar } from './store.ts'
 
 /** Postgres повертає цей код, коли порушено унікальність. */
@@ -32,6 +32,7 @@ type TeamStatsRow = {
   rounds: number
 }
 type SoloStatsRow = { games: number; best: number; levels: number }
+type LeaderboardRow = { place: number; user_id: string; name: string; avatar: string | null; score: number }
 
 const toAccount = (row: Row | undefined): StoredAccount | null =>
   row
@@ -211,6 +212,36 @@ export async function createPostgresStore(url: string): Promise<AccountStore & H
           (row): HistorySolo => ({ at: row.played_at.toISOString(), score: row.score, levels: row.levels, passed: row.passed }),
         ),
       }
+    },
+    getLeaderboard: async (query) => {
+      const since = query.since === null ? sql`` : sql`and played_at >= ${query.since}`
+      const mine = query.accountId === null ? sql`` : sql`or ranked.user_id = ${query.accountId}`
+      const rows = await sql<LeaderboardRow[]>`
+        with best as (
+          select distinct on (user_id) user_id, score, played_at
+          from solo_games
+          where score > 0 ${since}
+          order by user_id, score desc, played_at asc
+        ),
+        ranked as (
+          select user_id, score, row_number() over (order by score desc, played_at asc)::int as place
+          from best
+        )
+        select ranked.place, ranked.user_id, users.name, users.avatar, ranked.score
+        from ranked join users on users.id = ranked.user_id
+        where ranked.place <= ${query.size} ${mine}
+        order by ranked.place
+      `
+      return toLeaderboard(
+        rows.map((row) => ({
+          place: row.place,
+          accountId: row.user_id,
+          name: row.name,
+          avatar: toAvatar(row.avatar),
+          score: row.score,
+        })),
+        query,
+      )
     },
     saveSolo: async (id, result) => {
       await sql`

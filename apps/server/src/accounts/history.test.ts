@@ -1,7 +1,7 @@
 import { DEFAULT_RULES } from '@duck/shared'
 import { describe, expect, it } from 'vitest'
 import type { GameReport } from '../game/report.ts'
-import { toGameResult, toSoloResult } from './history.ts'
+import { rankSolos, toGameResult, toLeaderboard, toSoloResult } from './history.ts'
 
 const round = { place: 'cafe', possible: 6, trick: 'move', thiefVotes: 1, voters: 4 } as const
 
@@ -57,5 +57,46 @@ describe('історія', () => {
         ],
       }),
     ).toEqual({ at: 'зараз', score: 11, levels: 2, passed: 1, ending: 'over' })
+  })
+})
+
+describe('рекорди', () => {
+  const at = (day: number) => `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z`
+
+  it('у кожного гравця лише найкращий рахунок, нулі й старі ігри не рахуються', () => {
+    const solos = [
+      { accountId: 'a', score: 5, at: at(1) },
+      { accountId: 'a', score: 9, at: at(20) },
+      { accountId: 'b', score: 7, at: at(19) },
+      { accountId: 'c', score: 0, at: at(21) },
+      { accountId: 'd', score: 12, at: at(2) },
+    ]
+    expect(rankSolos(solos, null)).toEqual([
+      { accountId: 'd', score: 12, place: 1 },
+      { accountId: 'a', score: 9, place: 2 },
+      { accountId: 'b', score: 7, place: 3 },
+    ])
+    expect(rankSolos(solos, at(18)).map((row) => row.accountId)).toEqual(['a', 'b'])
+  })
+
+  it('за однакового рахунку вище той, хто набрав його раніше', () => {
+    const solos = [
+      { accountId: 'late', score: 8, at: at(10) },
+      { accountId: 'early', score: 8, at: at(12) },
+      { accountId: 'early', score: 8, at: at(3) },
+    ]
+    expect(rankSolos(solos, null).map((row) => row.accountId)).toEqual(['early', 'late'])
+  })
+
+  it('своє місце окремо, лише якщо воно нижче перших', () => {
+    const rows = [1, 2, 3, 4].map((place) => ({ place, accountId: `p${place}`, name: `Гравець${place}`, avatar: null, score: 10 - place }))
+    const query = { since: null, size: 2 }
+    const low = toLeaderboard(rows, { ...query, accountId: 'p4' })
+    expect(low.top.map((entry) => entry.place)).toEqual([1, 2])
+    expect(low.me).toEqual({ place: 4, name: 'Гравець4', avatar: null, score: 6, isMe: true })
+    const high = toLeaderboard(rows, { ...query, accountId: 'p2' })
+    expect(high.me).toBeNull()
+    expect(high.top[1].isMe).toBe(true)
+    expect(high.top[0]).not.toHaveProperty('accountId')
   })
 })

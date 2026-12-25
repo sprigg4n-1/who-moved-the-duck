@@ -1,5 +1,5 @@
 import { type Account, AVATAR_IDS, type AvatarId } from '@duck/shared'
-import { type GameResult, type HistoryStore, type SoloResult, summarize } from './history.ts'
+import { type GameResult, type HistoryStore, rankSolos, type SoloResult, summarize, toLeaderboard } from './history.ts'
 
 export type StoredAccount = Account & { passwordHash: string }
 
@@ -78,6 +78,20 @@ export function createMemoryStore(): MemoryStore {
         })),
         solos: latest(solos).map(({ at, score, levels, passed }) => ({ at, score, levels, passed })),
       }
+    },
+    getLeaderboard: async (query) => {
+      const ranked = rankSolos(
+        saved.solos.map(([accountId, solo]) => ({ accountId, score: solo.score, at: solo.at })),
+        query.since,
+      )
+      const rows = ranked.flatMap(({ accountId, score, place }) => {
+        const account = accounts.get(accountId)
+        return account ? [{ place, accountId, name: account.name, avatar: account.avatar, score }] : []
+      })
+      return toLeaderboard(
+        rows.filter((row) => row.place <= query.size || row.accountId === query.accountId),
+        query,
+      )
     },
   }
 }

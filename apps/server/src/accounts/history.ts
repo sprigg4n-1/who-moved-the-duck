@@ -1,4 +1,4 @@
-import type { History, Outcome, PlaceId, Role } from '@duck/shared'
+import type { AvatarId, History, Leaderboard, LeaderboardEntry, Outcome, PlaceId, Role } from '@duck/shared'
 import type { Ending, GameReport } from '../game/report.ts'
 import type { SoloReport } from '../solo/SoloRunner.ts'
 
@@ -64,6 +64,46 @@ export type HistoryStore = {
   saveSolo: (accountId: string, result: SoloResult) => Promise<void>
   /** Статистика за весь час і останні limit ігор кожного виду, від найновіших. */
   getHistory: (accountId: string, limit: number) => Promise<History>
+  /**
+   * Рекорди гри самому: найкращий рахунок кожного гравця від since (null - за весь час).
+   * Перші size місць і місце accountId, якщо воно нижче.
+   */
+  getLeaderboard: (query: LeaderboardQuery) => Promise<Leaderboard>
+}
+
+export type LeaderboardQuery = { since: string | null; size: number; accountId: string | null }
+
+/** Рядок таблиці, як його віддає сховище: місце вже пораховане. */
+export type RankedRow = { place: number; accountId: string; name: string; avatar: AvatarId | null; score: number }
+
+/** Розкладає пораховані місця на перші й своє. Нулі в таблицю не потрапляють ще в сховищі. */
+export function toLeaderboard(rows: RankedRow[], { size, accountId }: LeaderboardQuery): Leaderboard {
+  const toEntry = ({ place, name, avatar, score, accountId: owner }: RankedRow): LeaderboardEntry => ({
+    place,
+    name,
+    avatar,
+    score,
+    isMe: owner === accountId,
+  })
+  const mine = rows.find((row) => row.accountId === accountId && row.place > size)
+  return { top: rows.filter((row) => row.place <= size).map(toEntry), me: mine ? toEntry(mine) : null }
+}
+
+type BestSolo = { accountId: string; score: number; at: string }
+
+/** Місця за найкращим рахунком. Хто набрав такий самий раніше, стоїть вище. */
+export function rankSolos(solos: BestSolo[], since: string | null): { accountId: string; score: number; place: number }[] {
+  const best = new Map<string, BestSolo>()
+  for (const solo of solos) {
+    if (solo.score <= 0 || (since !== null && solo.at < since)) continue
+    const known = best.get(solo.accountId)
+    if (!known || solo.score > known.score || (solo.score === known.score && solo.at < known.at)) {
+      best.set(solo.accountId, solo)
+    }
+  }
+  return [...best.values()]
+    .sort((a, b) => b.score - a.score || a.at.localeCompare(b.at))
+    .map(({ accountId, score }, index) => ({ accountId, score, place: index + 1 }))
 }
 
 /** Статистика з повного списку ігор. Нею рахує сховище в пам'яті, а тести звіряють з Postgres-логікою. */

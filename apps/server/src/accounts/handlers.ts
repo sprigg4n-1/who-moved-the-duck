@@ -4,6 +4,9 @@ import {
   type AccountError,
   AVATAR_IDS,
   HISTORY_LIMIT,
+  LEADERBOARD_PERIODS,
+  LEADERBOARD_SIZE,
+  LEADERBOARD_WEEK_DAYS,
   NAME_MAX,
   NAME_MIN,
   PASSWORD_MAX,
@@ -25,6 +28,7 @@ const CredentialsSchema = z.object({
 const ResumeSchema = z.object({ token: z.string().max(2_000) })
 const AvatarSchema = z.object({ avatar: z.enum(AVATAR_IDS) })
 const DeleteSchema = z.object({ password: z.string().max(PASSWORD_MAX) })
+const LeaderboardSchema = z.object({ period: z.enum(LEADERBOARD_PERIODS) })
 
 /** Невдалі спроби входу: з однієї адреси й на один нікнейм. */
 const FAILS_PER_ADDRESS = 10
@@ -33,6 +37,10 @@ const FAIL_WINDOW_MS = 60_000
 /** Нові акаунти з однієї адреси. */
 const REGISTRATIONS = 5
 const REGISTRATION_WINDOW_MS = 10 * 60_000
+/** Запити таблиці рекордів з однієї адреси: досить, щоб гортати вкладки, але не смикати без кінця. */
+const LEADERBOARD_REQUESTS = 30
+const LEADERBOARD_WINDOW_MS = 60_000
+const DAY_MS = 24 * 60 * 60_000
 
 export type AccountOptions = {
   /** null - акаунти вимкнено: немає бази або секрету для токенів. */
@@ -66,6 +74,8 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
   const fails = new Limiter(FAILS_PER_ADDRESS, FAIL_WINDOW_MS, now)
   const nameFails = new Limiter(FAILS_PER_NAME, FAIL_WINDOW_MS, now)
   const registrations = new Limiter(REGISTRATIONS, REGISTRATION_WINDOW_MS, now)
+  const boards = new Limiter(LEADERBOARD_REQUESTS, LEADERBOARD_WINDOW_MS, now)
+  const clock = now ?? Date.now
 
   io.on('connection', (socket) => {
     const address = `address:${addressOf(socket)}`
@@ -147,6 +157,24 @@ export function registerAccounts(io: GameServer, { store, tokens, history, now, 
         if (!history) return fail('unavailable')
         if (!id) return fail('invalid')
         return { ok: true, value: await history.getHistory(id, HISTORY_LIMIT) } as const
+      }),
+    )
+
+    socket.on('account:leaderboard', (data, reply) =>
+      handle(reply, async () => {
+        const request = LeaderboardSchema.safeParse(data)
+        if (!history) return fail('unavailable')
+        if (!request.success) return fail('invalid')
+        if (boards.isBlocked(address)) return fail('limited')
+        boards.count(address)
+        const since =
+          request.data.period === 'week' ? new Date(clock() - LEADERBOARD_WEEK_DAYS * DAY_MS).toISOString() : null
+        const board = await history.getLeaderboard({
+          since,
+          size: LEADERBOARD_SIZE,
+          accountId: socket.data.account?.id ?? null,
+        })
+        return { ok: true, value: board } as const
       }),
     )
 

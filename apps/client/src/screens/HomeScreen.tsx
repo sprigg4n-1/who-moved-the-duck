@@ -9,6 +9,7 @@ import { PaperDuck } from '../components/PaperDuck'
 import { Photo } from '../components/Photo'
 import { SettingsButton } from '../components/Settings'
 import { ProfileForm } from '../components/ProfileForm'
+import { RecordsButton } from '../components/Records'
 import { RulesButton } from '../components/Rules'
 import { texts } from '../i18n'
 import { type RoomProblem, useRoom } from '../stores/room'
@@ -238,6 +239,7 @@ export function HomeScreen() {
                 {t.join}
               </Button>
             )}
+            <RecordsButton className="px-4! short:min-h-10!" />
           </div>
         </section>
       ) : (

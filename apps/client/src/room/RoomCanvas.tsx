@@ -3,6 +3,7 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { CAMERA_SPEED, useSettings } from '../stores/settings'
+import { ComicInk } from './ComicInk'
 import { prefersLessMotion } from './motion'
 import { PlaceContext } from './place'
 import { Walls } from './Walls'
@@ -124,9 +125,11 @@ type Props = { placeId: PlaceId; children: ReactNode } & (
 /** Порожня кімната з камерою і світлом. Що в ній стоїть, вирішує фаза гри. */
 export function RoomCanvas({ placeId, children, ...view }: Props) {
   const isHigh = useSettings((state) => state.quality === 'high')
+  const isComic = useSettings((state) => state.look === 'noir')
   return (
     // Тіні вмикаються лише під час створення сцени, тому інша якість - нова сцена.
-    <Canvas key={String(isHigh)} shadows={isHigh && 'percentage'} dpr={isHigh ? [1, 2] : 1} frameloop="demand">
+    // Контури з деталей не знімаються, тому інший стиль - теж нова сцена.
+    <Canvas key={`${isHigh}-${isComic}`} shadows={isHigh && 'percentage'} dpr={isHigh ? [1, 2] : 1} frameloop="demand">
       {'isSpinning' in view ? (
         <SpinningCamera />
       ) : (
@@ -147,6 +150,7 @@ export function RoomCanvas({ placeId, children, ...view }: Props) {
         shadow-mapSize={SHADOW_MAP}
         shadow-normalBias={0.03}
       />
+      {isComic && <ComicInk />}
       <PlaceContext value={PLACES[placeId]}>
         <Walls />
         {children}

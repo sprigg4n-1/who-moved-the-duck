@@ -140,6 +140,18 @@ export const en: Texts = {
     score: (score) => `score: ${score}`,
     levels: (passed, levels) => `levels passed: ${passed} of ${levels}`,
   },
+  records: {
+    open: 'Records',
+    title: 'Records: solo',
+    period: 'Period',
+    periods: { week: 'Week', all: 'All time' },
+    loading: 'Searching the archive…',
+    empty: 'Nothing here yet. Be the first!',
+    guest: 'Sign in and your best score will make the table.',
+    you: 'you',
+    points: (score) => `${score} pts`,
+    close: 'Close',
+  },
   avatars: {
     bear: 'Bear',
     cat: 'Cat',

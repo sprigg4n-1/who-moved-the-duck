@@ -1,6 +1,6 @@
 import { createServer, type Server as HttpServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { type ClientToServerEvents, HISTORY_LIMIT, type ServerToClientEvents } from '@duck/shared'
+import { type ClientToServerEvents, HISTORY_LIMIT, LEADERBOARD_SIZE, type ServerToClientEvents } from '@duck/shared'
 import type { GameResult } from './history.ts'
 import { Server } from 'socket.io'
 import { io as connect, type Socket } from 'socket.io-client'
@@ -184,6 +184,51 @@ describe('акаунти', () => {
       soloBest: 5,
       soloLevels: 1,
     })
+  })
+
+  it('рекорди бачить і гість, а своє місце - лише той, хто увійшов', async () => {
+    time = Date.parse('2026-12-24T12:00:00.000Z')
+    const solo = { levels: 3, passed: 2, ending: 'over' as const }
+    // Останнього реєструємо як справжнього гравця, решту - одразу в сховищі: реєстрацій з адреси небагато.
+    const last = createClient()
+    const lastName = `Гравець${LEADERBOARD_SIZE + 1}`
+    for (let index = 0; index < LEADERBOARD_SIZE + 2; index++) {
+      const name = `Гравець${index}`
+      const result = name === lastName ? await register(last, { name, password: KIT.password }) : { ok: true, value: { account: await store.create(name, 'hash') } }
+      if (!result.ok) throw new Error('не вдалося створити гравця')
+      const account = result.value.account
+      if (account === 'taken') throw new Error('taken')
+      // Чим далі гравець, тим менший рахунок; перший грав давно, тож у тижневу таблицю не потрапляє.
+      const at = index === 0 ? '2026-12-01T10:00:00.000Z' : '2026-12-23T10:00:00.000Z'
+      await store.saveSolo(account.id, { ...solo, at, score: 100 - index })
+    }
+
+    const guest = createClient()
+    const all = await guest.emitWithAck('account:leaderboard', { period: 'all' })
+    if (!all.ok) throw new Error(all.error)
+    expect(all.value.top).toHaveLength(LEADERBOARD_SIZE)
+    expect(all.value.top[0]).toEqual({ place: 1, name: 'Гравець0', avatar: null, score: 100, isMe: false })
+    expect(all.value.me).toBeNull()
+
+    const week = await guest.emitWithAck('account:leaderboard', { period: 'week' })
+    if (!week.ok) throw new Error(week.error)
+    expect(week.value.top[0]).toMatchObject({ place: 1, name: 'Гравець1' })
+
+    const mine = await last.emitWithAck('account:leaderboard', { period: 'all' })
+    if (!mine.ok) throw new Error(mine.error)
+    expect(mine.value.me).toMatchObject({ place: LEADERBOARD_SIZE + 2, isMe: true })
+    expect(mine.value.top.some((entry) => entry.isMe)).toBe(false)
+
+    expect(await guest.emitWithAck('account:leaderboard', { period: 'year' as 'all' })).toEqual({ ok: false, error: 'invalid' })
+  })
+
+  it('таблицю рекордів не можна смикати без кінця', async () => {
+    const client = createClient()
+    let last
+    for (let index = 0; index <= 30; index++) last = await client.emitWithAck('account:leaderboard', { period: 'all' })
+    expect(last).toEqual({ ok: false, error: 'limited' })
+    time += 60_000
+    expect(await client.emitWithAck('account:leaderboard', { period: 'all' })).toMatchObject({ ok: true })
   })
 
   it('після виходу видалити акаунт не можна', async () => {
