@@ -142,6 +142,17 @@ export const en: Texts = {
     score: (score) => `score: ${score}`,
     levels: (passed, levels) => `levels passed: ${passed} of ${levels}`,
   },
+  support: {
+    open: '☕ Support the game',
+    title: 'Support the game',
+    note: [
+      'The game is free, with no ads and nothing to buy. It is made by one person.',
+      'A donation helps pay for the server and add new rooms, items and modes. Any amount means a lot. Thank you!',
+    ],
+    methods: { monobank: 'With monobank', kofi: 'With Ko-fi (card or PayPal)' },
+    safe: 'You pay on the service’s own site. The game never sees your card or the amount.',
+    close: 'Close',
+  },
   feedback: {
     open: 'Feedback or bug',
     link: 'Found a bug? Tell us',
@@ -211,6 +222,12 @@ export const en: Texts = {
         body: [
           'If you send feedback or a bug report, we keep its text, your contact (if you gave one) and technical details: game screen, style, language, window size, browser and game version. We do not keep your name, account or IP address with it.',
           'Feedback is stored in the database and emailed to the game mailbox through Resend (USA).',
+        ],
+      },
+      {
+        heading: 'Donations',
+        body: [
+          'The “Support the game” button leads to the service’s own site (Ko-fi or monobank). You pay there: the game never sees your card, the amount or who donated.',
         ],
       },
       {

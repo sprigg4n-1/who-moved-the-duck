@@ -5,6 +5,7 @@ import { Button } from './Button'
 import { Choice } from './Choice'
 import { Dialog } from './Dialog'
 import { FeedbackForm } from './Feedback'
+import { SupportButton } from './Support'
 import { VolumeSlider } from './VolumeSlider'
 
 const LANGUAGES: Language[] = ['uk', 'en']
@@ -76,6 +77,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
           onChange={(option) => change({ motion: option })}
         />
         <div className="mt-2 flex flex-col gap-2 short:mt-auto">
+          <SupportButton look="button" />
           <Button look="plain" onClick={() => setIsFeedback(true)}>
             {texts.feedback.open}
           </Button>

@@ -18,6 +18,7 @@ import {
   type Side,
   type StickerId,
 } from '@duck/shared'
+import type { SupportMethod } from '../support'
 import type { AccountProblem } from '../stores/account'
 import type { RoomProblem } from '../stores/room'
 import type { CameraSpeed, Look, Motion, Quality } from '../stores/settings'
@@ -108,6 +109,14 @@ export type Texts = {
     levels: (passed: number, levels: number) => string
   }
   /** Сторінка «Приватність» за адресою /privacy. */
+  support: {
+    open: string
+    title: string
+    note: string[]
+    methods: Record<SupportMethod, string>
+    safe: string
+    close: string
+  }
   feedback: {
     open: string
     link: string
@@ -531,6 +540,17 @@ export const uk: Texts = {
     score: (score) => `рахунок: ${score}`,
     levels: (passed, levels) => `пройдено рівнів: ${passed} з ${levels}`,
   },
+  support: {
+    open: '☕ Підтримати гру',
+    title: 'Підтримати гру',
+    note: [
+      'Гра безкоштовна, без реклами й без платних функцій. Її робить одна людина.',
+      'Донат допомагає платити за сервер і додавати нові кімнати, предмети й режими. Будь-яка сума - величезне дякую!',
+    ],
+    methods: { monobank: 'Через monobank', kofi: 'Через Ko-fi (картка чи PayPal)' },
+    safe: 'Оплата відбувається на сайті сервісу. Гра не бачить ні картки, ні суми.',
+    close: 'Закрити',
+  },
   feedback: {
     open: 'Відгук або баг',
     link: 'Знайшов баг? Напиши нам',
@@ -600,6 +620,12 @@ export const uk: Texts = {
         body: [
           'Якщо надішлеш відгук чи баг, ми збережемо його текст, контакт (якщо ти його вказав) і технічне: екран гри, стиль, мову, розмір вікна, браузер і версію гри. Імені, акаунта й IP-адреси з відгуком не зберігаємо.',
           'Відгук лежить у базі й приходить листом на пошту гри через сервіс Resend (США).',
+        ],
+      },
+      {
+        heading: 'Донати',
+        body: [
+          'Кнопка «Підтримати гру» веде на сайт сервісу (Ko-fi чи monobank). Оплата відбувається там: гра не бачить ні картки, ні суми, ні того, хто підтримав.',
         ],
       },
       {
